@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}{{ CONSULTORIO_NOMBRE }}{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ VERSION_ESTILOS }}">
   <link rel="manifest" href="{% url 'manifest' %}">
   <link rel="icon" href="{% static 'img/icono-192.png' %}">
   <meta name="theme-color" content="#3e4a5a">

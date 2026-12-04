@@ -1,10 +1,27 @@
+import hashlib
+
 from django.conf import settings
+from django.contrib.staticfiles import finders
+
+
+def _version_estilos():
+    """Huella de app.css: cambia con cada versión, así el navegador (o la app instalada) no usa una copia vieja."""
+    ruta = finders.find("css/app.css")
+    try:
+        with open(ruta, "rb") as f:
+            return hashlib.md5(f.read(), usedforsecurity=False).hexdigest()[:10]
+    except (TypeError, OSError):
+        return "1"
+
+
+_VERSION_ESTILOS = _version_estilos()
 
 
 def consultorio(request):
     return {
         "CONSULTORIO_NOMBRE": settings.CONSULTORIO_NOMBRE,
         "CONSULTORIO_MONEDA": settings.CONSULTORIO_MONEDA,
+        "VERSION_ESTILOS": _VERSION_ESTILOS,
     }
 
 
