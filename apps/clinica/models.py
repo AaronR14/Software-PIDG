@@ -47,6 +47,10 @@ class Prestacion(Auditado):
     por_diente = models.BooleanField(
         default=True, help_text="Desmarca si se cobra por boca completa (p. ej. limpieza)."
     )
+    usa_caras = models.BooleanField(
+        "se indica en caras", default=False,
+        help_text="Marca si al presupuestarla hay que decir en qué caras del diente (p. ej. resinas, sellantes).",
+    )
     hallazgo_odontograma = models.CharField(
         "marca en el odontograma", max_length=100, blank=True,
         help_text="Al realizarla en un diente, se marca así en el odontograma (p. ej. «Obturación de resina»). "

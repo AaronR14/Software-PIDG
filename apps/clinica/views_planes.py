@@ -97,6 +97,7 @@ def plan_detalle(request, pk, plan_id):
         form_plan=PlanForm(instance=plan, prefix="plan"),
         transiciones=[(e, ETIQUETAS[e]) for e in TRANSICIONES.get(plan.estado, [])],
         formatos=presupuesto.FORMATOS,
+        con_caras=list(Prestacion.objects.filter(usa_caras=True).values_list("pk", flat=True)),
         n_pendientes=sum(1 for i in items if i.estado == EstadoItem.PENDIENTE),
         svg=odontograma.svg(paciente.denticion_efectiva,
                             paciente.odontograma.vigentes().order_by("creado_en", "id"), interactivo=False),

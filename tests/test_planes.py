@@ -22,7 +22,7 @@ class Base(TestCase):
         self.odo = Usuario.objects.create_user("doc", password="x-clave-larga-1", rol=Rol.ODONTOLOGO)
         self.rec = Usuario.objects.create_user("rec", password="x-clave-larga-1", rol=Rol.RECEPCION)
         self.pac = Paciente.objects.create(nombres="Ana", apellidos="Pérez", cedula="V-1")
-        self.resina = Prestacion.objects.create(codigo="R1", nombre="Resina", precio=D("40"),
+        self.resina = Prestacion.objects.create(codigo="R1", nombre="Resina", precio=D("40"), usa_caras=True,
                                                 hallazgo_odontograma="Obturación de resina")
         self.limpieza = Prestacion.objects.create(codigo="L1", nombre="Limpieza", precio=D("35"), por_diente=False)
         self.plan = PlanTratamiento.objects.create(paciente=self.pac, nombre="Plan inicial", profesional=self.odo)
@@ -263,3 +263,26 @@ class ListaDePreciosTests(Base):
         self.assertContains(self.client.get(reverse("clinica:prestaciones") + "?inactivas=1"), "Carilla de porcelana")
         r = self.client.get(self.url("plan", self.plan.pk))
         self.assertNotContains(r, "Carilla de porcelana")
+
+
+class CarasSoloDondeTienenSentidoTests(Base):
+    def test_el_selector_de_caras_solo_aplica_a_tratamientos_con_caras(self):
+        extraccion = Prestacion.objects.create(codigo="X1", nombre="Extracción", precio=D("30"))
+        self.resina.usa_caras = True
+        self.resina.save()
+        r = self.client.get(self.url("plan", self.plan.pk))
+        self.assertContains(r, 'id="campo-caras"')
+        self.assertContains(r, f"[{self.resina.pk}]")
+        self.client.post(self.url("plan", self.plan.pk), {"prestacion": extraccion.pk, "fase": 1, "diente": 38,
+                                                          "caras_marcadas": ["O"], "cantidad": 1})
+        self.client.post(self.url("plan", self.plan.pk), {"prestacion": self.resina.pk, "fase": 1, "diente": 16,
+                                                          "caras_marcadas": ["O", "D"], "cantidad": 1})
+        self.assertEqual(self.plan.items.get(prestacion=extraccion).caras, "")
+        self.assertEqual(self.plan.items.get(prestacion=self.resina).caras, "OD")
+
+    def test_lista_de_ejemplo_marca_caras_en_resinas_y_no_en_extracciones(self):
+        call_command("cargar_prestaciones", stdout=StringIO())
+        self.assertTrue(Prestacion.objects.get(codigo="OPER-02").usa_caras)
+        self.assertTrue(Prestacion.objects.get(codigo="PREV-03").usa_caras)
+        for codigo in ("CIRU-02", "PREV-01", "ENDO-01", "PROT-03", "IMPL-01"):
+            self.assertFalse(Prestacion.objects.get(codigo=codigo).usa_caras, codigo)

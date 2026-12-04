@@ -4,7 +4,7 @@
     python manage.py cargar_prestaciones mis_precios.csv  # lista propia
     python manage.py cargar_prestaciones --si-vacio       # solo si no hay ninguna (lo usa build.sh)
 
-Columnas: codigo, nombre, categoria, precio, por_diente (si/no) y
+Columnas: codigo, nombre, categoria, precio, por_diente (si/no), usa_caras (si/no) y
 marca_odontograma (opcional, un hallazgo del odontograma). Se busca por
 código: si existe se actualiza, si no se crea. Las prestaciones que no
 están en el CSV no se tocan (desactívalas desde Administración).
@@ -55,6 +55,7 @@ class Command(BaseCommand):
                     "categoria": fila.get("categoria", ""),
                     "precio": precio,
                     "por_diente": fila.get("por_diente", "si").lower() in SI,
+                    "usa_caras": fila.get("usa_caras", "no").lower() in SI,
                     "hallazgo_odontograma": fila.get("marca_odontograma", ""),
                     "activo": True,
                 })

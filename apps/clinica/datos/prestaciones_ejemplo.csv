@@ -1,25 +1,25 @@
-codigo,nombre,categoria,precio,por_diente,marca_odontograma
-DIAG-01,Consulta y diagnóstico,Diagnóstico,20,no,
-DIAG-02,Radiografía periapical,Diagnóstico,10,si,
-DIAG-03,Radiografía panorámica,Diagnóstico,30,no,
-PREV-01,Limpieza (profilaxis y tartrectomía),Prevención,35,no,
-PREV-02,Aplicación de flúor,Prevención,15,no,
-PREV-03,Sellante de fosas y fisuras,Prevención,15,si,Sellante
-OPER-01,Resina de 1 cara,Operatoria,30,si,Obturación de resina
-OPER-02,Resina de 2 caras,Operatoria,40,si,Obturación de resina
-OPER-03,Resina de 3 o más caras,Operatoria,50,si,Obturación de resina
-OPER-04,Obturación provisional (ionómero),Operatoria,15,si,Ionómero / provisional
-ENDO-01,Endodoncia unirradicular,Endodoncia,120,si,Endodoncia
-ENDO-02,Endodoncia birradicular,Endodoncia,160,si,Endodoncia
-ENDO-03,Endodoncia multirradicular,Endodoncia,200,si,Endodoncia
-PERI-01,Raspado y alisado radicular (por cuadrante),Periodoncia,40,no,
-CIRU-01,Extracción simple,Cirugía,30,si,Ausente
-CIRU-02,Extracción de cordal,Cirugía,80,si,Ausente
-PROT-01,Perno de fibra de vidrio,Prótesis,50,si,Perno / poste
-PROT-02,Corona de porcelana sobre metal,Prótesis,250,si,Corona
-PROT-03,Corona de zirconio,Prótesis,350,si,Corona
-PROT-04,Prótesis parcial removible acrílica,Prótesis,180,no,
-PROT-05,Prótesis total (por arcada),Prótesis,300,no,
-IMPL-01,Implante (fase quirúrgica),Implantes,700,si,Implante
-ESTE-01,Blanqueamiento en consultorio,Estética,150,no,
-ORTO-01,Control de ortodoncia,Ortodoncia,30,no,
+codigo,nombre,categoria,precio,por_diente,usa_caras,marca_odontograma
+DIAG-01,Consulta y diagnóstico,Diagnóstico,20,no,no,
+DIAG-02,Radiografía periapical,Diagnóstico,10,si,no,
+DIAG-03,Radiografía panorámica,Diagnóstico,30,no,no,
+PREV-01,Limpieza (profilaxis y tartrectomía),Prevención,35,no,no,
+PREV-02,Aplicación de flúor,Prevención,15,no,no,
+PREV-03,Sellante de fosas y fisuras,Prevención,15,si,si,Sellante
+OPER-01,Resina de 1 cara,Operatoria,30,si,si,Obturación de resina
+OPER-02,Resina de 2 caras,Operatoria,40,si,si,Obturación de resina
+OPER-03,Resina de 3 o más caras,Operatoria,50,si,si,Obturación de resina
+OPER-04,Obturación provisional (ionómero),Operatoria,15,si,si,Ionómero / provisional
+ENDO-01,Endodoncia unirradicular,Endodoncia,120,si,no,Endodoncia
+ENDO-02,Endodoncia birradicular,Endodoncia,160,si,no,Endodoncia
+ENDO-03,Endodoncia multirradicular,Endodoncia,200,si,no,Endodoncia
+PERI-01,Raspado y alisado radicular (por cuadrante),Periodoncia,40,no,no,
+CIRU-01,Extracción simple,Cirugía,30,si,no,Ausente
+CIRU-02,Extracción de cordal,Cirugía,80,si,no,Ausente
+PROT-01,Perno de fibra de vidrio,Prótesis,50,si,no,Perno / poste
+PROT-02,Corona de porcelana sobre metal,Prótesis,250,si,no,Corona
+PROT-03,Corona de zirconio,Prótesis,350,si,no,Corona
+PROT-04,Prótesis parcial removible acrílica,Prótesis,180,no,no,
+PROT-05,Prótesis total (por arcada),Prótesis,300,no,no,
+IMPL-01,Implante (fase quirúrgica),Implantes,700,si,no,Implante
+ESTE-01,Blanqueamiento en consultorio,Estética,150,no,no,
+ORTO-01,Control de ortodoncia,Ortodoncia,30,no,no,

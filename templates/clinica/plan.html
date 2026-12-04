@@ -20,12 +20,29 @@
       {{ form.non_field_errors }}
       {% for campo in form %}
         {% if campo.name == "caras_marcadas" %}
-        <div class="campo{% if campo.errors %} con-error{% endif %}"><span class="etiqueta">{{ campo.label }}</span><div class="opciones">{% for c in campo %}{{ c }}{% endfor %}</div>{% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}</div>
+        <div class="campo{% if campo.errors %} con-error{% endif %}" id="campo-caras"><span class="etiqueta">{{ campo.label }}</span><div class="opciones">{% for c in campo %}{{ c }}{% endfor %}</div>{% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}</div>
         {% else %}{% include "pacientes/_campo.html" %}{% endif %}
       {% endfor %}
       <div class="acciones"><button type="submit">Agregar</button></div>
       <p class="nota"><a href="{% url 'clinica:prestaciones' %}" target="_blank" rel="noopener">Lista de precios</a></p>
     </form>
+    {{ con_caras|json_script:"prestaciones-con-caras" }}
+    <script>
+      // Las caras solo se piden en tratamientos que se hacen sobre caras (resinas, sellantes…).
+      (function () {
+        var conCaras = JSON.parse(document.getElementById("prestaciones-con-caras").textContent).map(String);
+        var select = document.getElementById("id_prestacion");
+        var bloque = document.getElementById("campo-caras");
+        if (!select || !bloque) return;
+        function actualizar() {
+          var mostrar = conCaras.indexOf(select.value) !== -1;
+          bloque.style.display = mostrar ? "" : "none";
+          if (!mostrar) bloque.querySelectorAll("input").forEach(function (c) { c.checked = false; });
+        }
+        select.addEventListener("change", actualizar);
+        actualizar();
+      })();
+    </script>
     {% endif %}
 
     <section class="tarjeta">
