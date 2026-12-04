@@ -12,7 +12,8 @@ from django.utils import timezone
 
 from . import campos_anexos, campos_ficha, fdi
 from .models import (
-    Archivo, EstadoItem, EstadoPlan, Evolucion, ItemPlan, PlanTratamiento, Prestacion, RegistroOdontograma,
+    Archivo, EstadoItem, EstadoPlan, Evolucion, HallazgoOdontograma, ItemPlan, PlanTratamiento, Prestacion,
+    RegistroOdontograma,
     TipoArchivo,
 )
 
@@ -201,7 +202,7 @@ class RegistroOdontogramaForm(forms.ModelForm):
             label="Diente (FDI)", coerce=int, choices=[("", "—")] + [(d, d) for d in sorted(dientes)],
         )
         self.fields["hallazgo"].choices = (
-            [("", "—")] + [(h.nombre, h.nombre) for h in campos_ficha.HALLAZGOS] + [("otro", "Otro…")]
+            [("", "—")] + HallazgoOdontograma.opciones() + [("otro", "Otro…")]
         )
         self.order_fields(["diente", "caras_marcadas", "tipo", "hallazgo", "hallazgo_otro", "notas"])
 
@@ -378,11 +379,11 @@ class PrestacionForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["hallazgo_odontograma"].choices = (
-            [("", "No marca nada")] + [(h.nombre, h.nombre) for h in campos_ficha.HALLAZGOS]
+            [("", "No marca nada")] + HallazgoOdontograma.opciones()
         )
         self.fields["hallazgo_odontograma"].help_text = "Al realizarla en un diente, el odontograma lo muestra así."
         actual = self.instance.hallazgo_odontograma
-        if actual and actual not in campos_ficha.HALLAZGOS_POR_NOMBRE:
+        if actual and (actual, actual) not in self.fields["hallazgo_odontograma"].choices:
             self.fields["hallazgo_odontograma"].choices.append((actual, actual))
         categorias = Prestacion.objects.exclude(categoria="").values_list("categoria", flat=True).distinct()
         self.fields["categoria"].widget = forms.TextInput(attrs={"list": "categorias"})
@@ -395,3 +396,44 @@ class PrestacionForm(forms.ModelForm):
 
     def clean_codigo(self):
         return (self.cleaned_data.get("codigo") or "").strip() or None
+
+
+# ------------------------------------------------- hallazgos del odontograma
+
+
+class HallazgoForm(forms.ModelForm):
+    class Meta:
+        model = HallazgoOdontograma
+        fields = ["nombre", "simbolo", "abrev", "orden", "activo"]
+        widgets = {"simbolo": forms.RadioSelect}
+        labels = {"orden": "Orden en la lista", "activo": "Activo (se ofrece al registrar)"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["orden"].help_text = "Los números más bajos salen primero."
+        self.fields["activo"].help_text = ""
+        self.nombre_bloqueado = bool(self.instance.pk and self.instance.en_uso())
+        if self.nombre_bloqueado:
+            self.fields["nombre"].disabled = True
+            self.fields["nombre"].help_text = (
+                "Ya está usado en odontogramas o en la lista de precios, así que no se renombra. "
+                "Si necesitas otro nombre, crea un hallazgo nuevo y desactiva este."
+            )
+
+    def clean_nombre(self):
+        nombre = " ".join((self.cleaned_data.get("nombre") or "").split())
+        if nombre.lower() == "otro":
+            raise forms.ValidationError("Ese nombre está reservado.")
+        repetido = HallazgoOdontograma.objects.filter(nombre__iexact=nombre).exclude(pk=self.instance.pk)
+        if repetido.exists():
+            raise forms.ValidationError("Ya existe un hallazgo con ese nombre.")
+        return nombre
+
+    def clean_abrev(self):
+        return (self.cleaned_data.get("abrev") or "").strip()
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get("simbolo") == "texto" and not datos.get("abrev"):
+            self.add_error("abrev", "Con «solo la abreviatura» hace falta escribirla.")
+        return datos

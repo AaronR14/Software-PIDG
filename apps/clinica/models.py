@@ -507,6 +507,55 @@ class OdontogramaQuerySet(AnulableQuerySet):
         return sorted(dias, reverse=True)
 
 
+class SimboloHallazgo(models.TextChoices):
+    CARAS = "caras", "Pinta las caras marcadas (o el diente entero)"
+    X = "x", "Una X sobre el diente"
+    CIRCULO = "circulo", "Un círculo alrededor del diente"
+    TEXTO = "texto", "Solo la abreviatura"
+
+
+class HallazgoOdontograma(Auditado):
+    """Lista de hallazgos que se pueden marcar en el odontograma.
+
+    Los registros guardan el nombre del hallazgo como texto, así que un
+    hallazgo ya usado no se renombra ni se borra: se desactiva y se crea otro.
+    Los desactivados dejan de ofrecerse, pero se siguen dibujando igual en los
+    registros que ya los tienen.
+    """
+
+    nombre = models.CharField(max_length=100, unique=True)
+    simbolo = models.CharField("cómo se dibuja", max_length=10, choices=SimboloHallazgo.choices,
+                               default=SimboloHallazgo.CARAS)
+    abrev = models.CharField("abreviatura", max_length=4, blank=True,
+                             help_text="Hasta 4 letras, se escribe junto al diente (p. ej. TC, Imp).")
+    activo = models.BooleanField(default=True, help_text="Desmarca para dejar de ofrecerlo.")
+    orden = models.PositiveSmallIntegerField(default=100)
+
+    class Meta:
+        verbose_name = "hallazgo del odontograma"
+        verbose_name_plural = "hallazgos del odontograma"
+        ordering = ["orden", "nombre"]
+
+    def __str__(self):
+        return self.nombre
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Los hallazgos no se borran: se desactivan.")
+
+    def en_uso(self):
+        return (RegistroOdontograma.objects.filter(hallazgo=self.nombre).exists()
+                or Prestacion.objects.filter(hallazgo_odontograma=self.nombre).exists())
+
+    @classmethod
+    def opciones(cls):
+        return [(h.nombre, h.nombre) for h in cls.objects.filter(activo=True)]
+
+    @classmethod
+    def mapa(cls):
+        """{nombre: hallazgo} de todos, activos o no, para dibujar."""
+        return {h.nombre: h for h in cls.objects.all()}
+
+
 class RegistroOdontograma(Anulable):
     """Una marca en un diente (y opcionalmente en sus caras).
 
