@@ -65,7 +65,7 @@
       </div>
       {% else %}{% include "pacientes/_campo.html" %}{% endif %}
     {% endfor %}
-    <div class="acciones"><button type="submit">Registrar</button></div>
+    <div class="acciones"><button type="submit">Registrar</button><a href="{% url 'clinica:hallazgos' %}">Editar la lista de hallazgos</a></div>
   </form>
 
   <section class="tarjeta">

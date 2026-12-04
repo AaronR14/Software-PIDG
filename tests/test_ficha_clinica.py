@@ -316,3 +316,65 @@ class DenticionPorEdadTests(Base):
         self.assertEqual(r.status_code, 403)
         self.pac.refresh_from_db()
         self.assertEqual(self.pac.denticion, "")
+
+
+class HallazgosEditablesTests(Base):
+    def test_la_lista_inicial_se_cargo(self):
+        from apps.clinica.models import HallazgoOdontograma
+        self.assertEqual(HallazgoOdontograma.objects.count(), 23)
+        self.assertEqual(HallazgoOdontograma.objects.get(nombre="Corona").simbolo, "circulo")
+
+    def test_agregar_hallazgo_y_usarlo_en_el_odontograma(self):
+        r = self.client.post(reverse("clinica:hallazgo_nuevo"),
+                             {"nombre": "Fluorosis", "simbolo": "texto", "abrev": "Fl", "orden": "5", "activo": "on"})
+        self.assertEqual(r.status_code, 302)
+        self.assertContains(self.client.get(self.url("odontograma")), '<option value="Fluorosis">')
+        self.client.post(self.url("odontograma"), {"diente": "11", "tipo": "diagnostico", "hallazgo": "Fluorosis"})
+        self.assertIn(">Fl</text>", odontograma.svg("permanente", RegistroOdontograma.objects.all()))
+
+    def test_abreviatura_obligatoria_si_solo_se_dibuja_texto(self):
+        r = self.client.post(reverse("clinica:hallazgo_nuevo"), {"nombre": "Algo", "simbolo": "texto", "orden": "1"})
+        self.assertEqual(r.status_code, 200)
+
+    def test_nombre_repetido_o_reservado(self):
+        for nombre in ("caries", "Otro"):
+            r = self.client.post(reverse("clinica:hallazgo_nuevo"), {"nombre": nombre, "simbolo": "caras", "orden": "1"})
+            self.assertEqual(r.status_code, 200, nombre)
+
+    def test_desactivado_no_se_ofrece_pero_se_sigue_dibujando(self):
+        from apps.clinica.models import HallazgoOdontograma
+        RegistroOdontograma.objects.create(paciente=self.pac, diente=16, hallazgo="Ausente")
+        h = HallazgoOdontograma.objects.get(nombre="Ausente")
+        self.client.post(reverse("clinica:hallazgo_editar", args=[h.pk]),
+                         {"nombre": "Ausente", "simbolo": "x", "orden": "1"})  # sin "activo"
+        h.refresh_from_db()
+        self.assertFalse(h.activo)
+        self.assertNotContains(self.client.get(self.url("odontograma")), '<option value="Ausente">')
+        self.assertEqual(odontograma.resumen_por_diente(RegistroOdontograma.objects.all())[16]["x"],
+                         odontograma.COLORES["diagnostico"])
+
+    def test_no_se_renombra_si_esta_en_uso(self):
+        from apps.clinica.models import HallazgoOdontograma
+        RegistroOdontograma.objects.create(paciente=self.pac, diente=16, hallazgo="Caries")
+        h = HallazgoOdontograma.objects.get(nombre="Caries")
+        self.client.post(reverse("clinica:hallazgo_editar", args=[h.pk]),
+                         {"nombre": "Lesión cariosa", "simbolo": "caras", "orden": "1", "activo": "on"})
+        h.refresh_from_db()
+        self.assertEqual(h.nombre, "Caries")
+        libre = HallazgoOdontograma.objects.get(nombre="Supernumerario")
+        self.client.post(reverse("clinica:hallazgo_editar", args=[libre.pk]),
+                         {"nombre": "Diente supernumerario", "simbolo": "texto", "abrev": "Sn", "orden": "1",
+                          "activo": "on"})
+        libre.refresh_from_db()
+        self.assertEqual(libre.nombre, "Diente supernumerario")
+
+    def test_no_se_borra(self):
+        from apps.clinica.models import HallazgoOdontograma
+        with self.assertRaises(ValidationError):
+            HallazgoOdontograma.objects.first().delete()
+
+    def test_recepcion_no_edita_hallazgos(self):
+        self.client.force_login(self.rec)
+        self.assertEqual(self.client.get(reverse("clinica:hallazgos")).status_code, 403)
+        r = self.client.post(reverse("clinica:hallazgo_nuevo"), {"nombre": "X", "simbolo": "caras", "orden": "1"})
+        self.assertEqual(r.status_code, 403)

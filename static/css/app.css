@@ -338,3 +338,4 @@ svg.perio-grafico .guia3 { stroke: rgba(150, 170, 178, .4); }
 .perio-pron { width: 100%; padding: 1px; font-size: .75rem; border: 1px solid var(--borde); border-radius: 4px; background: #fff; }
 .perio-valor.pron-C { color: #b54708; font-weight: 700; }
 .perio-valor.pron-D, .perio-valor.pron-S { color: #b42318; font-weight: 800; }
+.opciones-columna { flex-direction: column; gap: .35rem; }
