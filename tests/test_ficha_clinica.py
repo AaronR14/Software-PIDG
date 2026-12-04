@@ -65,7 +65,8 @@ class RecepcionNoVeLaFichaTests(Base):
 
 class AntecedentesTests(Base):
     def test_guardar_crea_version_y_conserva_la_anterior(self):
-        self.client.post(self.url("antecedentes"), {"motivo_consulta": "Dolor muela", "alergias": "Penicilina",
+        self.client.post(self.url("antecedentes"), {"motivo_consulta": "Dolor muela", "alergias": "si",
+                                                   "alergias_detalle": "Penicilina",
                                                    "diabetes": "si", "diabetes_detalle": "Tipo 2"})
         self.client.post(self.url("antecedentes"), {"motivo_consulta": "Dolor muela", "alergias": "",
                                                    "diabetes": "si", "diabetes_detalle": "Tipo 2",
@@ -75,7 +76,7 @@ class AntecedentesTests(Base):
         self.assertNotIn("alergias", vigente.datos)
         self.assertEqual(vigente.datos["fuma"], "No")
         primera = Antecedentes.objects.order_by("creado_en", "id").first()
-        self.assertEqual(primera.datos["alergias"], "Penicilina")
+        self.assertEqual(primera.datos["alergias_detalle"], "Penicilina")
 
     def test_sin_cambios_no_crea_version(self):
         datos = {"motivo_consulta": "Control"}
@@ -100,7 +101,7 @@ class AntecedentesTests(Base):
         })
         r = self.client.get(self.url("ficha"))
         self.assertContains(r, "Alerta médica")
-        self.assertContains(r, "Alergias: Penicilina")
+        self.assertContains(r, "Alergia: Penicilina")
         self.assertContains(r, "Warfarina")
         alertas = Antecedentes.vigentes_de(self.pac).alertas()
         self.assertFalse(any("Asma" in a for a in alertas))       # asma no está marcada como alerta
@@ -378,3 +379,35 @@ class HallazgosEditablesTests(Base):
         self.assertEqual(self.client.get(reverse("clinica:hallazgos")).status_code, 403)
         r = self.client.post(reverse("clinica:hallazgo_nuevo"), {"nombre": "X", "simbolo": "caras", "orden": "1"})
         self.assertEqual(r.status_code, 403)
+
+
+class AlergiasSiNoTests(Base):
+    def guardar(self, **datos):
+        return self.client.post(self.url("antecedentes"), datos)
+
+    def test_no_tiene_alergias_no_sale_alerta(self):
+        self.guardar(alergias="no")
+        r = self.client.get(self.url("ficha"))
+        self.assertNotContains(r, "Alerta médica")
+        self.assertContains(r, "¿Tiene alguna alergia?")
+
+    def test_si_tiene_alergias_sale_alerta_con_el_detalle(self):
+        self.guardar(alergias="si", alergias_detalle="Penicilina y látex")
+        self.assertEqual(Antecedentes.vigentes_de(self.pac).alertas(), ["Alergia: Penicilina y látex"])
+
+    def test_si_sin_decir_a_que_no_se_guarda(self):
+        r = self.guardar(alergias="si")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Indica cuál.")
+        self.assertFalse(Antecedentes.objects.exists())
+
+    def test_texto_de_antes_se_interpreta(self):
+        for texto, alertas in (("Ninguna", []), ("niega.", []), ("Penicilina", ["Alergia: Penicilina"])):
+            a = Antecedentes(paciente=self.pac, datos={"alergias": texto})
+            self.assertEqual(a.alertas(), alertas, texto)
+
+    def test_formulario_convierte_el_texto_de_antes(self):
+        Antecedentes.objects.create(paciente=self.pac, datos={"alergias": "Penicilina"})
+        r = self.client.get(self.url("antecedentes"))
+        self.assertContains(r, 'value="Penicilina"')
+        self.assertEqual(r.context["form"]["alergias"].value(), "si")

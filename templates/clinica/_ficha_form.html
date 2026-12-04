@@ -3,10 +3,11 @@
   <legend>{{ titulo }}</legend>
   {% for campo, detalle in filas %}
     {% if detalle %}
-    <div class="campo si-no{% if campo.errors %} con-error{% endif %}">
+    <div class="campo si-no{% if campo.errors or detalle.errors %} con-error{% endif %}">
       <span class="etiqueta">{{ campo.label }}</span>
       <div class="opciones">{% for radio in campo %}<label>{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}</div>
       {{ detalle }}
+      {% for e in detalle.errors %}<small class="error">{{ e }}</small>{% endfor %}
       {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
     </div>
     {% elif campo.field.widget.allow_multiple_selected %}
@@ -22,3 +23,18 @@
   {% endfor %}
 </fieldset>
 {% endfor %}
+<script>
+// El detalle de una pregunta Sí/No solo aparece al marcar Sí (o si ya tiene texto).
+document.querySelectorAll(".campo.si-no").forEach(function (bloque) {
+  var detalle = bloque.querySelector("input[type=text]");
+  var radios = bloque.querySelectorAll("input[type=radio]");
+  if (!detalle) return;
+  function actualizar() {
+    var si = bloque.querySelector("input[type=radio][value=si]:checked");
+    detalle.hidden = !si && !detalle.value;
+    detalle.required = !!si && detalle.dataset.obligatorio === "1";
+  }
+  radios.forEach(function (r) { r.addEventListener("change", function () { actualizar(); if (r.value === "si") detalle.focus(); }); });
+  actualizar();
+});
+</script>
