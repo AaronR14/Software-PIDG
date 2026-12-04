@@ -191,3 +191,5 @@ tr.anulado td { color: #9ca3af; }
 }
 a.mini-cobrar { padding: .2rem .45rem; font-size: .75rem; border-radius: 5px; background: #fef3c7; color: #92400e; text-decoration: none; }
 .rejilla-2 > .tarjeta + .tarjeta { margin-top: 0; }
+svg.odontograma .etiqueta-fila { font-size: 12px; fill: #64748b; font-style: italic; }
+.denticion-origen { margin: -.25rem 0 .5rem; }

@@ -3,21 +3,42 @@
 <section class="tarjeta">
   <div class="encabezado">
     <h2>Odontograma{% if dia %} · versión del {{ dia|date:"d/m/Y" }}{% endif %}</h2>
-    <form method="get" class="acciones filtros-odontograma">
-      <label>Dentición
-        <select name="denticion" onchange="this.form.submit()">
-          {% for valor, nombre in denticiones %}<option value="{{ valor }}" {% if valor == denticion %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
-        </select>
-      </label>
-      <label>Versión
-        <select name="dia" onchange="this.form.submit()">
-          <option value="">Actual</option>
-          {% for v in versiones %}<option value="{{ v|date:'Y-m-d' }}" {% if v == dia %}selected{% endif %}>{{ v|date:"d/m/Y" }}</option>{% endfor %}
-        </select>
-      </label>
-      <noscript><button type="submit">Ver</button></noscript>
-    </form>
+    <div class="acciones filtros-odontograma">
+      {% if not dia %}
+      <form method="post" action="{% url 'clinica:odontograma_denticion' paciente.pk %}" class="acciones">
+        {% csrf_token %}
+        <label>Dentición
+          <select name="denticion" onchange="this.form.submit()">
+            <option value="" {% if not paciente.denticion %}selected{% endif %}>Automática por edad{% if paciente.denticion_por_edad %}: {{ paciente.get_denticion_por_edad_display }}{% endif %}</option>
+            {% for valor, nombre in denticiones %}<option value="{{ valor }}" {% if valor == paciente.denticion %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+          </select>
+        </label>
+        <noscript><button type="submit">Guardar</button></noscript>
+      </form>
+      {% endif %}
+      <form method="get" class="acciones">
+        {% if denticion != paciente.denticion_efectiva %}<input type="hidden" name="denticion" value="{{ denticion }}">{% endif %}
+        <label>Versión
+          <select name="dia" onchange="this.form.submit()">
+            <option value="">Actual</option>
+            {% for v in versiones %}<option value="{{ v|date:'Y-m-d' }}" {% if v == dia %}selected{% endif %}>{{ v|date:"d/m/Y" }}</option>{% endfor %}
+          </select>
+        </label>
+        <noscript><button type="submit">Ver</button></noscript>
+      </form>
+    </div>
   </div>
+  <p class="nota denticion-origen">
+    {% if denticion != paciente.denticion_efectiva %}
+      Vista de dentición {{ denticion }} solo para consulta. <a href="{% url 'clinica:odontograma' paciente.pk %}">Volver a la del paciente</a>.
+    {% elif paciente.denticion_origen == "manual" %}
+      Dentición fijada a mano{% if paciente.denticion_por_edad and paciente.denticion_por_edad != paciente.denticion %}; por su edad ({{ paciente.edad }} años) correspondería la {{ paciente.get_denticion_por_edad_display|lower }}{% endif %}.
+    {% elif paciente.denticion_origen == "edad" %}
+      Dentición {{ paciente.get_denticion_efectiva_display|lower }} según su edad ({{ paciente.edad }} año{{ paciente.edad|pluralize }}): primaria hasta {{ edad_mixta|add:"-1" }} años, mixta de {{ edad_mixta }} a {{ edad_permanente|add:"-1" }}, permanente desde {{ edad_permanente }}. Si no encaja, cámbiala arriba.
+    {% else %}
+      Falta la fecha de nacimiento: se muestra la dentición permanente. <a href="{% url 'pacientes:editar' paciente.pk %}">Agregar la fecha de nacimiento</a> para que se elija sola.
+    {% endif %}
+  </p>
   <p class="leyenda">
     <span><i style="background:{{ colores.diagnostico }}"></i> Diagnóstico (por tratar)</span>
     <span><i style="background:{{ colores.realizado }}"></i> Realizado aquí</span>

@@ -23,6 +23,9 @@ Arriba de todas las pestañas sale una **alerta médica** en rojo con los datos 
   coagulación, anticoagulantes, epilepsia, cáncer o radioterapia, bifosfonatos y embarazo.
 - Hallazgos del odontograma y sus símbolos: lista en el mismo archivo. Colores: rojo = por tratar,
   azul = realizado en el consultorio, verde = tratamiento previo de otro lugar.
+- **Dentición según la edad** (sale de la fecha de nacimiento): primaria (51–85) hasta los 5 años, mixta
+  (primarios + permanentes juntos) de 6 a 12, permanente desde los 13. Sin fecha de nacimiento se muestra la
+  permanente y se avisa. El odontólogo puede fijarla a mano en el odontograma y volver a "automática".
 - El odontograma se dibuja visto de frente: el lado derecho del paciente queda a la izquierda de la pantalla.
 - El examen nuevo arranca con los valores del último examen, para cambiar solo lo distinto.
 - Los archivos se guardan en el disco del servidor y solo se entregan a un odontólogo con sesión iniciada

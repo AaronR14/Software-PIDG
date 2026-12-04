@@ -19,7 +19,7 @@ from django.views.decorators.http import require_POST
 
 from apps.cuentas.models import registrar_acceso
 from apps.cuentas.permisos import solo_odontologo
-from apps.pacientes.models import Denticion, Paciente
+from apps.pacientes.models import EDAD_MIXTA_DESDE, EDAD_PERMANENTE_DESDE, Denticion, Paciente
 
 from . import campos_ficha, odontograma
 from .forms import (
@@ -187,9 +187,29 @@ def ver_odontograma(request, pk):
         dia=dia,
         denticion=denticion,
         denticiones=Denticion.choices,
+        edad_mixta=EDAD_MIXTA_DESDE,
+        edad_permanente=EDAD_PERMANENTE_DESDE,
         form=form,
         colores=odontograma.COLORES,
     ))
+
+
+@solo_odontologo
+@require_POST
+def odontograma_denticion(request, pk):
+    """Fija a mano la dentición del paciente, o la devuelve a automática (por edad)."""
+    paciente = get_object_or_404(Paciente, pk=pk)
+    valor = request.POST.get("denticion", "")
+    if valor and valor not in Denticion.values:
+        messages.error(request, "Dentición no válida.")
+    else:
+        paciente.denticion = valor
+        paciente.save(update_fields=["denticion"])
+        if valor:
+            messages.success(request, f"Dentición fijada: {Denticion(valor).label}.")
+        else:
+            messages.success(request, f"Dentición automática por edad: {paciente.get_denticion_efectiva_display()}.")
+    return redirect("clinica:odontograma", pk)
 
 
 @solo_odontologo
