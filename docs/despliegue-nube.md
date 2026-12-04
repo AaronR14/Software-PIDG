@@ -32,9 +32,10 @@ Ya hecho en el código:
 - **Base de datos sin acceso desde internet.** En Render, `ipAllowList: []`: solo el servidor web llega a ella.
 - **Archivos privados.** Rx y fotos van en un disco del servidor, no en una URL pública; se entregarán por una vista con permisos.
 
+Decidido: sin verificación en dos pasos por ahora (Aaron, 4 dic 2026); se puede agregar después.
+
 Recomendado, pendiente de tu OK:
 
-- **Verificación en dos pasos** (código en el teléfono con Google Authenticator) para todos o al menos para quien entre desde fuera del consultorio.
 - **Respaldo semanal cifrado fuera de Render** (por ejemplo a tu Google Drive), además de los respaldos del proveedor, y una prueba de restauración al mes.
 - **Dominio propio** (p. ej. `historias.tuconsultorio.com`), unos USD 12 al año.
 
