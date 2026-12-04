@@ -22,7 +22,9 @@ Arriba de todas las pestañas sale una **alerta médica** en rojo con los datos 
   y se cambian sin tocar la base de datos (ver abajo).
 - Qué datos disparan la alerta médica: alergias, reacción a la anestesia, hipertensión, cardiopatía, diabetes,
   coagulación, anticoagulantes, epilepsia, cáncer o radioterapia, bifosfonatos y embarazo.
-- Hallazgos del odontograma y sus símbolos: lista en el mismo archivo. Colores: rojo = por tratar,
+- Hallazgos del odontograma: los odontólogos los agregan, cambian o desactivan en la pantalla
+  "Hallazgos del odontograma" (enlace en Precios y en el odontograma). Un hallazgo ya usado no se renombra
+  ni se borra: se desactiva y se crea otro. Colores: rojo = por tratar,
   azul = realizado en el consultorio, verde = tratamiento previo de otro lugar.
 - **Dentición según la edad** (sale de la fecha de nacimiento): primaria (51–85) hasta los 5 años, mixta
   (primarios + permanentes juntos) de 6 a 12, permanente desde los 13. Sin fecha de nacimiento se muestra la

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Hallazgos del odontograma · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Hallazgos del odontograma</h1>
+  <div class="acciones">
+    {% if ver_inactivos %}<a href="{% url 'clinica:hallazgos' %}">Ocultar desactivados</a>{% elif n_inactivos %}<a href="?inactivos=1">Ver desactivados ({{ n_inactivos }})</a>{% endif %}
+    <a class="boton" href="{% url 'clinica:hallazgo_nuevo' %}">Agregar hallazgo</a>
+  </div>
+</div>
+<p class="nota">Es la lista que sale al registrar en el odontograma y al elegir la marca de un tratamiento en Precios. El color lo da el tipo de registro (rojo por tratar, azul realizado aquí, verde previo), no el hallazgo.</p>
+<div class="tabla-envoltura">
+<table class="tabla compacta">
+  <thead><tr><th>Hallazgo</th><th>Cómo se dibuja</th><th>Abreviatura</th><th class="num">Registros</th><th></th></tr></thead>
+  <tbody>
+  {% for h, n in filas %}
+  <tr{% if not h.activo %} class="inactivo"{% endif %}>
+    <td>{{ h.nombre }}{% if not h.activo %} <span class="etiqueta-anulado">Desactivado</span>{% endif %}</td>
+    <td>{{ h.get_simbolo_display }}</td>
+    <td>{{ h.abrev|default:"—" }}</td>
+    <td class="num">{{ n }}</td>
+    <td><a href="{% url 'clinica:hallazgo_editar' h.pk %}">Editar</a></td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="5" class="vacio">No hay hallazgos.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

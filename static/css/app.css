@@ -346,3 +346,4 @@ svg.perio-grafico .guia3 { stroke: rgba(150, 170, 178, .4); }
 .anexos-ficha .revision small { display: block; color: var(--suave); }
 .anexos-ficha .revision a.actualizar { font-size: .82rem; font-weight: 600; white-space: nowrap; }
 .anexos-ficha.con-error { border-left: 3px solid #d92d20; padding-left: .6rem; }
+.opciones-columna { flex-direction: column; gap: .35rem; }

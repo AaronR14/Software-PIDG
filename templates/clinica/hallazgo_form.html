@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}{% if hallazgo %}Editar hallazgo{% else %}Nuevo hallazgo{% endif %} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<h1>{% if hallazgo %}Editar «{{ hallazgo.nombre }}»{% else %}Nuevo hallazgo del odontograma{% endif %}</h1>
+<form method="post" class="tarjeta formulario">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for campo in form %}
+    {% if campo.name == "simbolo" %}
+    <div class="campo{% if campo.errors %} con-error{% endif %}">
+      <span class="etiqueta">{{ campo.label|capfirst }}</span>
+      <div class="opciones opciones-columna">{% for r in campo %}<label>{{ r.tag }} {{ r.choice_label }}</label>{% endfor %}</div>
+      {% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}
+    </div>
+    {% else %}{% include "pacientes/_campo.html" %}{% endif %}
+  {% endfor %}
+  {% if en_prestaciones %}<p class="nota">Lo usan en Precios: {% for p in en_prestaciones %}{{ p.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  <p class="nota">Los hallazgos no se borran. Desactivarlo lo quita de la lista, pero los odontogramas donde ya está lo siguen mostrando igual.</p>
+  <div class="acciones">
+    <button type="submit">Guardar</button>
+    <a href="{% url 'clinica:hallazgos' %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

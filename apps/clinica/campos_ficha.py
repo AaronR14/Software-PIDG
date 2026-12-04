@@ -1,4 +1,4 @@
-"""Campos de la ficha clínica: antecedentes, examen clínico y hallazgos del odontograma.
+"""Campos de la ficha clínica: antecedentes y examen clínico.
 
 SUPUESTO: el consultorio todavía no ha compartido su ficha en papel. Estos
 campos son los habituales de una historia odontológica y están pensados para
@@ -159,54 +159,9 @@ EXAMEN = [
 
 # ---------------------------------------------------- hallazgos odontograma
 #
-# Cada hallazgo aparece en la lista del odontograma. `simbolo` decide cómo se
-# dibuja:
-#   "caras"   pinta las caras marcadas (o el diente entero si no hay caras)
-#   "x"       una X sobre el diente (ausente, extracción)
-#   "circulo" un círculo alrededor (corona)
-#   "texto"   una abreviatura bajo el diente (endodoncia, implante…)
-# El color lo da el tipo de registro: rojo = diagnóstico (por tratar),
-# azul = realizado aquí, verde = tratamiento previo de otro lugar.
-
-@dataclass(frozen=True)
-class Hallazgo:
-    nombre: str
-    simbolo: str = "caras"
-    abrev: str = ""
-
-
-HALLAZGOS = [
-    Hallazgo("Caries"),
-    Hallazgo("Obturación de resina"),
-    Hallazgo("Obturación de amalgama"),
-    Hallazgo("Ionómero / provisional"),
-    Hallazgo("Sellante", "caras", "S"),
-    Hallazgo("Fractura", "caras", "Fx"),
-    Hallazgo("Desgaste / abfracción"),
-    Hallazgo("Corona", "circulo", "C"),
-    Hallazgo("Incrustación", "caras", "Inc"),
-    Hallazgo("Endodoncia", "texto", "TC"),
-    Hallazgo("Necesita endodoncia", "texto", "TC"),
-    Hallazgo("Perno / poste", "texto", "P"),
-    Hallazgo("Ausente", "x"),
-    Hallazgo("Extracción indicada", "x"),
-    Hallazgo("Resto radicular", "texto", "RR"),
-    Hallazgo("Implante", "texto", "Imp"),
-    Hallazgo("Póntico (prótesis fija)", "texto", "Pt"),
-    Hallazgo("Prótesis removible", "texto", "PR"),
-    Hallazgo("Movilidad", "texto", "M"),
-    Hallazgo("Diente en erupción", "texto", "E"),
-    Hallazgo("Retenido / incluido", "texto", "Ret"),
-    Hallazgo("Supernumerario", "texto", "Sn"),
-    Hallazgo("Bracket / ortodoncia", "texto", "Or"),
-]
-
-HALLAZGOS_POR_NOMBRE = {h.nombre: h for h in HALLAZGOS}
-
-
-def hallazgo(nombre):
-    """El hallazgo configurado, o uno genérico si se escribió otro a mano."""
-    return HALLAZGOS_POR_NOMBRE.get(nombre) or Hallazgo(nombre, "texto", nombre[:3])
+# Los hallazgos del odontograma ya no están aquí: se editan en la pantalla
+# "Hallazgos del odontograma" (modelo `HallazgoOdontograma`). La lista inicial
+# está en la migración clinica/0009_cargar_hallazgos.py.
 
 
 def todas_las_claves(secciones):

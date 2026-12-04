@@ -18,7 +18,7 @@ from collections import defaultdict
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
-from . import campos_ficha, fdi
+from . import fdi
 
 COLORES = {"diagnostico": "#d92d20", "realizado": "#1f5fbf", "existente": "#1a7f37"}
 
@@ -65,26 +65,38 @@ def posicion_de_caras(diente):
     }
 
 
-def resumen_por_diente(registros):
+def _hallazgo(nombre, mapa):
+    """El hallazgo de la lista, o uno genérico (abreviatura) si se escribió a mano."""
+    h = mapa.get(nombre)
+    if h:
+        return h.simbolo, h.abrev
+    return "texto", nombre[:3]
+
+
+def resumen_por_diente(registros, mapa=None):
     """{diente: {"caras": {cara: color}, "x": color, "circulo": color, "textos": [(abrev, color)]}}.
 
     `registros` deben venir ordenados del más antiguo al más reciente: lo
     último registrado manda en cada cara.
     """
+    if mapa is None:
+        from .models import HallazgoOdontograma
+
+        mapa = HallazgoOdontograma.mapa()
     salida = defaultdict(lambda: {"caras": {}, "x": None, "circulo": None, "textos": []})
     for r in registros:
         color = COLORES.get(r.tipo, "#6b7280")
-        h = campos_ficha.hallazgo(r.hallazgo)
+        simbolo, abrev = _hallazgo(r.hallazgo, mapa)
         d = salida[r.diente]
-        if h.simbolo == "x":
+        if simbolo == "x":
             d["x"] = color
-        elif h.simbolo == "circulo":
+        elif simbolo == "circulo":
             d["circulo"] = color
-        if h.simbolo == "caras" or (h.simbolo != "x" and r.caras):
+        if simbolo == "caras" or (simbolo != "x" and r.caras):
             for cara in (r.caras or "MODVL"):
                 d["caras"][cara] = color
-        if h.abrev and (h.abrev, color) not in d["textos"]:
-            d["textos"].append((h.abrev, color))
+        if abrev and (abrev, color) not in d["textos"]:
+            d["textos"].append((abrev, color))
     return salida
 
 

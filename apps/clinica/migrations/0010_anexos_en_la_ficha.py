@@ -15,7 +15,7 @@ def fecha_de_la_evolucion(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("clinica", "0007_anexos"),
+        ("clinica", "0009_cargar_hallazgos"),
     ]
 
     operations = [
