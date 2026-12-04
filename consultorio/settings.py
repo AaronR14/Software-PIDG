@@ -98,6 +98,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.cuentas.context_processors.consultorio",
+                "apps.cuentas.context_processors.zona_actual",
             ],
         },
     },

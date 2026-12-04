@@ -6,6 +6,8 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
+from apps.agenda import views as agenda_views
+
 from .respaldo import nombre_respaldo, volcar_json
 
 log = logging.getLogger(__name__)
@@ -13,7 +15,8 @@ log = logging.getLogger(__name__)
 
 @login_required
 def inicio(request):
-    return render(request, "inicio.html")
+    """Al entrar se ve directamente la agenda de la semana."""
+    return agenda_views.semana(request)
 
 
 @login_required

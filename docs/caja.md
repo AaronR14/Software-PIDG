@@ -10,7 +10,7 @@ en bolívares guardan además el monto en Bs y la tasa usada.
 | Cobrar | Ficha del paciente → «Cobrar», Caja → «Pacientes de este día», agenda (cita atendida) | Registra un pago y lleva al recibo |
 | Recibo | Después de cobrar, o desde cualquier lista de pagos | PDF en media carta, con número, monto, medio, Bs y tasa, saldo de la cuenta y firma de quien recibe. Si se anula, sale con marca «ANULADO» |
 | Estado de cuenta | Ficha del paciente → «Ver estado de cuenta» | Cargos (lo realizado en sesiones) y abonos (pagos) con saldo corrido, planes y pagos anulados |
-| Caja del día | Menú «Caja» | Totales por medio de pago (USD y Bs), por odontólogo (cobrado y realizado), lista de pagos, cierre, pacientes del día y pacientes con deuda. Se puede ver cualquier día e imprimir |
+| Caja del día | Pestaña «Caja del día» | Totales por medio de pago (USD y Bs), por odontólogo (cobrado y realizado), lista de pagos, cierre, pacientes del día y pacientes con deuda. Se puede ver cualquier día e imprimir |
 
 ## Medios de pago
 

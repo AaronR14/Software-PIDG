@@ -5,7 +5,7 @@ Colores y estilo tomados del logo y del Instagram del consultorio (@pidentalgrou
 | Nombre | Color | Uso |
 |---|---|---|
 | Pizarra | `#3E4A5A` | Barra superior, botones principales, títulos (fondo del logo) |
-| Menta | `#B0E9D6` | Logo, opción activa del menú, detalles (círculos de las historias) |
+| Menta | `#B0E9D6` | Logo, opción activa del menú, pestaña activa (con verde agua), detalles (círculos de las historias) |
 | Verde agua | `#95C8B9` | Bordes destacados, día de hoy en la agenda, foco del teclado |
 | Menta suave | `#E9F7F2` | Fondos resaltados |
 | Verde enlace | `#2C6E62` | Enlaces (contraste 6:1 sobre blanco) |

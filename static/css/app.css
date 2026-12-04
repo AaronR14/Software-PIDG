@@ -223,7 +223,7 @@ a.mini-boton { padding: .25rem .6rem; font-size: .85rem; }
 button.secundario-btn { background: var(--tarjeta); color: var(--acento); border: 1px solid var(--borde); }
 tr.anulado td { color: #9ca3af; }
 @media print {
-  .barra, .no-imprimir, .aviso:not(.cerrada) { display: none !important; }
+  .barra, .zonas-fila, .no-imprimir, .aviso:not(.cerrada) { display: none !important; }
   body { background: #fff; }
   .tarjeta, .cifra { border-color: #ccc; break-inside: avoid; }
 }
@@ -232,8 +232,13 @@ a.mini-cobrar { padding: .2rem .45rem; font-size: .75rem; border-radius: 5px; ba
 svg.odontograma .etiqueta-fila { font-size: 12px; fill: #64748b; font-style: italic; }
 .denticion-origen { margin: -.25rem 0 .5rem; }
 
-/* ---- Inicio ---- */
-.accesos { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
-.accesos a { display: block; background: var(--tarjeta); border: 1px solid var(--borde); border-left: 5px solid var(--menta); border-radius: 14px; padding: 1.1rem 1.2rem; text-decoration: none; color: var(--pizarra); font-family: var(--titulos); font-weight: 600; font-size: 1.05rem; box-shadow: var(--sombra); }
-.accesos a:hover { border-left-color: var(--agua); background: var(--menta-suave); }
+/* ---- Pestañas de uso diario (fijas bajo la barra superior) ---- */
+.zonas-fila { position: sticky; top: 0; z-index: 20; background: var(--tarjeta); border-bottom: 1px solid var(--borde); box-shadow: var(--sombra); }
+.zonas-contenido { max-width: 1100px; margin: 0 auto; padding: 0 1rem; display: flex; align-items: flex-end; gap: 1.5rem; }
+.saludo { font-family: var(--titulos); font-weight: 600; font-size: 1.15rem; color: var(--pizarra); padding: .85rem 0 .8rem; white-space: nowrap; }
+.zonas { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; flex: 1; }
+.zonas a { padding: .85rem 1.15rem .7rem; color: var(--suave); text-decoration: none; font-family: var(--titulos); font-weight: 600; font-size: 1rem; white-space: nowrap; border-bottom: 4px solid transparent; border-radius: 10px 10px 0 0; }
+.zonas a:hover { color: var(--pizarra); background: var(--menta-suave); }
+.zonas a.actual { color: var(--pizarra); background: var(--menta-suave); border-bottom-color: var(--agua); }
+@media (max-width: 700px) { .saludo { display: none; } .zonas a { padding: .75rem .8rem .6rem; font-size: .92rem; } }
 .tarjeta .tabla-envoltura { box-shadow: none; }
