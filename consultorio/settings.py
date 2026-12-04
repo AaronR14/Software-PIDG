@@ -20,13 +20,33 @@ def _env_bool(nombre, por_defecto=False):
     return valor.strip().lower() in {"1", "true", "si", "sí", "yes", "on"}
 
 
-DEBUG = _env_bool("DJANGO_DEBUG", True)
+# Modo escritorio: lo activa `escritorio.py`. Todo queda en una carpeta de
+# datos del PC (base SQLite, archivos, respaldos), sin internet.
+ESCRITORIO = _env_bool("CONSULTORIO_ESCRITORIO", False)
+DATOS_DIR = Path(os.environ.get("CONSULTORIO_DATOS", BASE_DIR))
+
+DEBUG = False if ESCRITORIO else _env_bool("DJANGO_DEBUG", True)
+
+
+def _clave_local():
+    """En escritorio la clave secreta se genera una vez y se guarda en la carpeta de datos."""
+    from django.core.management.utils import get_random_secret_key
+
+    archivo = DATOS_DIR / ".clave_secreta"
+    if not archivo.exists():
+        DATOS_DIR.mkdir(parents=True, exist_ok=True)
+        archivo.write_text(get_random_secret_key())
+    return archivo.read_text().strip()
+
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
-    if not DEBUG:
+    if ESCRITORIO:
+        SECRET_KEY = _clave_local()
+    elif not DEBUG:
         raise RuntimeError("Define DJANGO_SECRET_KEY en producción.")
-    SECRET_KEY = "solo-para-desarrollo-no-usar-en-produccion"
+    else:
+        SECRET_KEY = "solo-para-desarrollo-no-usar-en-produccion"
 
 ALLOWED_HOSTS = [
     h.strip()
@@ -54,6 +74,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -92,6 +113,14 @@ DATABASES = {
     )
 }
 
+if ESCRITORIO and not os.environ.get("DATABASE_URL"):
+    # Ruta directa para que funcione también con rutas de Windows.
+    DATABASES["default"] = {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": DATOS_DIR / "consultorio.sqlite3",
+        "OPTIONS": {"timeout": 20, "init_command": "PRAGMA journal_mode=WAL;"},
+    }
+
 AUTH_USER_MODEL = "cuentas.Usuario"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "inicio"
@@ -117,7 +146,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Archivos clínicos (Rx, fotos). No se sirven públicamente: se entregan por
 # una vista con permisos cuando se construya ese módulo.
 MEDIA_URL = "media/"
-MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", BASE_DIR / "media"))
+MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", DATOS_DIR / "archivos" if ESCRITORIO else BASE_DIR / "media"))
+RESPALDOS_DIR = DATOS_DIR / "respaldos"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -130,7 +160,12 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_AGE = 8 * 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True
 
-if not DEBUG:
+if ESCRITORIO:
+    # Solo escucha en este PC (o en la red local si se abre con --red).
+    ALLOWED_HOSTS = ["*"]
+    WHITENOISE_USE_FINDERS = True
+    STATIC_ROOT = None  # los estáticos se sirven desde el código, sin collectstatic
+elif not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = _env_bool("DJANGO_SSL_REDIRECT", True)

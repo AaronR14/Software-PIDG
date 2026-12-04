@@ -100,3 +100,45 @@ class OdontogramaTests(Base):
     def test_denticion_mixta_en_menores_de_13(self):
         self.pac.fecha_nacimiento = date.today().replace(year=date.today().year - 8)
         self.assertEqual(self.pac.denticion_efectiva, "mixta")
+
+
+class PrimerUsoTests(TestCase):
+    def test_sin_usuarios_lleva_a_primer_uso_y_crea_odontologo(self):
+        r = self.client.get(reverse("login"))
+        self.assertRedirects(r, reverse("primer_uso"))
+        r = self.client.post(reverse("primer_uso"), {
+            "username": "aaron", "first_name": "Aaron", "last_name": "",
+            "password1": "una-clave-bien-larga-9", "password2": "una-clave-bien-larga-9",
+        })
+        self.assertRedirects(r, reverse("inicio"))
+        u = Usuario.objects.get()
+        self.assertEqual(u.rol, Rol.ODONTOLOGO)
+        self.assertTrue(u.is_superuser)
+
+    def test_primer_uso_se_cierra_cuando_hay_usuarios(self):
+        Usuario.objects.create_user("x", password="x-clave-larga-1")
+        self.assertRedirects(self.client.get(reverse("primer_uso")), reverse("login"))
+
+
+class RespaldoTests(TestCase):
+    def test_respaldo_diario_y_rotacion(self):
+        import sqlite3
+        import tempfile
+        from pathlib import Path
+
+        from apps.cuentas.respaldo import respaldar
+
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            base = d / "base.sqlite3"
+            con = sqlite3.connect(base)
+            con.execute("create table t (x)")
+            con.execute("insert into t values (1)")
+            con.commit()
+            con.close()
+            for i in range(35):
+                respaldar(base, d / "resp", hoy=date(2026, 1, 1) + timedelta(days=i))
+            archivos = sorted((d / "resp").glob("*.sqlite3"))
+            self.assertEqual(len(archivos), 30)
+            self.assertEqual(archivos[-1].name, "consultorio-2026-02-04.sqlite3")
+            self.assertEqual(sqlite3.connect(archivos[-1]).execute("select x from t").fetchone(), (1,))

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Primer uso · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<section class="tarjeta login">
+  <h1>Bienvenido</h1>
+  <p>Crea tu usuario de odontólogo. Después podrás crear los de recepción y otros odontólogos desde Administración.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% for campo in form %}
+      <label>{{ campo.label }} {{ campo }}</label>
+      {% for e in campo.errors %}<p class="aviso error">{{ e }}</p>{% endfor %}
+    {% endfor %}
+    <button type="submit">Crear y entrar</button>
+  </form>
+</section>
+{% endblock %}
