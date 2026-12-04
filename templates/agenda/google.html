@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Google Calendar · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<h1>Google Calendar del consultorio</h1>
+<section class="tarjeta">
+{% if configurado %}
+  <p>Las citas se copian al calendario <strong>{{ calendario }}</strong>{% if correo %} con la cuenta de servicio <code>{{ correo }}</code>{% endif %}.
+  Al crear, mover o cancelar una cita en el programa, el calendario se actualiza solo.</p>
+  <p class="nota">Lo que se cambie a mano en Google Calendar no vuelve al programa y se pisa en el siguiente cambio de la cita.</p>
+  <form method="post" class="acciones">{% csrf_token %}
+    <button type="submit" name="accion" value="probar" class="secundario-btn">Probar conexión</button>
+    <button type="submit" name="accion" value="pendientes">Copiar citas pendientes ({{ pendientes }})</button>
+    <button type="submit" name="accion" value="todas" class="secundario-btn" title="Útil la primera vez que se conecta el calendario">Reenviar todas desde hoy</button>
+  </form>
+{% else %}
+  <p><strong>No está conectado.</strong> Las citas solo están en el programa.</p>
+  <p>Para conectarlo hay que crear una cuenta de servicio en Google, compartir con ella el calendario del consultorio
+  y poner dos datos en la configuración del servidor (<code>GOOGLE_CALENDAR_ID</code> y <code>GOOGLE_CALENDAR_CREDENCIALES</code>).
+  Los pasos están en <code>docs/google-calendar.md</code>.</p>
+{% endif %}
+</section>
+{% if con_error %}
+<section class="tarjeta">
+  <h2>Citas que no llegaron a Google</h2>
+  <ul>{% for c in con_error %}<li><a href="{% url 'agenda:editar' c.pk %}">{{ c.inicio|date:"d/m/Y H:i" }} · {{ c.paciente.nombre_completo }}</a> · {{ c.profesional|default:"Sin odontólogo" }}<br><small class="nota">{{ c.google_error }}</small></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

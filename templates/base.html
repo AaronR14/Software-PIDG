@@ -19,7 +19,7 @@
     <a href="{% url 'caja:dia' %}">Caja</a>
     <a href="{% url 'clinica:prestaciones' %}">Precios</a>
     {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administración</a>{% endif %}
-    {% if user.is_superuser %}<a href="{% url 'respaldo' %}">Respaldo</a>{% endif %}
+    {% if user.is_superuser %}<a href="{% url 'respaldo' %}">Respaldo</a> <a href="{% url 'agenda:google' %}">Google Calendar</a>{% endif %}
   </nav>
   <div class="usuario">
     {{ user }} · {{ user.get_rol_display }}

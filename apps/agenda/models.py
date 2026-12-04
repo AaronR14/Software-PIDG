@@ -13,6 +13,12 @@ class EstadoCita(models.TextChoices):
     CANCELADA = "cancelada", "Cancelada"
 
 
+class EstadoGoogle(models.TextChoices):
+    PENDIENTE = "", "Sin sincronizar"
+    OK = "ok", "En Google Calendar"
+    ERROR = "error", "Error al sincronizar"
+
+
 class Cita(Auditado):
     """Cita en la agenda. Pertenece a un plan de tratamiento cuando lo hay.
 
@@ -34,6 +40,13 @@ class Cita(Auditado):
     estado = models.CharField(max_length=12, choices=EstadoCita.choices, default=EstadoCita.AGENDADA)
     recordatorio_enviado_en = models.DateTimeField("recordatorio enviado el", null=True, blank=True)
     notas = models.TextField(blank=True)
+
+    # Copia en Google Calendar (ver apps/agenda/google_calendar.py). El id del
+    # evento lo genera este programa, así reintentar nunca duplica la cita.
+    google_evento_id = models.CharField(max_length=64, blank=True, editable=False)
+    google_estado = models.CharField(max_length=5, choices=EstadoGoogle.choices, blank=True, editable=False)
+    google_error = models.CharField(max_length=300, blank=True, editable=False)
+    google_sincronizado_en = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ["inicio"]

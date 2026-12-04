@@ -90,3 +90,36 @@ class CitaForm(forms.ModelForm):
                     f"{quien} ya tiene ese horario ocupado con: {nombres}. Elige otra hora o marca «Agendar aunque se cruce»."
                 )
         return datos
+
+
+def resumen_pendientes(items, max_items=4):
+    """Motivo sugerido para la próxima cita: lo que sigue del plan (primera fase con pendientes)."""
+    items = list(items)
+    if not items:
+        return "", None
+    primero = items[0]
+    siguientes = [i for i in items if i.plan_id == primero.plan_id and i.fase == primero.fase][:max_items]
+    partes = [f"{i.prestacion.nombre}{f' {i.diente}{i.caras}' if i.diente else ''}" for i in siguientes]
+    return ", ".join(partes)[:200], primero.plan
+
+
+class ProximaCitaForm(CitaForm):
+    """La próxima cita del paciente, desde la pantalla de evolución.
+
+    Usa las mismas reglas que la agenda (choques por odontólogo). El paciente
+    ya está elegido: es el de la ficha.
+    """
+
+    agendar = forms.BooleanField(label="Agendar la próxima cita", required=False)
+    # Los campos van ocultos hasta marcar «Agendar»: el navegador no debe exigirlos.
+    use_required_attribute = False
+
+    def __init__(self, *args, paciente, **kwargs):
+        kwargs.setdefault("prefix", "proxima")
+        super().__init__(*args, **kwargs)
+        self.instance.paciente = paciente
+        self.fields.pop("paciente")
+        self.fields.pop("notas")
+        self.fields["motivo"].widget.attrs.setdefault("placeholder", "Qué se hará en esa cita")
+        self.fields["motivo"].help_text = "Sugerido con lo que sigue del plan. Puedes cambiarlo."
+        self.order_fields(["agendar", "profesional", "fecha", "hora", "duracion", "motivo", "forzar"])

@@ -2,16 +2,19 @@
 
 from datetime import date, datetime, timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from apps.cuentas.permisos import cualquier_rol
+from apps.cuentas.permisos import cualquier_rol, solo_administrador
 from apps.pacientes.models import Paciente
 
+from . import google_calendar
 from .forms import CitaForm, odontologos
+from .google_calendar import avisar_google
 from .models import Cita, EstadoCita
 from .whatsapp import enlace_recordatorio
 
@@ -137,6 +140,8 @@ def nueva(request):
     inicial = {}
     if request.GET.get("paciente"):
         inicial["paciente"] = Paciente.objects.filter(pk=request.GET["paciente"]).first()
+    if request.GET.get("motivo"):
+        inicial["motivo"] = request.GET["motivo"][:200]
     if request.GET.get("fecha"):
         inicial["fecha"] = _fecha_param(request, "fecha")
     if request.GET.get("profesional", "").isdigit():
@@ -149,6 +154,7 @@ def nueva(request):
         cita.creado_por = request.user
         cita.save()
         messages.success(request, f"Cita agendada para {cita.paciente.nombre_completo}.")
+        avisar_google(request, cita)
         return redirect(_semana_de(cita))
     return render(request, "agenda/form.html", {"form": form})
 
@@ -167,6 +173,7 @@ def editar(request, pk):
         else:
             cita.save()
             messages.success(request, "Cita actualizada.")
+            avisar_google(request, cita)
             return redirect(_semana_de(cita))
     return render(request, "agenda/form.html", {"form": form, "cita": cita})
 
@@ -184,6 +191,7 @@ def cambiar_estado(request, pk):
         cita.estado = nuevo
         cita.save(update_fields=["estado"])
         messages.success(request, f"{cita.paciente.nombre_completo}: {cita.get_estado_display().lower()}.")
+        avisar_google(request, cita)
     return redirect(_volver(request, _semana_de(cita)))
 
 
@@ -199,6 +207,37 @@ def recordatorio(request, pk):
     cita.recordatorio_enviado_en = timezone.now()
     cita.save(update_fields=["recordatorio_enviado_en"])
     return redirect(enlace)
+
+
+@solo_administrador
+def google(request):
+    """Estado de la conexión con Google Calendar: probar y reintentar (solo administrador)."""
+    if request.method == "POST":
+        accion = request.POST.get("accion")
+        try:
+            google_calendar.probar_conexion()
+        except google_calendar.ErrorGoogle as e:
+            messages.error(request, f"No se pudo conectar: {e}")
+            return redirect("agenda:google")
+        if accion == "probar":
+            messages.success(request, "Conexión correcta: el programa puede escribir en el calendario.")
+        else:
+            bien, mal = google_calendar.sincronizar_pendientes(todas=accion == "todas")
+            texto = f"{bien} cita{'s' if bien != 1 else ''} copiada{'s' if bien != 1 else ''} a Google Calendar."
+            if mal:
+                messages.warning(request, f"{texto} {mal} con error: revisa la lista de abajo.")
+            else:
+                messages.success(request, texto)
+        return redirect("agenda:google")
+    desde = timezone.make_aware(datetime.combine(timezone.localdate(), datetime.min.time()))
+    futuras = Cita.objects.filter(inicio__gte=desde)
+    return render(request, "agenda/google.html", {
+        "configurado": google_calendar.configurado(),
+        "calendario": settings.GOOGLE_CALENDAR_ID,
+        "correo": google_calendar.correo_cuenta_servicio(),
+        "pendientes": futuras.exclude(google_estado="ok").exclude(estado=EstadoCita.CANCELADA).count(),
+        "con_error": futuras.filter(google_estado="error").select_related("paciente", "profesional")[:20],
+    })
 
 
 def _semana_de(cita):
