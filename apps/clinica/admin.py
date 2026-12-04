@@ -2,7 +2,7 @@ from django.contrib import admin
 
 from apps.cuentas.admin_utils import AnulableAdmin, AuditadoAdmin
 
-from .models import Archivo, Evolucion, ItemPlan, PlanTratamiento, Prestacion, RegistroOdontograma
+from .models import Antecedentes, Archivo, Evolucion, ExamenClinico, ItemPlan, PlanTratamiento, Prestacion, RegistroOdontograma
 
 
 @admin.register(Prestacion)
@@ -50,4 +50,29 @@ class RegistroOdontogramaAdmin(AnulableAdmin):
 class ArchivoAdmin(AnulableAdmin):
     list_display = ("paciente", "tipo", "descripcion", "creado_en", "anulado")
     list_filter = ("tipo", "anulado")
+    autocomplete_fields = ("paciente",)
+
+
+@admin.register(Antecedentes)
+class AntecedentesAdmin(admin.ModelAdmin):
+    """Solo lectura: los antecedentes se cargan desde la ficha y cada cambio es una versión nueva."""
+
+    list_display = ("paciente", "creado_en", "creado_por")
+    search_fields = ("paciente__nombres", "paciente__apellidos")
+    readonly_fields = ("paciente", "datos", "creado_en", "creado_por")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(ExamenClinico)
+class ExamenClinicoAdmin(AnulableAdmin):
+    list_display = ("fecha", "paciente", "profesional", "anulado")
+    list_filter = ("anulado",)
     autocomplete_fields = ("paciente",)

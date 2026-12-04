@@ -1,0 +1,104 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<section class="tarjeta">
+  <div class="encabezado">
+    <h2>Odontograma{% if dia %} · versión del {{ dia|date:"d/m/Y" }}{% endif %}</h2>
+    <form method="get" class="acciones filtros-odontograma">
+      <label>Dentición
+        <select name="denticion" onchange="this.form.submit()">
+          {% for valor, nombre in denticiones %}<option value="{{ valor }}" {% if valor == denticion %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Versión
+        <select name="dia" onchange="this.form.submit()">
+          <option value="">Actual</option>
+          {% for v in versiones %}<option value="{{ v|date:'Y-m-d' }}" {% if v == dia %}selected{% endif %}>{{ v|date:"d/m/Y" }}</option>{% endfor %}
+        </select>
+      </label>
+      <noscript><button type="submit">Ver</button></noscript>
+    </form>
+  </div>
+  <p class="leyenda">
+    <span><i style="background:{{ colores.diagnostico }}"></i> Diagnóstico (por tratar)</span>
+    <span><i style="background:{{ colores.realizado }}"></i> Realizado aquí</span>
+    <span><i style="background:{{ colores.existente }}"></i> Previo (de otro lugar)</span>
+    <span class="nota">Lado derecho del paciente a la izquierda de la pantalla.</span>
+  </p>
+  <div class="odontograma-envoltura">{{ svg }}</div>
+  {% if dia %}<p class="nota">Estás viendo cómo estaba el odontograma al final de ese día. <a href="?denticion={{ denticion }}">Volver al actual</a>.</p>{% endif %}
+</section>
+
+{% if not dia %}
+<div class="rejilla-2">
+  <form method="post" class="tarjeta formulario" id="registrar">
+    {% csrf_token %}
+    <h2>Registrar</h2>
+    <p class="nota">Toca una cara en el dibujo para elegir el diente y la cara.</p>
+    {{ form.non_field_errors }}
+    {% for campo in form %}
+      {% if campo.name == "caras_marcadas" %}
+      <div class="campo{% if campo.errors %} con-error{% endif %}">
+        <span class="etiqueta">{{ campo.label }}</span>
+        <div class="opciones">{% for c in campo %}<label>{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div>
+        <small>{{ campo.help_text }}</small>
+      </div>
+      {% else %}{% include "pacientes/_campo.html" %}{% endif %}
+    {% endfor %}
+    <div class="acciones"><button type="submit">Registrar</button></div>
+  </form>
+
+  <section class="tarjeta">
+    <h2>Registros vigentes</h2>
+    <table class="tabla compacta">
+      <thead><tr><th>Diente</th><th>Caras</th><th>Hallazgo</th><th>Tipo</th><th>Fecha</th><th></th></tr></thead>
+      <tbody>
+      {% for r in registros %}
+        <tr>
+          <td>{{ r.diente }}</td><td>{{ r.caras|default:"—" }}</td>
+          <td>{{ r.hallazgo }}{% if r.notas %}<br><small class="nota">{{ r.notas }}</small>{% endif %}</td>
+          <td><span class="punto" style="background:{% if r.tipo == 'diagnostico' %}{{ colores.diagnostico }}{% elif r.tipo == 'realizado' %}{{ colores.realizado }}{% else %}{{ colores.existente }}{% endif %}"></span> {{ r.get_tipo_display }}</td>
+          <td>{{ r.creado_en|date:"d/m/Y" }}<br><small class="nota">{{ r.creado_por|default:"" }}</small></td>
+          <td>{% url 'clinica:odontograma_anular' paciente.pk r.pk as accion %}{% include "clinica/_anular.html" %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="vacio">Sin registros.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if anulados %}
+    <details>
+      <summary>Anulados recientes ({{ anulados|length }})</summary>
+      <ul class="lista-simple">
+        {% for r in anulados %}<li><s>{{ r.diente }}{{ r.caras }} · {{ r.hallazgo }}</s> · anulado el {{ r.anulado_en|date:"d/m/Y" }} por {{ r.anulado_por }}: {{ r.motivo_anulacion }}</li>{% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </section>
+</div>
+<script>
+(function () {
+  var svg = document.querySelector(".odontograma.interactivo");
+  var form = document.getElementById("registrar");
+  if (!svg || !form) return;
+  var diente = form.querySelector("[name=diente]");
+  svg.addEventListener("click", function (ev) {
+    var g = ev.target.closest(".diente");
+    if (!g) return;
+    var nuevo = g.dataset.diente;
+    if (diente.value !== nuevo) {
+      diente.value = nuevo;
+      form.querySelectorAll("[name=caras_marcadas]").forEach(function (c) { c.checked = false; });
+    }
+    var cara = ev.target.dataset && ev.target.dataset.cara;
+    if (cara) {
+      var caja = form.querySelector("[name=caras_marcadas][value=" + cara + "]");
+      if (caja) caja.checked = !caja.checked;
+    }
+    svg.querySelectorAll(".diente.elegido").forEach(function (x) { x.classList.remove("elegido"); });
+    g.classList.add("elegido");
+    form.scrollIntoView({behavior: "smooth", block: "nearest"});
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

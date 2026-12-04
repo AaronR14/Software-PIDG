@@ -158,3 +158,6 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
     SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# Tamaño máximo de cada archivo clínico (Rx, fotos, PDF).
+CLINICA_MAX_ARCHIVO_MB = int(os.environ.get("CLINICA_MAX_ARCHIVO_MB", "20"))

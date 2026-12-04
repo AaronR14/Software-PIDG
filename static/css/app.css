@@ -97,3 +97,53 @@ button.mini-no_asistio { background: #fee2e2; }
 button.whatsapp { background: #25d366; color: #fff; }
 .cita .odontologo { margin: 0; font-size: .8rem; color: #4b5563; }
 .filtro-odontologo select { padding: .3rem; border: 1px solid var(--borde); border-radius: 6px; }
+
+/* ---- Ficha clínica ---- */
+.pestanas { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--borde); margin: 0 0 1rem; }
+.pestanas a { padding: .5rem .85rem; text-decoration: none; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; }
+.pestanas a.activa { background: var(--tarjeta); border-color: var(--borde); margin-bottom: -1px; font-weight: 600; color: var(--texto); }
+.alerta-medica { background: #fef3f2; border: 1px solid #fda29b; color: #912018; border-radius: 8px; padding: .6rem .9rem; margin-bottom: 1rem; }
+.alerta-medica ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+.rejilla-2 > div > .tarjeta + .tarjeta { margin-top: 1rem; }
+.formulario.ancho { max-width: 900px; }
+.seccion-ficha { border-top: 1px solid var(--borde) !important; padding-top: .75rem !important; }
+.campo.si-no { display: grid; grid-template-columns: minmax(200px, 1fr) auto minmax(160px, 1fr); gap: .25rem .75rem; align-items: center; }
+.campo.si-no small { grid-column: 1 / -1; }
+.opciones { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
+.opciones label { display: inline-flex; gap: .3rem; align-items: center; font-weight: 400; }
+.etiqueta { font-size: .95rem; }
+@media (max-width: 640px) { .campo.si-no { grid-template-columns: 1fr; } }
+details.version { border-top: 1px solid var(--borde); padding: .5rem 0; }
+details.version summary { cursor: pointer; }
+.anulado { opacity: .65; }
+.etiqueta-anulado { font-size: .72rem; padding: .1rem .4rem; border-radius: 999px; background: #fee2e2; color: #991b1b; }
+details.anular { display: inline-block; font-size: .85rem; }
+details.anular summary { cursor: pointer; color: #b42318; }
+details.anular form { display: flex; gap: .35rem; margin-top: .35rem; }
+details.anular input { padding: .3rem; border: 1px solid var(--borde); border-radius: 6px; min-width: 180px; }
+button.peligro { background: #fee2e2; color: #991b1b; }
+.odontograma-envoltura { overflow-x: auto; }
+svg.odontograma { width: 100%; min-width: 640px; height: auto; display: block; }
+.miniatura svg.odontograma { min-width: 0; }
+svg.odontograma .cara { stroke: #64748b; stroke-width: 1; }
+svg.odontograma.interactivo .cara { cursor: pointer; }
+svg.odontograma.interactivo .cara:hover { stroke: var(--acento); stroke-width: 2; }
+svg.odontograma .diente.elegido .cara { stroke: var(--acento); stroke-width: 2.5; }
+svg.odontograma .num { font-size: 12px; fill: #475569; }
+svg.odontograma .abrev { font-size: 10px; font-weight: 700; }
+svg.odontograma .linea-media { stroke: #cbd5e1; stroke-dasharray: 4 4; }
+.leyenda { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .85rem; margin: .25rem 0 .75rem; }
+.leyenda i, .punto { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; vertical-align: -1px; }
+.filtros-odontograma select { padding: .3rem; border: 1px solid var(--borde); border-radius: 6px; }
+.tabla.compacta th, .tabla.compacta td { padding: .4rem .5rem; font-size: .9rem; vertical-align: top; }
+.rejilla-evol { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 1rem; align-items: start; }
+@media (max-width: 800px) { .rejilla-evol { grid-template-columns: 1fr; } }
+.evolucion { border-top: 1px solid var(--borde); padding: .6rem 0; }
+.evolucion p { margin: .35rem 0; }
+.galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .75rem; }
+.galeria figure { margin: 0; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; background: #fff; }
+.galeria .vista { display: flex; align-items: center; justify-content: center; height: 130px; background: #0f172a; }
+.galeria img { max-width: 100%; max-height: 130px; object-fit: contain; }
+.icono-archivo { color: #fff; font-weight: 700; letter-spacing: .05em; }
+.galeria figcaption { padding: .45rem .55rem; font-size: .85rem; }
+a.activo { font-weight: 600; text-decoration: none; color: var(--texto); }

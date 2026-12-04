@@ -40,6 +40,7 @@ Pruebas: `python manage.py test tests`
 | `apps/caja/` | Pago |
 | `templates/` | Plantillas HTML |
 | `docs/modelo-datos.md` | Modelo de datos, anulación, versiones y roles |
+| `docs/ficha-clinica.md` | Ficha clínica: pestañas, supuestos y cómo ajustar los campos |
 | `docs/despliegue-nube.md` | Dónde alojarlo, costos y cómo se protegen los datos clínicos |
 
 ## Roles
@@ -49,7 +50,7 @@ Pruebas: `python manage.py test tests`
 
 ## Reglas que no se rompen
 
-- **Nada clínico ni de caja se borra.** Pagos, evoluciones, registros del odontograma, ítems y archivos
-  se anulan con motivo, usuario y fecha.
+- **Nada clínico ni de caja se borra.** Pagos, evoluciones, exámenes, registros del odontograma, ítems y
+  archivos se anulan con motivo, usuario y fecha. Los antecedentes guardan una versión nueva en cada cambio.
 - Toda apertura de una ficha clínica queda registrada (quién, cuándo, desde qué IP).
 - 5 intentos de contraseña fallidos bloquean ese usuario 30 minutos.

@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from apps.cuentas.mixins import Anulable, AnulableQuerySet, Auditado
 
-from . import fdi
+from . import campos_ficha, fdi
 
 CERO = Decimal("0")
 DINERO = dict(max_digits=12, decimal_places=2, validators=[MinValueValidator(CERO)])
@@ -56,6 +56,126 @@ class Prestacion(Auditado):
 
     def __str__(self):
         return self.nombre
+
+
+# ------------------------------------------------ antecedentes y examen
+
+
+def _texto_de(campo, datos):
+    """Valor legible de un campo de la ficha, o "" si está vacío."""
+    valor = datos.get(campo.clave)
+    if campo.tipo == campos_ficha.SI_NO:
+        detalle = (datos.get(f"{campo.clave}_detalle") or "").strip()
+        if valor == "si":
+            return f"Sí. {detalle}".strip() if detalle else "Sí"
+        if valor == "no":
+            return "No"
+        return detalle
+    if valor in (None, ""):
+        return ""
+    return str(valor)
+
+
+class FichaConDatos(models.Model):
+    """Base de antecedentes y examen: los campos viven en `datos` (JSON).
+
+    Así los campos se ajustan en `campos_ficha.py` sin migraciones. Lo que se
+    guardó con una clave que luego se quita no se pierde: sigue en `datos`.
+    """
+
+    SECCIONES = []
+
+    datos = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        abstract = True
+
+    def secciones_con_valores(self):
+        """[(titulo, [(etiqueta, texto), ...]), ...] solo con lo que tiene valor."""
+        salida = []
+        for seccion in self.SECCIONES:
+            filas = [(c.etiqueta, t) for c in seccion.campos if (t := _texto_de(c, self.datos))]
+            if filas:
+                salida.append((seccion.titulo, filas))
+        return salida
+
+    def alertas(self):
+        """Datos marcados con `alerta=True` que el odontólogo debe ver antes de atender."""
+        salida = []
+        for seccion in self.SECCIONES:
+            for c in seccion.campos:
+                if not c.alerta:
+                    continue
+                valor = self.datos.get(c.clave)
+                if c.tipo == campos_ficha.SI_NO:
+                    if valor == "si":
+                        detalle = (self.datos.get(f"{c.clave}_detalle") or "").strip()
+                        salida.append(f"{c.etiqueta}: {detalle}" if detalle else c.etiqueta)
+                elif valor not in (None, ""):
+                    salida.append(f"{c.etiqueta}: {valor}")
+        return salida
+
+
+class AntecedentesQuerySet(models.QuerySet):
+    def delete(self):
+        raise ValidationError("Los antecedentes no se borran: cada cambio queda como una versión nueva.")
+
+
+class Antecedentes(FichaConDatos, Auditado):
+    """Anamnesis: motivo de consulta, antecedentes médicos, alergias, medicamentos y hábitos.
+
+    Nunca se edita una fila: cada vez que se guardan los antecedentes se crea
+    una versión nueva, y la vigente es la más reciente. Así queda la historia
+    de qué se sabía del paciente en cada fecha.
+    """
+
+    SECCIONES = campos_ficha.ANTECEDENTES
+
+    paciente = models.ForeignKey("pacientes.Paciente", on_delete=models.PROTECT, related_name="antecedentes")
+
+    objects = AntecedentesQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "antecedentes"
+        verbose_name_plural = "antecedentes"
+        ordering = ["-creado_en", "-id"]
+        get_latest_by = ["creado_en", "id"]
+
+    def __str__(self):
+        return f"Antecedentes de {self.paciente} · {timezone.localtime(self.creado_en):%d/%m/%Y %H:%M}"
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("Los antecedentes no se editan: guarda una versión nueva.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Los antecedentes no se borran: cada cambio queda como una versión nueva.")
+
+    @classmethod
+    def vigentes_de(cls, paciente):
+        return cls.objects.filter(paciente=paciente).order_by("-creado_en", "-id").first()
+
+
+class ExamenClinico(FichaConDatos, Anulable):
+    """Examen extra e intraoral, oclusión y diagnóstico de una fecha.
+
+    Puede haber varios (examen inicial, controles). Se anulan, no se borran.
+    """
+
+    SECCIONES = campos_ficha.EXAMEN
+
+    paciente = models.ForeignKey("pacientes.Paciente", on_delete=models.PROTECT, related_name="examenes")
+    profesional = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="examenes")
+    fecha = models.DateField(default=timezone.localdate)
+
+    class Meta:
+        verbose_name = "examen clínico"
+        verbose_name_plural = "exámenes clínicos"
+        ordering = ["-fecha", "-creado_en"]
+
+    def __str__(self):
+        return f"Examen de {self.paciente} · {self.fecha:%d/%m/%Y}"
 
 
 # ------------------------------------------------------- plan de tratamiento

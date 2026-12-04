@@ -1,0 +1,35 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<div class="rejilla-evol">
+  <form method="post" class="tarjeta formulario">
+    {% csrf_token %}
+    <h2>Nueva evolución</h2>
+    {{ form.non_field_errors }}
+    {% for campo in form %}{% include "pacientes/_campo.html" %}{% endfor %}
+    <div class="acciones"><button type="submit">Guardar evolución</button></div>
+    <p class="nota">Las evoluciones no se editan: si hay un error, anula y escribe una nueva. Rx y fotos de la sesión se suben en <a href="{% url 'clinica:archivos' paciente.pk %}">Rx y archivos</a>.</p>
+  </form>
+
+  <section class="tarjeta">
+    <h2>Evoluciones</h2>
+    {% for e in evoluciones %}
+    <article class="evolucion{% if e.anulado %} anulado{% endif %}">
+      <header>
+        <strong>{{ e.fecha|date:"d/m/Y H:i" }}</strong> · {{ e.profesional }}
+        {% if e.cita %}<span class="nota">· cita del {{ e.cita.inicio|date:"d/m/Y" }}</span>{% endif %}
+        {% if e.anulado %}<span class="etiqueta-anulado">Anulada</span>{% endif %}
+      </header>
+      <p>{{ e.texto|linebreaksbr }}</p>
+      {% if e.archivos.all %}<p class="nota">Adjuntos: {% for a in e.archivos.all %}<a href="{% url 'clinica:archivo_ver' paciente.pk a.pk %}" target="_blank" rel="noopener">{{ a }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      {% if e.anulado %}
+        <p class="nota">Anulada el {{ e.anulado_en|date:"d/m/Y H:i" }} por {{ e.anulado_por }}: {{ e.motivo_anulacion }}</p>
+      {% else %}
+        {% url 'clinica:evolucion_anular' paciente.pk e.pk as accion %}{% include "clinica/_anular.html" %}
+      {% endif %}
+    </article>
+    {% empty %}
+    <p class="vacio">Sin evoluciones.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

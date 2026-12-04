@@ -10,16 +10,12 @@ class PacienteForm(forms.ModelForm):
         model = Paciente
         fields = [
             "nombres", "apellidos", "cedula", "fecha_nacimiento", "sexo", "telefono", "email",
-            "direccion", "contacto_emergencia", "antecedentes_medicos", "alergias", "medicamentos",
-            "denticion", "notas", "activo",
+            "direccion", "contacto_emergencia", "denticion", "notas", "activo",
         ]
         widgets = {
             "fecha_nacimiento": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "telefono": forms.TextInput(attrs={"placeholder": "+58 414 1234567", "inputmode": "tel"}),
             "cedula": forms.TextInput(attrs={"placeholder": "V-12345678"}),
-            "antecedentes_medicos": forms.Textarea(attrs={"rows": 3}),
-            "alergias": forms.Textarea(attrs={"rows": 2}),
-            "medicamentos": forms.Textarea(attrs={"rows": 2}),
             "notas": forms.Textarea(attrs={"rows": 2}),
         }
 

@@ -1,0 +1,8 @@
+<details class="anular">
+  <summary>Anular</summary>
+  <form method="post" action="{{ accion }}">
+    {% csrf_token %}
+    <input type="text" name="motivo" required maxlength="500" placeholder="Motivo (obligatorio)">
+    <button type="submit" class="mini peligro">Confirmar anulación</button>
+  </form>
+</details>
