@@ -62,12 +62,10 @@ def _preparar(citas, ahora):
 def _filtro_profesional(request):
     """Odontólogo elegido en el filtro de la agenda, o None para ver a todos.
 
-    Sin parámetro, un odontólogo ve su propia agenda y recepción ve la de todos.
-    `?profesional=todos` muestra a todos.
+    Sin parámetro (o con `?profesional=todos`) se ve a todos los odontólogos,
+    también si quien entra es odontólogo: así ninguna cita queda oculta.
     """
-    valor = request.GET.get("profesional")
-    if valor is None:
-        return request.user if request.user.es_odontologo else None
+    valor = request.GET.get("profesional") or ""
     if valor.isdigit():
         return odontologos().filter(pk=valor).first()
     return None
@@ -79,6 +77,20 @@ def _contexto_filtro(request, profesional):
         "odontologos": odontologos(),
         "param_profesional": f"&profesional={profesional.pk if profesional else 'todos'}",
     }
+
+
+def _otras_citas(desde, hasta, profesional):
+    """Citas no canceladas de otros odontólogos en el rango, cuando la agenda está filtrada.
+
+    Sirve para avisar que hay más citas que no se ven con el filtro puesto
+    (por ejemplo, una cita que el odontólogo agendó a nombre de un colega).
+    """
+    if not profesional:
+        return 0
+    inicio = timezone.make_aware(datetime.combine(desde, datetime.min.time()))
+    fin = timezone.make_aware(datetime.combine(hasta, datetime.min.time()))
+    return (Cita.objects.filter(inicio__gte=inicio, inicio__lt=fin).exclude(profesional=profesional)
+            .exclude(estado=EstadoCita.CANCELADA).count())
 
 
 def _citas_entre(desde, hasta, profesional=None):
@@ -114,6 +126,7 @@ def semana(request):
         "hoy": hoy,
         "dias": dias,
         "total": len([c for c in citas if c.estado != EstadoCita.CANCELADA]),
+        "otras": _otras_citas(lunes, lunes + timedelta(days=7), profesional),
         "volver": request.get_full_path(),
         **_contexto_filtro(request, profesional),
     })
@@ -130,6 +143,7 @@ def dia(request):
         "siguiente": d + timedelta(days=1),
         "hoy": timezone.localdate(),
         "citas": citas,
+        "otras": _otras_citas(d, d + timedelta(days=1), profesional),
         "volver": request.get_full_path(),
         **_contexto_filtro(request, profesional),
     })
