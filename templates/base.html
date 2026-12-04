@@ -17,22 +17,29 @@
     <img src="{% static 'img/diente-menta.svg' %}" alt="">
     <span class="marca-texto"><strong>Palacios Iucci</strong><small>Dental Group</small></span>
   </a>
-  {% with ruta=request.path %}
-  {% url 'agenda:google' as url_google %}{% url 'clinica:prestaciones' as url_precios %}{% with en_precios=ruta|slice:":21" %}
-  <nav>
-    <a href="{% url 'agenda:semana' %}"{% if ruta|slice:":8" == "/agenda/" and ruta != url_google %} class="actual"{% endif %}>Agenda</a>
-    <a href="{% url 'pacientes:lista' %}"{% if ruta|slice:":11" == "/pacientes/" or ruta|slice:":9" == "/clinica/" and en_precios != "/clinica/prestaciones" %} class="actual"{% endif %}>Pacientes</a>
-    <a href="{% url 'caja:dia' %}"{% if ruta|slice:":6" == "/caja/" %} class="actual"{% endif %}>Caja</a>
-    <a href="{{ url_precios }}"{% if en_precios == "/clinica/prestaciones" %} class="actual"{% endif %}>Precios</a>
+  <nav aria-label="Otras opciones">
+    <a href="{% url 'clinica:prestaciones' %}"{% if zona == "precios" %} class="actual"{% endif %}>Precios</a>
+    <a href="{% url 'caja:liquidacion' %}"{% if zona == "liquidacion" %} class="actual"{% endif %}>Liquidación</a>
     {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administración</a>{% endif %}
-    {% if user.is_superuser %}<a href="{% url 'respaldo' %}"{% if ruta == "/respaldo/" %} class="actual"{% endif %}>Respaldo</a> <a href="{{ url_google }}"{% if ruta == url_google %} class="actual"{% endif %}>Google Calendar</a>{% endif %}
+    {% if user.is_superuser %}<a href="{% url 'respaldo' %}"{% if zona == "respaldo" %} class="actual"{% endif %}>Respaldo</a>
+    <a href="{% url 'agenda:google' %}"{% if zona == "google" %} class="actual"{% endif %}>Google Calendar</a>{% endif %}
   </nav>
-  {% endwith %}{% endwith %}
   <div class="usuario">
     {{ user }} · {{ user.get_rol_display }}
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="enlace">Salir</button></form>
   </div>
 </header>
+<div class="zonas-fila">
+  <div class="zonas-contenido">
+    <span class="saludo">Hola, {{ user.first_name|default:user.username }}</span>
+    <nav class="zonas" aria-label="Zonas de uso diario">
+      <a href="{% url 'agenda:dia' %}"{% if zona == "hoy" %} class="actual" aria-current="page"{% endif %}>Citas de hoy</a>
+      <a href="{% url 'agenda:semana' %}"{% if zona == "semana" %} class="actual" aria-current="page"{% endif %}>Agenda de la semana</a>
+      <a href="{% url 'pacientes:lista' %}"{% if zona == "pacientes" %} class="actual" aria-current="page"{% endif %}>Pacientes</a>
+      <a href="{% url 'caja:dia' %}"{% if zona == "caja" %} class="actual" aria-current="page"{% endif %}>Caja del día</a>
+    </nav>
+  </div>
+</div>
 {% endif %}
 <main>
   {% for m in messages %}<p class="aviso {{ m.tags }}">{{ m }}</p>{% endfor %}

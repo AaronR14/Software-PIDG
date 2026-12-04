@@ -1,0 +1,45 @@
+from django.test import TestCase
+from django.urls import reverse
+
+from apps.cuentas.models import Rol, Usuario
+
+
+class InicioYPestanasTests(TestCase):
+    def setUp(self):
+        self.rec = Usuario.objects.create_user("rec", password="x-clave-larga-1", rol=Rol.RECEPCION, first_name="Carla")
+        self.admin = Usuario.objects.create_superuser("jefe", "", "x-clave-larga-1", rol=Rol.ODONTOLOGO)
+
+    def test_al_entrar_se_ve_la_agenda_de_la_semana(self):
+        self.client.force_login(self.rec)
+        r = self.client.get(reverse("inicio"))
+        self.assertTemplateUsed(r, "agenda/semana.html")
+        self.assertContains(r, "Hola, Carla")
+        self.assertContains(r, 'class="actual" aria-current="page">Agenda de la semana<', html=False)
+
+    def test_pestana_marcada_segun_la_zona(self):
+        self.client.force_login(self.rec)
+        casos = {
+            reverse("agenda:dia"): "Citas de hoy",
+            reverse("pacientes:lista"): "Pacientes",
+            reverse("caja:dia"): "Caja del día",
+        }
+        for url, pestana in casos.items():
+            r = self.client.get(url)
+            self.assertContains(r, f'aria-current="page">{pestana}<', html=False)
+        r = self.client.get(reverse("clinica:prestaciones"))
+        self.assertNotContains(r, 'aria-current="page"')
+
+    def test_menu_superior_segun_rol(self):
+        self.client.force_login(self.rec)
+        r = self.client.get(reverse("inicio"))
+        self.assertContains(r, reverse("clinica:prestaciones"))
+        self.assertNotContains(r, reverse("respaldo"))
+        self.assertNotContains(r, reverse("admin:index"))
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("inicio"))
+        for url in (reverse("respaldo"), reverse("admin:index"), reverse("agenda:google")):
+            self.assertContains(r, url)
+
+    def test_inicio_pide_sesion(self):
+        r = self.client.get(reverse("inicio"))
+        self.assertEqual(r.status_code, 302)

@@ -51,6 +51,13 @@ Pruebas: `python manage.py test tests`
 | `docs/caja.md` | Cobros, medios de pago, recibo, caja del día, cierre y supuestos |
 | `docs/despliegue-nube.md` | App en cada PC y datos en la nube: costos, seguridad, respaldos e instalación |
 
+## Navegación
+
+Al entrar se abre directamente la agenda de la semana. Debajo de la barra superior hay una fila fija de
+pestañas para lo de todos los días: **Citas de hoy**, **Agenda de la semana**, **Pacientes** y **Caja del día**.
+La barra superior queda para lo de menor uso: Precios, Liquidación y, según el permiso, Administración,
+Respaldo y Google Calendar.
+
 ## Roles
 
 - **Odontólogo:** todo.
