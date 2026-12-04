@@ -134,6 +134,9 @@ def svg(denticion, registros, interactivo=True):
             y += 14  # separa la arcada superior de la inferior
         n = len(dientes)
         inicio = (ancho_total - (n * PASO + SEPARACION)) / 2 + 3
+        if denticion == "mixta" and clave in ("sup_temp", "inf_temp"):
+            ly = y + LADO / 2 + 4
+            partes.append(f'<text class="etiqueta-fila" x="{inicio - 14}" y="{ly}" text-anchor="end">Primarios</text>')
         for i, d in enumerate(dientes):
             x = inicio + i * PASO + (SEPARACION if i >= n // 2 else 0)
             partes.append(_diente_svg(d, x, y, superior, resumen.get(d), interactivo))

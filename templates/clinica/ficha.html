@@ -24,7 +24,7 @@
         <a href="{% url 'clinica:odontograma' paciente.pk %}">Abrir</a>
       </div>
       <a href="{% url 'clinica:odontograma' paciente.pk %}" class="miniatura">{{ svg }}</a>
-      <p class="nota">Dentición {{ paciente.denticion_efectiva }}.</p>
+      <p class="nota">Dentición {{ paciente.get_denticion_efectiva_display|lower }}{% if paciente.denticion_origen == "edad" %} (por edad){% elif paciente.denticion_origen == "sin_fecha" %} (falta la fecha de nacimiento){% endif %}.</p>
     </section>
 
     <section class="tarjeta">

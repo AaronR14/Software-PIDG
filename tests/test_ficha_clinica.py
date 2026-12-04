@@ -264,3 +264,55 @@ class ArchivosTests(Base):
         otro = Paciente.objects.create(nombres="Luis", apellidos="Gómez")
         a = Archivo.objects.create(paciente=otro, archivo=SimpleUploadedFile("rx.png", PNG, "image/png"))
         self.assertEqual(self.client.get(self.url("archivo_ver", a.pk)).status_code, 404)
+
+
+class DenticionPorEdadTests(Base):
+    def edad(self, anos):
+        hoy = timezone.localdate()
+        self.pac.fecha_nacimiento = hoy.replace(year=hoy.year - anos) - timedelta(days=1)
+        self.pac.save()
+
+    def test_rangos_de_edad(self):
+        for anos, esperada in ((2, "temporal"), (5, "temporal"), (6, "mixta"), (12, "mixta"), (13, "permanente"),
+                               (40, "permanente")):
+            self.edad(anos)
+            self.assertEqual(self.pac.denticion_efectiva, esperada, anos)
+            self.assertEqual(self.pac.denticion_origen, "edad")
+
+    def test_sin_fecha_de_nacimiento_es_permanente_y_lo_avisa(self):
+        self.assertEqual(self.pac.denticion_origen, "sin_fecha")
+        r = self.client.get(self.url("odontograma"))
+        self.assertEqual(r.content.decode().count('class="diente"'), 32)
+        self.assertContains(r, "Falta la fecha de nacimiento")
+
+    def test_el_odontograma_se_dibuja_segun_la_edad(self):
+        for anos, n in ((4, 20), (8, 52), (30, 32)):
+            self.edad(anos)
+            r = self.client.get(self.url("odontograma"))
+            self.assertEqual(r.content.decode().count('class="diente"'), n, anos)
+        self.edad(8)
+        self.assertContains(self.client.get(self.url("odontograma")), "Primarios")
+
+    def test_nino_pequeno_registra_en_dientes_primarios(self):
+        self.edad(4)
+        r = self.client.post(self.url("odontograma"), {"diente": "55", "tipo": "diagnostico", "hallazgo": "Caries"})
+        self.assertEqual(r.status_code, 302)
+        r = self.client.post(self.url("odontograma"), {"diente": "16", "tipo": "diagnostico", "hallazgo": "Caries"})
+        self.assertEqual(r.status_code, 200)
+
+    def test_correccion_manual_y_volver_a_automatica(self):
+        self.edad(5)
+        self.client.post(self.url("odontograma_denticion"), {"denticion": "mixta"})
+        self.pac.refresh_from_db()
+        self.assertEqual((self.pac.denticion_efectiva, self.pac.denticion_origen), ("mixta", "manual"))
+        self.assertContains(self.client.get(self.url("odontograma")), "fijada a mano")
+        self.client.post(self.url("odontograma_denticion"), {"denticion": ""})
+        self.pac.refresh_from_db()
+        self.assertEqual((self.pac.denticion_efectiva, self.pac.denticion_origen), ("temporal", "edad"))
+
+    def test_recepcion_no_cambia_la_denticion(self):
+        self.client.force_login(self.rec)
+        r = self.client.post(self.url("odontograma_denticion"), {"denticion": "temporal"})
+        self.assertEqual(r.status_code, 403)
+        self.pac.refresh_from_db()
+        self.assertEqual(self.pac.denticion, "")

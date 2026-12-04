@@ -9,8 +9,27 @@ from apps.cuentas.mixins import Auditado
 
 class Denticion(models.TextChoices):
     PERMANENTE = "permanente", "Permanente"
-    TEMPORAL = "temporal", "Temporal"
-    MIXTA = "mixta", "Mixta"
+    TEMPORAL = "temporal", "Primaria (temporal)"
+    MIXTA = "mixta", "Mixta (primaria y permanente)"
+
+
+# SUPUESTO: rangos de edad habituales. El primer molar permanente sale hacia
+# los 6 años y el último diente primario se cambia hacia los 12. Si un
+# paciente no encaja (erupción temprana o tardía), el odontólogo fija la
+# dentición a mano en el odontograma y eso manda sobre la edad.
+EDAD_MIXTA_DESDE = 6
+EDAD_PERMANENTE_DESDE = 13
+
+
+def denticion_por_edad(edad):
+    """Dentición esperada para una edad en años, o None si no se conoce la edad."""
+    if edad is None:
+        return None
+    if edad < EDAD_MIXTA_DESDE:
+        return Denticion.TEMPORAL
+    if edad < EDAD_PERMANENTE_DESDE:
+        return Denticion.MIXTA
+    return Denticion.PERMANENTE
 
 
 class Paciente(Auditado):
@@ -37,7 +56,7 @@ class Paciente(Auditado):
     # Solo odontólogo
     denticion = models.CharField(
         "dentición", max_length=12, choices=Denticion.choices, blank=True,
-        help_text="Vacío: se decide por edad (mixta en menores de 13).",
+        help_text="Vacío: se decide por la edad (primaria hasta 5 años, mixta de 6 a 12, permanente desde 13).",
     )
 
     notas = models.TextField("notas administrativas", blank=True)
@@ -68,12 +87,26 @@ class Paciente(Auditado):
         return hoy.year - n.year - ((hoy.month, hoy.day) < (n.month, n.day))
 
     @property
+    def denticion_por_edad(self):
+        return denticion_por_edad(self.edad)
+
+    @property
     def denticion_efectiva(self):
+        """La fijada a mano; si no, la de su edad; sin fecha de nacimiento, permanente."""
+        return self.denticion or self.denticion_por_edad or Denticion.PERMANENTE
+
+    @property
+    def denticion_origen(self):
+        """"manual", "edad" o "sin_fecha": de dónde sale `denticion_efectiva`."""
         if self.denticion:
-            return self.denticion
-        if self.edad is not None and self.edad < 13:
-            return Denticion.MIXTA
-        return Denticion.PERMANENTE
+            return "manual"
+        return "edad" if self.edad is not None else "sin_fecha"
+
+    def get_denticion_efectiva_display(self):
+        return Denticion(self.denticion_efectiva).label
+
+    def get_denticion_por_edad_display(self):
+        return Denticion(self.denticion_por_edad).label if self.denticion_por_edad else ""
 
     def total_realizado(self):
         """Valor de los ítems de tratamiento ya realizados (lo que se debe)."""
