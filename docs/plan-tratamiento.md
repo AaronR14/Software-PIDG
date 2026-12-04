@@ -6,7 +6,8 @@ en el detalle del paciente y descarga los presupuestos en PDF, pero no los edita
 ## Flujo
 
 1. **Crear el plan:** nombre, tipo (primario o alternativo), odontólogo y notas (salen en el PDF).
-2. **Agregar prestaciones:** prestación de la lista, fase (1, 2, 3…), diente FDI y caras, o boca completa,
+2. **Agregar prestaciones:** prestación de la lista, fase (1, 2, 3…), diente FDI (y caras, solo en los
+   tratamientos marcados «Pide las caras del diente», como resinas y sellantes) o boca completa,
    cantidad, precio (vacío = precio de lista) y descuento en monto o en %.
 3. **Descuento a todo el plan:** un % o un monto que se reparte entre los ítems pendientes. Se guarda en
    cada ítem para que la cuenta del paciente también lo refleje.
@@ -38,7 +39,7 @@ Para poner los reales:
 - **Desde el menú Precios** (solo el administrador): se cambian los precios en la tabla y se guardan de una vez;
   «Agregar tratamiento» crea uno nuevo, y «Editar» cambia nombre, categoría, marca de odontograma o lo
   desactiva. Los demás usuarios ven la lista sin poder cambiarla. Nada se borra: se desactiva.
-- **Con un CSV propio** (mismas columnas: `codigo,nombre,categoria,precio,por_diente,marca_odontograma`):
+- **Con un CSV propio** (mismas columnas: `codigo,nombre,categoria,precio,por_diente,usa_caras,marca_odontograma`):
   `python manage.py cargar_prestaciones mis_precios.csv`. Actualiza por código y crea las nuevas.
 
 Cambiar un precio no cambia los planes ya hechos: cada ítem guarda el precio con que se presupuestó.

@@ -270,6 +270,8 @@ class ItemPlanForm(forms.ModelForm):
         caras = fdi.normalizar_caras("".join(datos.get("caras_marcadas") or []))
         if prestacion and prestacion.por_diente and not datos.get("diente"):
             self.add_error("diente", "Esta prestación es por diente: indica cuál.")
+        if prestacion and not prestacion.usa_caras:
+            caras = ""
         if caras and not datos.get("diente"):
             self.add_error("caras_marcadas", "Indica el diente para marcar caras.")
         datos["caras"] = caras
@@ -356,8 +358,9 @@ class PrestacionForm(forms.ModelForm):
 
     class Meta:
         model = Prestacion
-        fields = ["nombre", "categoria", "codigo", "precio", "por_diente", "hallazgo_odontograma", "activo"]
-        labels = {"por_diente": "Se cobra por diente", "activo": "Activa (se puede usar en planes nuevos)"}
+        fields = ["nombre", "categoria", "codigo", "precio", "por_diente", "usa_caras", "hallazgo_odontograma", "activo"]
+        labels = {"por_diente": "Se cobra por diente", "usa_caras": "Pide las caras del diente (resinas, sellantes…)",
+                  "activo": "Activa (se puede usar en planes nuevos)"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -373,6 +376,7 @@ class PrestacionForm(forms.ModelForm):
         self.fields["categoria"].help_text = "Elige una existente o escribe una nueva."
         self.categorias = sorted(set(categorias))
         self.fields["por_diente"].help_text = ""
+        self.fields["usa_caras"].help_text = ""
         self.fields["codigo"].required = False
         self.fields["codigo"].help_text = "Opcional. Sirve para actualizar la lista con un archivo CSV."
 
