@@ -157,7 +157,7 @@ RESPALDOS_CONSERVAR = int(os.environ.get("CONSULTORIO_RESPALDOS_CONSERVAR", "30"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Datos del consultorio que aparecen en pantallas y presupuestos.
-CONSULTORIO_NOMBRE = os.environ.get("CONSULTORIO_NOMBRE", "Consultorio odontológico")
+CONSULTORIO_NOMBRE = os.environ.get("CONSULTORIO_NOMBRE", "Palacios Iucci Dental Group")
 CONSULTORIO_MONEDA = os.environ.get("CONSULTORIO_MONEDA", "USD")
 CONSULTORIO_VALIDEZ_PRESUPUESTO_DIAS = int(os.environ.get("CONSULTORIO_VALIDEZ_PRESUPUESTO_DIAS", "30"))
 # Código de país para los enlaces de WhatsApp cuando el teléfono se guardó

@@ -25,10 +25,10 @@ FORMATOS = {
     "sin_montos": "Sin montos",
 }
 
-ACENTO = colors.HexColor("#1f6f8b")
+ACENTO = colors.HexColor("#3e4a5a")
 GRIS = colors.HexColor("#6b7280")
 BORDE = colors.HexColor("#d9dee5")
-FONDO = colors.HexColor("#f1f5f9")
+FONDO = colors.HexColor("#e9f7f2")
 
 
 def dinero(valor):

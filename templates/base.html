@@ -7,20 +7,27 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <link rel="manifest" href="{% url 'manifest' %}">
   <link rel="icon" href="{% static 'img/icono-192.png' %}">
-  <meta name="theme-color" content="#1f6f8b">
+  <meta name="theme-color" content="#3e4a5a">
+  <link rel="preload" href="{% static 'fonts/nunito-sans-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
 </head>
-<body>
+<body{% block clase_body %}{% endblock %}>
 {% if user.is_authenticated %}
 <header class="barra">
-  <a class="marca" href="{% url 'inicio' %}">{{ CONSULTORIO_NOMBRE }}</a>
+  <a class="marca" href="{% url 'inicio' %}" aria-label="Inicio · {{ CONSULTORIO_NOMBRE }}">
+    <img src="{% static 'img/diente-menta.svg' %}" alt="">
+    <span class="marca-texto"><strong>Palacios Iucci</strong><small>Dental Group</small></span>
+  </a>
+  {% with ruta=request.path %}
+  {% url 'agenda:google' as url_google %}{% url 'clinica:prestaciones' as url_precios %}{% with en_precios=ruta|slice:":21" %}
   <nav>
-    <a href="{% url 'agenda:semana' %}">Agenda</a>
-    <a href="{% url 'pacientes:lista' %}">Pacientes</a>
-    <a href="{% url 'caja:dia' %}">Caja</a>
-    <a href="{% url 'clinica:prestaciones' %}">Precios</a>
+    <a href="{% url 'agenda:semana' %}"{% if ruta|slice:":8" == "/agenda/" and ruta != url_google %} class="actual"{% endif %}>Agenda</a>
+    <a href="{% url 'pacientes:lista' %}"{% if ruta|slice:":11" == "/pacientes/" or ruta|slice:":9" == "/clinica/" and en_precios != "/clinica/prestaciones" %} class="actual"{% endif %}>Pacientes</a>
+    <a href="{% url 'caja:dia' %}"{% if ruta|slice:":6" == "/caja/" %} class="actual"{% endif %}>Caja</a>
+    <a href="{{ url_precios }}"{% if en_precios == "/clinica/prestaciones" %} class="actual"{% endif %}>Precios</a>
     {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administración</a>{% endif %}
-    {% if user.is_superuser %}<a href="{% url 'respaldo' %}">Respaldo</a> <a href="{% url 'agenda:google' %}">Google Calendar</a>{% endif %}
+    {% if user.is_superuser %}<a href="{% url 'respaldo' %}"{% if ruta == "/respaldo/" %} class="actual"{% endif %}>Respaldo</a> <a href="{{ url_google }}"{% if ruta == url_google %} class="actual"{% endif %}>Google Calendar</a>{% endif %}
   </nav>
+  {% endwith %}{% endwith %}
   <div class="usuario">
     {{ user }} · {{ user.get_rol_display }}
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="enlace">Salir</button></form>
