@@ -11,6 +11,7 @@ from datetime import date
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -207,17 +208,24 @@ def odontograma_anular(request, pk, registro_id):
 @solo_odontologo
 def evoluciones(request, pk):
     paciente = get_object_or_404(Paciente, pk=pk)
-    form = EvolucionForm(request.POST or None, paciente=paciente)
+    inicial = {}
+    if request.GET.get("item"):
+        inicial["items"] = request.GET.getlist("item")
+    form = EvolucionForm(request.POST or None, paciente=paciente, initial=inicial)
     if request.method == "POST" and form.is_valid():
-        evolucion = form.save(commit=False)
-        evolucion.paciente = paciente
-        evolucion.profesional = request.user
-        evolucion.creado_por = request.user
-        evolucion.save()
-        messages.success(request, "Evolución registrada.")
+        with transaction.atomic():
+            evolucion = form.save(commit=False)
+            evolucion.paciente = paciente
+            evolucion.profesional = request.user
+            evolucion.creado_por = request.user
+            evolucion.save()
+            items = form.cleaned_data.get("items") or []
+            evolucion.marcar_items(items, request.user)
+        n = len(items)
+        messages.success(request, "Evolución registrada." + (f" {n} ítem{'s' if n != 1 else ''} del plan marcado{'s' if n != 1 else ''} como realizado{'s' if n != 1 else ''}." if n else ""))
         return redirect("clinica:evoluciones", paciente.pk)
-    lista = (paciente.evoluciones.select_related("profesional", "cita", "anulado_por")
-             .prefetch_related("archivos"))
+    lista = (paciente.evoluciones.select_related("profesional", "cita", "anulado_por", "plan")
+             .prefetch_related("archivos", "items_realizados__prestacion"))
     return render(request, "clinica/evoluciones.html",
                   _contexto(request, paciente, "evoluciones", "evoluciones", form=form, evoluciones=lista))
 

@@ -24,6 +24,7 @@ pip install -r requirements.txt
 python manage.py migrate
 python manage.py crear_usuario aaron --rol odontologo --nombre Aaron --admin
 python manage.py crear_usuario recepcion --rol recepcion
+python manage.py cargar_prestaciones   # lista de precios de ejemplo
 python manage.py runserver
 ```
 
@@ -45,12 +46,14 @@ Pruebas: `python manage.py test tests`
 | `templates/` | Plantillas HTML |
 | `docs/modelo-datos.md` | Modelo de datos, anulación, versiones y roles |
 | `docs/ficha-clinica.md` | Ficha clínica: pestañas, supuestos y cómo ajustar los campos |
+| `docs/plan-tratamiento.md` | Plan de tratamiento, presupuesto en PDF y cómo cargar la lista de precios |
 | `docs/despliegue-nube.md` | App en cada PC y datos en la nube: costos, seguridad, respaldos e instalación |
 
 ## Roles
 
 - **Odontólogo:** todo.
-- **Recepción:** agenda, datos básicos de pacientes y caja. No ve antecedentes médicos ni la ficha clínica.
+- **Recepción:** agenda, datos básicos de pacientes, caja y presupuestos en PDF. No ve antecedentes médicos
+  ni la ficha clínica, ni edita planes.
 
 ## Reglas que no se rompen
 

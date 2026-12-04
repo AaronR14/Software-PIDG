@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}{% if prestacion %}Editar {{ prestacion.nombre }}{% else %}Nuevo tratamiento{% endif %} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<h1>{% if prestacion %}Editar tratamiento{% else %}Nuevo tratamiento{% endif %}</h1>
+<form method="post" class="tarjeta formulario">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for campo in form %}{% include "pacientes/_campo.html" %}{% endfor %}
+  <datalist id="categorias">{% for c in form.categorias %}<option value="{{ c }}">{% endfor %}</datalist>
+  <div class="acciones">
+    <button type="submit">Guardar</button>
+    <a href="{% url 'clinica:prestaciones' %}">Cancelar</a>
+  </div>
+  {% if prestacion %}<p class="nota">Está en {{ n_items }} ítem{{ n_items|pluralize }} de planes. Esos planes conservan su precio. Los tratamientos no se borran: desmarca «Activa» para que no aparezca en planes nuevos.</p>{% endif %}
+</form>
+{% endblock %}

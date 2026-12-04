@@ -7,9 +7,12 @@ from .models import Antecedentes, Archivo, Evolucion, ExamenClinico, ItemPlan, P
 
 @admin.register(Prestacion)
 class PrestacionAdmin(AuditadoAdmin):
-    list_display = ("nombre", "categoria", "precio", "por_diente", "activo")
+    list_display = ("codigo", "nombre", "categoria", "precio", "por_diente", "hallazgo_odontograma", "activo")
+    list_display_links = ("codigo", "nombre")
+    list_editable = ("precio", "activo")
     list_filter = ("categoria", "activo")
     search_fields = ("nombre", "codigo")
+    ordering = ("categoria", "nombre")
 
 
 class ItemPlanInline(admin.TabularInline):

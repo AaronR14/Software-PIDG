@@ -5,9 +5,18 @@
     {% csrf_token %}
     <h2>Nueva evolución</h2>
     {{ form.non_field_errors }}
-    {% for campo in form %}{% include "pacientes/_campo.html" %}{% endfor %}
+    {% for campo in form %}
+      {% if campo.name == "items" %}
+      <div class="campo{% if campo.errors %} con-error{% endif %}">
+        <span class="etiqueta">{{ campo.label }}</span>
+        <div class="lista-items">{% for c in campo %}<label>{{ c.tag }} <span>{{ c.choice_label }}</span></label>{% endfor %}</div>
+        <small>{{ campo.help_text }}</small>
+        {% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}
+      </div>
+      {% else %}{% include "pacientes/_campo.html" %}{% endif %}
+    {% endfor %}
     <div class="acciones"><button type="submit">Guardar evolución</button></div>
-    <p class="nota">Las evoluciones no se editan: si hay un error, anula y escribe una nueva. Rx y fotos de la sesión se suben en <a href="{% url 'clinica:archivos' paciente.pk %}">Rx y archivos</a>.</p>
+    <p class="nota">Las evoluciones no se editan: si hay un error, anula y escribe una nueva. Al anularla, los ítems del plan que marcó vuelven a pendientes. Rx y fotos de la sesión se suben en <a href="{% url 'clinica:archivos' paciente.pk %}">Rx y archivos</a>.</p>
   </form>
 
   <section class="tarjeta">
@@ -20,6 +29,7 @@
         {% if e.anulado %}<span class="etiqueta-anulado">Anulada</span>{% endif %}
       </header>
       <p>{{ e.texto|linebreaksbr }}</p>
+      {% if e.items_realizados.all %}<p class="nota">Realizado del plan{% if e.plan %} <a href="{% url 'clinica:plan' paciente.pk e.plan.pk %}">{{ e.plan.nombre }}</a>{% endif %}: {% for i in e.items_realizados.all %}{{ i.prestacion.nombre }}{% if i.diente %} ({{ i.diente }}{{ i.caras }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
       {% if e.archivos.all %}<p class="nota">Adjuntos: {% for a in e.archivos.all %}<a href="{% url 'clinica:archivo_ver' paciente.pk a.pk %}" target="_blank" rel="noopener">{{ a }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
       {% if e.anulado %}
         <p class="nota">Anulada el {{ e.anulado_en|date:"d/m/Y H:i" }} por {{ e.anulado_por }}: {{ e.motivo_anulacion }}</p>

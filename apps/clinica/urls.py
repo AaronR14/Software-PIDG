@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_planes
 
 app_name = "clinica"
 
@@ -20,4 +20,17 @@ urlpatterns = [
     path("paciente/<int:pk>/archivos/", views.archivos, name="archivos"),
     path("paciente/<int:pk>/archivos/<int:archivo_id>/", views.archivo_ver, name="archivo_ver"),
     path("paciente/<int:pk>/archivos/<int:archivo_id>/anular/", views.archivo_anular, name="archivo_anular"),
+    path("paciente/<int:pk>/planes/", views_planes.planes, name="planes"),
+    path("paciente/<int:pk>/planes/<int:plan_id>/", views_planes.plan_detalle, name="plan"),
+    path("paciente/<int:pk>/planes/<int:plan_id>/editar/", views_planes.plan_editar, name="plan_editar"),
+    path("paciente/<int:pk>/planes/<int:plan_id>/estado/", views_planes.plan_estado, name="plan_estado"),
+    path("paciente/<int:pk>/planes/<int:plan_id>/descuento/", views_planes.plan_descuento, name="plan_descuento"),
+    path("paciente/<int:pk>/planes/<int:plan_id>/items/<int:item_id>/anular/", views_planes.item_anular,
+         name="item_anular"),
+    path("paciente/<int:pk>/planes/<int:plan_id>/presupuesto/<str:formato>.pdf", views_planes.presupuesto_pdf,
+         name="presupuesto"),
+    path("prestaciones/", views_planes.prestaciones, name="prestaciones"),
+    path("prestaciones/precios/", views_planes.prestaciones_precios, name="prestaciones_precios"),
+    path("prestaciones/nueva/", views_planes.prestacion_editar, name="prestacion_nueva"),
+    path("prestaciones/<int:prestacion_id>/", views_planes.prestacion_editar, name="prestacion_editar"),
 ]

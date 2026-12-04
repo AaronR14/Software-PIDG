@@ -147,3 +147,22 @@ svg.odontograma .linea-media { stroke: #cbd5e1; stroke-dasharray: 4 4; }
 .icono-archivo { color: #fff; font-weight: 700; letter-spacing: .05em; }
 .galeria figcaption { padding: .45rem .55rem; font-size: .85rem; }
 a.activo { font-weight: 600; text-decoration: none; color: var(--texto); }
+
+/* ---- Planes de tratamiento ---- */
+.plan-presentado { background: #fef3c7; color: #92400e; }
+.plan-aceptado { background: #dbeafe; color: #1e40af; }
+.plan-en_curso { background: #e0e7ff; color: #3730a3; }
+.plan-terminado { background: #dcfce7; color: #166534; }
+.plan-no_aceptado { background: #f3f4f6; color: #6b7280; }
+a.estado { text-decoration: none; color: var(--texto); }
+.totales { margin: 1rem 0 .5rem auto; max-width: 340px; }
+.totales dd { text-align: right; }
+.descuento-general { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin: .5rem 0; }
+.descuento-general label { display: flex; flex-direction: column; font-size: .85rem; gap: .2rem; }
+.descuento-general input { width: 8rem; padding: .3rem; border: 1px solid var(--borde); border-radius: 6px; }
+.lista-items { display: grid; gap: .35rem; }
+.lista-items label { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; font-size: .9rem; }
+.lista-items input { margin-top: .2rem; }
+.lista-precios tr.grupo th { background: #f1f5f9; color: var(--texto); font-size: .9rem; }
+.lista-precios input.precio { width: 7.5rem; padding: .3rem; border: 1px solid var(--borde); border-radius: 6px; text-align: right; font: inherit; }
+.barra-guardar { position: sticky; bottom: 0; background: var(--fondo); padding: .75rem 0; }

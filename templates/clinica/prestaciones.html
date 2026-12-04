@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titulo %}Lista de precios · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Lista de precios</h1>
+  {% if puede_editar %}
+  <div class="acciones">
+    {% if ver_inactivas %}<a href="{% url 'clinica:prestaciones' %}">Ocultar desactivadas</a>{% elif n_inactivas %}<a href="?inactivas=1">Ver desactivadas ({{ n_inactivas }})</a>{% endif %}
+    <a class="boton" href="{% url 'clinica:prestacion_nueva' %}">Agregar tratamiento</a>
+  </div>
+  {% endif %}
+</div>
+<p class="nota">Precios en {{ CONSULTORIO_MONEDA }}. Cambiar un precio no cambia los planes ya presupuestados: cada plan guarda el precio con que se hizo.{% if not puede_editar %} Solo el administrador puede cambiar precios.{% endif %}</p>
+
+{% if puede_editar %}<form method="post" action="{% url 'clinica:prestaciones_precios' %}">{% csrf_token %}{% if ver_inactivas %}<input type="hidden" name="inactivas" value="1">{% endif %}{% endif %}
+<div class="tabla-envoltura">
+<table class="tabla compacta lista-precios">
+  <thead><tr><th>Tratamiento</th><th>Se cobra</th><th>Marca en odontograma</th><th class="num">Precio</th>{% if puede_editar %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% regroup prestaciones by categoria as grupos %}
+  {% for g in grupos %}
+  <tr class="grupo"><th colspan="{% if puede_editar %}5{% else %}4{% endif %}">{{ g.grouper|default:"Sin categoría" }}</th></tr>
+  {% for p in g.list %}
+  <tr{% if not p.activo %} class="inactivo"{% endif %}>
+    <td>{{ p.nombre }}{% if p.codigo %} <span class="nota">{{ p.codigo }}</span>{% endif %}{% if not p.activo %} <span class="etiqueta-anulado">Desactivada</span>{% endif %}</td>
+    <td>{% if p.por_diente %}Por diente{% else %}Boca completa{% endif %}</td>
+    <td class="nota">{{ p.hallazgo_odontograma|default:"—" }}</td>
+    <td class="num">{% if puede_editar %}<input class="precio" type="number" name="precio_{{ p.pk }}" value="{{ p.precio|stringformat:'.2f' }}" min="0" step="0.01" required aria-label="Precio de {{ p.nombre }}">{% else %}{{ p.precio|floatformat:2 }}{% endif %}</td>
+    {% if puede_editar %}<td><a href="{% url 'clinica:prestacion_editar' p.pk %}">Editar</a></td>{% endif %}
+  </tr>
+  {% endfor %}
+  {% empty %}
+  <tr><td colspan="5" class="vacio">No hay tratamientos cargados.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if puede_editar and prestaciones %}
+<div class="acciones barra-guardar"><button type="submit">Guardar precios</button><span class="nota">Cambia los precios que quieras y guarda una sola vez.</span></div>
+</form>
+{% endif %}
+{% endblock %}

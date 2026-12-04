@@ -15,6 +15,7 @@
   <a href="{% url 'clinica:ficha' paciente.pk %}" {% if pestana == "resumen" %}class="activa"{% endif %}>Resumen y antecedentes</a>
   <a href="{% url 'clinica:examenes' paciente.pk %}" {% if pestana == "examen" %}class="activa"{% endif %}>Examen clínico</a>
   <a href="{% url 'clinica:odontograma' paciente.pk %}" {% if pestana == "odontograma" %}class="activa"{% endif %}>Odontograma</a>
+  <a href="{% url 'clinica:planes' paciente.pk %}" {% if pestana == "planes" %}class="activa"{% endif %}>Planes y presupuestos</a>
   <a href="{% url 'clinica:evoluciones' paciente.pk %}" {% if pestana == "evoluciones" %}class="activa"{% endif %}>Evoluciones</a>
   <a href="{% url 'clinica:archivos' paciente.pk %}" {% if pestana == "archivos" %}class="activa"{% endif %}>Rx y archivos</a>
 </nav>

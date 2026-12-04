@@ -1,0 +1,114 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<div class="encabezado">
+  <h2>{{ plan.nombre }}
+    {% if plan.tipo == "alternativo" %}<span class="estado">Alternativo</span>{% endif %}
+    <span class="estado plan-{{ plan.estado }}">{{ plan.get_estado_display }}</span>
+  </h2>
+  <div class="acciones">
+    {% for clave, nombre in formatos.items %}<a class="boton secundario" href="{% url 'clinica:presupuesto' paciente.pk plan.pk clave %}" target="_blank" rel="noopener">PDF {{ nombre|lower }}</a>{% endfor %}
+  </div>
+</div>
+<p class="nota">{% if plan.profesional %}{{ plan.profesional }} · {% endif %}creado el {{ plan.creado_en|date:"d/m/Y" }}{% if plan.aceptado_en %} · aceptado el {{ plan.aceptado_en|date:"d/m/Y" }}{% endif %}{% if plan.cerrado_en %} · cerrado el {{ plan.cerrado_en|date:"d/m/Y" }}{% endif %} · <a href="{% url 'clinica:planes' paciente.pk %}">todos los planes</a></p>
+
+<div class="rejilla-evol">
+  <div>
+    {% if plan.editable %}
+    <form method="post" class="tarjeta formulario">
+      {% csrf_token %}
+      <h2>Agregar prestación</h2>
+      {{ form.non_field_errors }}
+      {% for campo in form %}
+        {% if campo.name == "caras_marcadas" %}
+        <div class="campo{% if campo.errors %} con-error{% endif %}"><span class="etiqueta">{{ campo.label }}</span><div class="opciones">{% for c in campo %}{{ c }}{% endfor %}</div>{% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}</div>
+        {% else %}{% include "pacientes/_campo.html" %}{% endif %}
+      {% endfor %}
+      <div class="acciones"><button type="submit">Agregar</button></div>
+      <p class="nota"><a href="{% url 'clinica:prestaciones' %}" target="_blank" rel="noopener">Lista de precios</a></p>
+    </form>
+    {% endif %}
+
+    <section class="tarjeta">
+      <h2>Estado del plan</h2>
+      <form method="post" action="{% url 'clinica:plan_estado' paciente.pk plan.pk %}" class="acciones">
+        {% csrf_token %}
+        {% for estado, etiqueta in transiciones %}<button type="submit" name="estado" value="{{ estado }}" class="mini">{{ etiqueta }}</button>{% endfor %}
+      </form>
+      <p class="nota">Al registrar una sesión con ítems del plan, pasa solo a «en curso», y a «terminado» cuando no queda nada pendiente. Un plan no aceptado no se pierde: queda aquí para retomarlo.</p>
+      <details class="version">
+        <summary>Editar nombre, tipo, odontólogo o notas</summary>
+        <form method="post" action="{% url 'clinica:plan_editar' paciente.pk plan.pk %}" class="formulario">
+          {% csrf_token %}
+          {% for campo in form_plan %}{% include "pacientes/_campo.html" %}{% endfor %}
+          <button type="submit">Guardar</button>
+        </form>
+      </details>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Odontograma</h2>
+      <a href="{% url 'clinica:odontograma' paciente.pk %}" class="miniatura">{{ svg }}</a>
+    </section>
+  </div>
+
+  <section class="tarjeta">
+    <div class="encabezado">
+      <h2>Prestaciones</h2>
+      {% if n_pendientes %}<a class="boton" href="{% url 'clinica:evoluciones' paciente.pk %}">Registrar sesión</a>{% endif %}
+    </div>
+    {% for fase, items, subtotal in fases %}
+    <h3>Fase {{ fase }}</h3>
+    <div class="tabla-envoltura">
+    <table class="tabla compacta">
+      <thead><tr><th>Prestación</th><th>Diente</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Desc.</th><th class="num">Total</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+      {% for i in items %}
+      <tr>
+        <td>{{ i.prestacion.nombre }}</td>
+        <td>{% if i.diente %}{{ i.diente }}{% if i.caras %} <span class="nota">{{ i.caras }}</span>{% endif %}{% else %}<span class="nota">Boca</span>{% endif %}</td>
+        <td class="num">{{ i.cantidad }}</td>
+        <td class="num">{{ i.precio_unitario|floatformat:2 }}</td>
+        <td class="num">{% if i.descuento %}{{ i.descuento|floatformat:2 }}{% else %}—{% endif %}</td>
+        <td class="num">{{ i.total|floatformat:2 }}</td>
+        <td>{% if i.estado == "realizado" %}<span class="estado estado-atendida" title="{% if i.evolucion %}Sesión del {{ i.evolucion.fecha|date:'d/m/Y' }}{% endif %}">Realizado{% if i.evolucion %} {{ i.evolucion.fecha|date:"d/m" }}{% endif %}</span>{% else %}<a class="estado" href="{% url 'clinica:evoluciones' paciente.pk %}?item={{ i.pk }}" title="Registrar la sesión en que se hizo">Pendiente</a>{% endif %}</td>
+        <td>{% if i.estado != "realizado" %}{% url 'clinica:item_anular' paciente.pk plan.pk i.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}</td>
+      </tr>
+      {% endfor %}
+      <tr><td colspan="5" class="num nota">Subtotal fase {{ fase }}</td><td class="num"><strong>{{ subtotal|floatformat:2 }}</strong></td><td colspan="2"></td></tr>
+      </tbody>
+    </table>
+    </div>
+    {% empty %}
+    <p class="vacio">Todavía no hay prestaciones en este plan.</p>
+    {% endfor %}
+
+    {% if fases %}
+    <dl class="datos totales">
+      {% if plan.descuento_items %}<dt>Descuentos incluidos</dt><dd class="num">{{ plan.descuento_items|floatformat:2 }}</dd>{% endif %}
+      {% if plan.descuento_total %}<dt>Descuento general</dt><dd class="num">- {{ plan.descuento_total|floatformat:2 }}</dd>{% endif %}
+      <dt><strong>Total</strong></dt><dd class="num"><strong>{{ plan.total|floatformat:2 }} {{ CONSULTORIO_MONEDA }}</strong></dd>
+      <dt>Realizado</dt><dd class="num">{{ plan.total_realizado|floatformat:2 }}</dd>
+    </dl>
+    {% if plan.editable and n_pendientes %}
+    <details class="version">
+      <summary>Descuento a todo el plan</summary>
+      <form method="post" action="{% url 'clinica:plan_descuento' paciente.pk plan.pk %}" class="descuento-general">
+        {% csrf_token %}
+        <label>{{ form_descuento.porcentaje.label }} % {{ form_descuento.porcentaje }}</label>
+        <label>{{ form_descuento.monto.label }} {{ form_descuento.monto }}</label>
+        <button type="submit" class="mini">Aplicar</button>
+      </form>
+      <p class="nota">Se reparte entre los {{ n_pendientes }} ítem{{ n_pendientes|pluralize }} pendiente{{ n_pendientes|pluralize }} y reemplaza su descuento. Así la cuenta del paciente también lo refleja. Lo ya realizado no cambia.</p>
+    </details>
+    {% endif %}
+    {% endif %}
+
+    {% if anulados %}
+    <details class="version">
+      <summary>{{ anulados|length }} ítem{{ anulados|length|pluralize }} anulado{{ anulados|length|pluralize }}</summary>
+      <ul class="lista-simple">{% for i in anulados %}<li class="anulado">{{ i }} · {{ i.total|floatformat:2 }} · anulado el {{ i.anulado_en|date:"d/m/Y" }} por {{ i.anulado_por }}: {{ i.motivo_anulacion }}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

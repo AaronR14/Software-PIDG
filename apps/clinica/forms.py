@@ -4,12 +4,17 @@ Antecedentes y examen se construyen solos a partir de `campos_ficha.py`, así
 que cambiar los campos no requiere tocar este archivo.
 """
 
+from decimal import ROUND_HALF_UP, Decimal
+
 from django import forms
 from django.conf import settings
 from django.utils import timezone
 
 from . import campos_ficha, fdi
-from .models import Archivo, Evolucion, RegistroOdontograma, TipoArchivo
+from .models import (
+    Archivo, EstadoItem, EstadoPlan, Evolucion, ItemPlan, PlanTratamiento, Prestacion, RegistroOdontograma,
+    TipoArchivo,
+)
 
 SI_NO_OPCIONES = [("si", "Sí"), ("no", "No"), ("", "Sin dato")]
 
@@ -81,10 +86,30 @@ class ExamenFechaForm(forms.Form):
     fecha = forms.DateField(initial=timezone.localdate, widget=forms.DateInput(attrs={"type": "date"}))
 
 
+def items_pendientes(paciente):
+    """Ítems que se pueden marcar como realizados en una sesión."""
+    return (ItemPlan.objects.vigentes()
+            .filter(plan__paciente=paciente, estado=EstadoItem.PENDIENTE)
+            .exclude(plan__estado__in=[EstadoPlan.NO_ACEPTADO, EstadoPlan.TERMINADO])
+            .select_related("plan", "prestacion")
+            .order_by("plan__creado_en", "fase", "orden", "id"))
+
+
+def etiqueta_item(item):
+    donde = f" · diente {item.diente}{item.caras}" if item.diente else ""
+    return f"{item.plan.nombre} · fase {item.fase} · {item.prestacion.nombre}{donde}"
+
+
 class EvolucionForm(forms.ModelForm):
+    items = forms.ModelMultipleChoiceField(
+        label="Ítems del plan realizados en esta sesión", required=False, queryset=ItemPlan.objects.none(),
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Se marcan como realizados, pasan a la cuenta del paciente y actualizan el odontograma.",
+    )
+
     class Meta:
         model = Evolucion
-        fields = ["fecha", "cita", "texto"]
+        fields = ["fecha", "cita", "items", "texto"]
         widgets = {
             "fecha": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
             "texto": forms.Textarea(attrs={"rows": 5, "placeholder": "Qué se hizo, anestesia, materiales, indicaciones, próximo paso."}),
@@ -96,6 +121,10 @@ class EvolucionForm(forms.ModelForm):
         self.fields["cita"].queryset = paciente.citas.order_by("-inicio")
         self.fields["cita"].required = False
         self.fields["cita"].label_from_instance = lambda c: timezone.localtime(c.inicio).strftime("%d/%m/%Y %H:%M") + (f" · {c.motivo}" if c.motivo else "")
+        self.fields["items"].queryset = items_pendientes(paciente)
+        self.fields["items"].label_from_instance = etiqueta_item
+        if not self.fields["items"].queryset.exists():
+            del self.fields["items"]
 
 
 class AnularForm(forms.Form):
@@ -179,3 +208,173 @@ class RegistroOdontogramaForm(forms.ModelForm):
         if commit:
             obj.save()
         return obj
+
+
+# ------------------------------------------------------ plan de tratamiento
+
+CENTAVO = Decimal("0.01")
+
+
+def _porcentaje(base, pct):
+    return (base * pct / Decimal(100)).quantize(CENTAVO, rounding=ROUND_HALF_UP)
+
+
+class PlanForm(forms.ModelForm):
+    class Meta:
+        model = PlanTratamiento
+        fields = ["nombre", "tipo", "profesional", "notas"]
+        labels = {"profesional": "Odontólogo"}
+        widgets = {"notas": forms.Textarea(attrs={"rows": 2, "placeholder": "Sale en el presupuesto impreso."})}
+
+    def __init__(self, *args, **kwargs):
+        from apps.agenda.forms import odontologos
+
+        super().__init__(*args, **kwargs)
+        self.fields["profesional"].queryset = odontologos()
+        self.fields["tipo"].help_text = "Alternativo: otra opción para el mismo paciente (p. ej. corona vs. resina)."
+
+
+class ItemPlanForm(forms.ModelForm):
+    caras_marcadas = forms.MultipleChoiceField(
+        label="Caras", required=False, choices=list(fdi.CARAS.items()), widget=forms.CheckboxSelectMultiple,
+    )
+    descuento_pct = forms.DecimalField(
+        label="o descuento en %", required=False, min_value=0, max_value=100, max_digits=5, decimal_places=2,
+    )
+
+    class Meta:
+        model = ItemPlan
+        fields = ["prestacion", "fase", "diente", "cantidad", "precio_unitario", "descuento"]
+        labels = {"prestacion": "Prestación", "precio_unitario": "Precio unitario", "descuento": "Descuento (monto)"}
+
+    def __init__(self, *args, dientes, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["prestacion"].queryset = Prestacion.objects.filter(activo=True)
+        self.fields["prestacion"].label_from_instance = (
+            lambda p: f"{p.categoria} · {p.nombre} · {p.precio:.2f}" if p.categoria else f"{p.nombre} · {p.precio:.2f}"
+        )
+        self.fields["diente"] = forms.TypedChoiceField(
+            label="Diente (FDI)", coerce=int, required=False, empty_value=None,
+            choices=[("", "Boca completa")] + [(d, d) for d in sorted(dientes)],
+        )
+        self.fields["precio_unitario"].required = False
+        self.fields["precio_unitario"].help_text = "Vacío = precio de lista."
+        self.fields["descuento"].required = False
+        self.fields["fase"].help_text = "1, 2, 3… (p. ej. 1 urgencia, 2 restauraciones, 3 prótesis)."
+        self.order_fields(["prestacion", "fase", "diente", "caras_marcadas", "cantidad", "precio_unitario",
+                           "descuento", "descuento_pct"])
+
+    def clean(self):
+        datos = super().clean()
+        prestacion = datos.get("prestacion")
+        caras = fdi.normalizar_caras("".join(datos.get("caras_marcadas") or []))
+        if prestacion and prestacion.por_diente and not datos.get("diente"):
+            self.add_error("diente", "Esta prestación es por diente: indica cuál.")
+        if caras and not datos.get("diente"):
+            self.add_error("caras_marcadas", "Indica el diente para marcar caras.")
+        datos["caras"] = caras
+        if datos.get("precio_unitario") is None and prestacion:
+            datos["precio_unitario"] = prestacion.precio
+        bruto = (datos.get("precio_unitario") or 0) * (datos.get("cantidad") or 1)
+        if datos.get("descuento_pct"):
+            if datos.get("descuento"):
+                self.add_error("descuento_pct", "Usa monto o porcentaje, no los dos.")
+            else:
+                datos["descuento"] = _porcentaje(bruto, datos["descuento_pct"])
+        datos["descuento"] = datos.get("descuento") or Decimal("0")
+        if datos["descuento"] > bruto:
+            self.add_error("descuento", "El descuento no puede ser mayor que el precio.")
+        return datos
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        obj.caras = self.cleaned_data["caras"]
+        obj.precio_unitario = self.cleaned_data["precio_unitario"]
+        obj.descuento = self.cleaned_data["descuento"]
+        if commit:
+            obj.save()
+        return obj
+
+
+class DescuentoPlanForm(forms.Form):
+    """Descuento a todo el plan, repartido entre los ítems pendientes.
+
+    Se reparte en los ítems (y no en un campo aparte del plan) para que la
+    cuenta del paciente, que suma lo realizado, ya lleve el descuento.
+    Reemplaza el descuento que tuvieran esos ítems.
+    """
+
+    porcentaje = forms.DecimalField(label="Porcentaje", required=False, min_value=0, max_value=100,
+                                    max_digits=5, decimal_places=2)
+    monto = forms.DecimalField(label="o monto total", required=False, min_value=0,
+                               max_digits=12, decimal_places=2)
+
+    def __init__(self, *args, plan, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.items = list(plan.items_vigentes().filter(estado=EstadoItem.PENDIENTE))
+
+    def clean(self):
+        datos = super().clean()
+        monto, pct = datos.get("monto"), datos.get("porcentaje")
+        if monto is not None and pct is not None:
+            raise forms.ValidationError("Usa porcentaje o monto, no los dos.")
+        if monto is None and pct is None:
+            raise forms.ValidationError("Indica un porcentaje o un monto.")
+        if not self.items:
+            raise forms.ValidationError("No hay ítems pendientes a los que aplicar el descuento.")
+        bruto = sum((i.bruto for i in self.items), Decimal("0"))
+        if monto is not None and monto > bruto:
+            raise forms.ValidationError(f"El descuento no puede pasar de {bruto:.2f} (lo pendiente).")
+        return datos
+
+    def repartir(self):
+        """{item: descuento} sin guardar. El redondeo sobrante va al ítem más caro."""
+        pct, monto = self.cleaned_data.get("porcentaje"), self.cleaned_data.get("monto")
+        bruto = sum((i.bruto for i in self.items), Decimal("0"))
+        if pct is not None:
+            return {i: _porcentaje(i.bruto, pct) for i in self.items}
+        reparto = {i: (monto * i.bruto / bruto).quantize(CENTAVO, rounding=ROUND_HALF_UP) if bruto else Decimal("0")
+                   for i in self.items}
+        resto = monto - sum(reparto.values())
+        if resto:
+            mayor = max(self.items, key=lambda i: i.bruto)
+            reparto[mayor] += resto
+        return reparto
+
+    def aplicar(self):
+        for item, descuento in self.repartir().items():
+            item.descuento = min(max(descuento, Decimal("0")), item.bruto)
+            item.save(update_fields=["descuento"])
+        return len(self.items)
+
+
+# ------------------------------------------------------- lista de precios
+
+
+class PrestacionForm(forms.ModelForm):
+    hallazgo_odontograma = forms.ChoiceField(label="Marca en el odontograma", required=False)
+
+    class Meta:
+        model = Prestacion
+        fields = ["nombre", "categoria", "codigo", "precio", "por_diente", "hallazgo_odontograma", "activo"]
+        labels = {"por_diente": "Se cobra por diente", "activo": "Activa (se puede usar en planes nuevos)"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["hallazgo_odontograma"].choices = (
+            [("", "No marca nada")] + [(h.nombre, h.nombre) for h in campos_ficha.HALLAZGOS]
+        )
+        self.fields["hallazgo_odontograma"].help_text = "Al realizarla en un diente, el odontograma lo muestra así."
+        actual = self.instance.hallazgo_odontograma
+        if actual and actual not in campos_ficha.HALLAZGOS_POR_NOMBRE:
+            self.fields["hallazgo_odontograma"].choices.append((actual, actual))
+        categorias = Prestacion.objects.exclude(categoria="").values_list("categoria", flat=True).distinct()
+        self.fields["categoria"].widget = forms.TextInput(attrs={"list": "categorias"})
+        self.fields["categoria"].help_text = "Elige una existente o escribe una nueva."
+        self.categorias = sorted(set(categorias))
+        self.fields["por_diente"].help_text = ""
+        self.fields["codigo"].required = False
+        self.fields["codigo"].help_text = "Opcional. Sirve para actualizar la lista con un archivo CSV."
+
+    def clean_codigo(self):
+        return (self.cleaned_data.get("codigo") or "").strip() or None

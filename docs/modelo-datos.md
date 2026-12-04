@@ -29,7 +29,7 @@ erDiagram
 | `Antecedentes` | clinica | Anamnesis: motivo, antecedentes médicos, alergias, medicamentos, hábitos (JSON, ver `docs/ficha-clinica.md`) | Nunca se edita: cada cambio es una versión nueva |
 | `ExamenClinico` | clinica | Examen extra e intraoral, oclusión y diagnóstico de una fecha (JSON) | Sí |
 | `Cita` | agenda | Fecha, estado (agendada, confirmada, atendida, no asistió, cancelada), plan opcional | Se cancela |
-| `Prestacion` | clinica | Catálogo con precio de lista | Se desactiva |
+| `Prestacion` | clinica | Catálogo con precio de lista y marca que deja en el odontograma | Se desactiva |
 | `PlanTratamiento` | clinica | Primario o alternativo, estado, descuento total | Queda como "no aceptado" |
 | `ItemPlan` | clinica | Prestación por diente, caras o boca completa; fase, precio, descuento, estado | Sí |
 | `Evolucion` | clinica | Lo que se hizo en la sesión | Sí |
@@ -61,6 +61,6 @@ Lo presupuestado y no realizado no cuenta como deuda.
 | Rol | Ve |
 | --- | --- |
 | Odontólogo | Todo |
-| Recepción | Agenda, datos básicos de pacientes, caja. **No** ficha clínica ni antecedentes |
+| Recepción | Agenda, datos básicos de pacientes, caja y presupuestos en PDF. **No** ficha clínica, antecedentes ni edición de planes |
 
 Se controla con los decoradores `cualquier_rol` y `solo_odontologo` (`apps/cuentas/permisos.py`).
