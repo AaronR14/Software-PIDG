@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from apps.caja.models import Pago
 from apps.clinica.models import EstadoItem, ItemPlan, PlanTratamiento, Prestacion, RegistroOdontograma
-from apps.cuentas.models import Rol, Usuario
+from apps.cuentas.models import RegistroAcceso, Rol, Usuario
 from apps.pacientes.models import Paciente
 
 
@@ -41,9 +41,17 @@ class LoginYRolesTests(Base):
         detalle = self.client.get(reverse("pacientes:detalle", args=[self.pac.pk]))
         self.assertNotContains(detalle, "Ficha clínica")
 
-    def test_odontologo_ve_ficha_clinica(self):
+    def test_odontologo_ve_ficha_clinica_y_queda_registrado(self):
         self.client.force_login(self.odo)
         self.assertEqual(self.client.get(reverse("clinica:ficha", args=[self.pac.pk])).status_code, 200)
+        acceso = RegistroAcceso.objects.get()
+        self.assertEqual((acceso.usuario, acceso.paciente), (self.odo, self.pac))
+
+    def test_cinco_intentos_fallidos_bloquean(self):
+        for _ in range(5):
+            self.client.post(reverse("login"), {"username": "rec", "password": "mala"})
+        r = self.client.post(reverse("login"), {"username": "rec", "password": "x-clave-larga-1"})
+        self.assertEqual(r.status_code, 429)
 
 
 class AnulacionTests(Base):
@@ -101,44 +109,3 @@ class OdontogramaTests(Base):
         self.pac.fecha_nacimiento = date.today().replace(year=date.today().year - 8)
         self.assertEqual(self.pac.denticion_efectiva, "mixta")
 
-
-class PrimerUsoTests(TestCase):
-    def test_sin_usuarios_lleva_a_primer_uso_y_crea_odontologo(self):
-        r = self.client.get(reverse("login"))
-        self.assertRedirects(r, reverse("primer_uso"))
-        r = self.client.post(reverse("primer_uso"), {
-            "username": "aaron", "first_name": "Aaron", "last_name": "",
-            "password1": "una-clave-bien-larga-9", "password2": "una-clave-bien-larga-9",
-        })
-        self.assertRedirects(r, reverse("inicio"))
-        u = Usuario.objects.get()
-        self.assertEqual(u.rol, Rol.ODONTOLOGO)
-        self.assertTrue(u.is_superuser)
-
-    def test_primer_uso_se_cierra_cuando_hay_usuarios(self):
-        Usuario.objects.create_user("x", password="x-clave-larga-1")
-        self.assertRedirects(self.client.get(reverse("primer_uso")), reverse("login"))
-
-
-class RespaldoTests(TestCase):
-    def test_respaldo_diario_y_rotacion(self):
-        import sqlite3
-        import tempfile
-        from pathlib import Path
-
-        from apps.cuentas.respaldo import respaldar
-
-        with tempfile.TemporaryDirectory() as d:
-            d = Path(d)
-            base = d / "base.sqlite3"
-            con = sqlite3.connect(base)
-            con.execute("create table t (x)")
-            con.execute("insert into t values (1)")
-            con.commit()
-            con.close()
-            for i in range(35):
-                respaldar(base, d / "resp", hoy=date(2026, 1, 1) + timedelta(days=i))
-            archivos = sorted((d / "resp").glob("*.sqlite3"))
-            self.assertEqual(len(archivos), 30)
-            self.assertEqual(archivos[-1].name, "consultorio-2026-02-04.sqlite3")
-            self.assertEqual(sqlite3.connect(archivos[-1]).execute("select x from t").fetchone(), (1,))

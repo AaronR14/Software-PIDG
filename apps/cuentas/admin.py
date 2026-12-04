@@ -10,3 +10,22 @@ class UsuarioAdmin(UserAdmin):
     list_filter = ("rol", "is_active")
     fieldsets = UserAdmin.fieldsets + (("Consultorio", {"fields": ("rol",)}),)
     add_fieldsets = UserAdmin.add_fieldsets + (("Consultorio", {"fields": ("rol", "first_name", "last_name")}),)
+
+
+from .models import RegistroAcceso  # noqa: E402
+
+
+@admin.register(RegistroAcceso)
+class RegistroAccesoAdmin(admin.ModelAdmin):
+    list_display = ("fecha", "usuario", "paciente", "vista", "ip")
+    list_filter = ("vista", "usuario")
+    date_hierarchy = "fecha"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

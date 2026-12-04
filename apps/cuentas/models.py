@@ -31,3 +31,27 @@ class Usuario(AbstractUser):
 
     def __str__(self):
         return self.get_full_name() or self.username
+
+
+class RegistroAcceso(models.Model):
+    """Quién abrió qué ficha clínica y cuándo. Solo se agrega, nunca se edita."""
+
+    usuario = models.ForeignKey(Usuario, on_delete=models.PROTECT, related_name="accesos")
+    paciente = models.ForeignKey("pacientes.Paciente", on_delete=models.PROTECT, related_name="accesos")
+    vista = models.CharField(max_length=60)
+    fecha = models.DateTimeField(auto_now_add=True, db_index=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "registro de acceso"
+        verbose_name_plural = "registros de acceso"
+        ordering = ["-fecha"]
+
+    def __str__(self):
+        return f"{self.usuario} · {self.paciente} · {self.fecha:%d/%m/%Y %H:%M}"
+
+
+def registrar_acceso(request, paciente, vista):
+    RegistroAcceso.objects.create(
+        usuario=request.user, paciente=paciente, vista=vista, ip=request.META.get("REMOTE_ADDR") or None
+    )

@@ -1,0 +1,41 @@
+# Plano para Render (https://render.com). No despliega nada por sí solo:
+# se usa al crear el servicio desde el panel de Render ("New > Blueprint").
+databases:
+  - name: consultorio-db
+    plan: basic-1gb
+    region: ohio
+    postgresMajorVersion: "17"
+    ipAllowList: []  # sin acceso desde internet: solo el servicio web la ve
+
+services:
+  - type: web
+    name: consultorio
+    runtime: python
+    plan: starter
+    region: ohio
+    buildCommand: ./build.sh
+    startCommand: gunicorn consultorio.wsgi:application --workers 2 --timeout 60
+    healthCheckPath: /cuentas/login/
+    disk:
+      name: archivos
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: consultorio-db
+          property: connectionString
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: DJANGO_MEDIA_ROOT
+        value: /var/data/archivos
+      - key: DJANGO_PROXY_COUNT
+        value: "1"
+      - key: PYTHON_VERSION
+        value: "3.13.1"
