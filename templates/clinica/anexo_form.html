@@ -5,11 +5,13 @@
   {% csrf_token %}
   <div class="encabezado">
     <h2>Anexo de {{ config.nombre|lower }}</h2>
-    <span class="chip-anexo esp-{{ config.especialidad }}">Sesión del {{ evolucion.fecha|date:"d/m/Y" }}</span>
+    <span class="chip-anexo esp-{{ config.especialidad }}">{% if anterior %}Actualización{% else %}Nuevo{% endif %}</span>
   </div>
-  <p class="nota">{{ config.descripcion }}{% if anterior %} Los campos vienen llenos con el anexo del {{ anterior.evolucion.fecha|date:"d/m/Y" }}{% if anterior.diente %} (diente {{ anterior.diente }}){% endif %}: cambia solo lo que sea distinto.{% endif %}</p>
+  <p class="nota">{{ config.descripcion }}{% if anterior %} Los campos vienen llenos con el anexo del {{ anterior.fecha|date:"d/m/Y" }}{% if anterior.diente %} (diente {{ anterior.diente }}){% endif %}: cambia solo lo que sea distinto.{% endif %}</p>
   {% if form.non_field_errors %}<div class="aviso error">{% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
-  {% if form.diente %}{% with campo=form.diente %}{% include "pacientes/_campo.html" %}{% endwith %}
+  <div class="fila-campos">{% with campo=form.fecha %}{% include "pacientes/_campo.html" %}{% endwith %}
+  {% if form.diente %}{% with campo=form.diente %}{% include "pacientes/_campo.html" %}{% endwith %}{% endif %}</div>
+  {% if form.diente %}
     {% if config.diente == "obligatorio" %}<p class="nota">Si al elegir el diente quieres partir de su anexo anterior, <a href="#" id="recargar-diente">vuelve a cargar con ese diente</a>.</p>{% endif %}
   {% endif %}
 
@@ -51,9 +53,9 @@
 
   <div class="acciones barra-guardar">
     <button type="submit">Guardar anexo</button>
-    <a href="{% url 'clinica:evoluciones' paciente.pk %}">Cancelar</a>
+    <a href="{% if volver == 'evoluciones' %}{% url 'clinica:evoluciones' paciente.pk %}{% else %}{% url 'clinica:anexos' paciente.pk %}{% endif %}">Cancelar</a>
   </div>
-  <p class="nota">Los anexos no se editan: si hay un error, anula y crea uno nuevo (viene lleno con lo anterior).</p>
+  <p class="nota">Los anexos no se editan: para actualizar uno se guarda una versión nueva (viene llena con lo anterior) y la vieja queda en el historial.</p>
 </form>
 {% if config.periodontograma %}<script src="{% static 'js/periodontograma.js' %}"></script>{% endif %}
 <script>
@@ -62,7 +64,10 @@
   var sel = document.getElementById("id_diente");
   if (enlace && sel) enlace.addEventListener("click", function (ev) {
     ev.preventDefault();
-    if (sel.value) location.search = "?diente=" + encodeURIComponent(sel.value);
+    if (!sel.value) return;
+    var q = new URLSearchParams(location.search);
+    q.set("diente", sel.value);
+    location.search = q.toString();
   });
 })();
 </script>

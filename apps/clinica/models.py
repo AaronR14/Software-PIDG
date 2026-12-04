@@ -389,6 +389,10 @@ class Evolucion(Anulable):
     profesional = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="evoluciones")
     fecha = models.DateTimeField(default=timezone.now)
     texto = models.TextField("evolución")
+    anexos_revisados = models.ManyToManyField(
+        "Anexo", blank=True, related_name="revisado_en",
+        help_text="Anexos de la ficha que el odontólogo corroboró que están al día en esta sesión.",
+    )
 
     class Meta:
         verbose_name = "evolución"
@@ -423,8 +427,6 @@ class Evolucion(Anulable):
             planes.add(item.plan)
         for registro in self.registros_odontograma.vigentes():
             registro.anular(usuario, f"Se anuló la evolución de la sesión: {motivo}")
-        for anexo in self.anexos.vigentes():
-            anexo.anular(usuario, f"Se anuló la evolución de la sesión: {motivo}")
         for plan in planes:
             plan.actualizar_por_avance()
 
@@ -433,16 +435,19 @@ class Evolucion(Anulable):
 
 
 class Anexo(FichaConDatos, Anulable):
-    """Anexo de especialidad de una sesión: endodoncia, periodontograma, ortodoncia, cirugía o rehabilitación.
+    """Anexo de especialidad de la ficha: endodoncia, periodontograma, ortodoncia, cirugía o rehabilitación.
 
-    Los campos se definen en `campos_anexos.py` y se guardan en `datos` (JSON).
+    Se llena desde la ficha (pestaña Anexos), no desde la evolución. Los
+    campos se definen en `campos_anexos.py` y se guardan en `datos` (JSON).
     La tabla de conductos va en `datos["conductos"]` y el periodontograma en
-    `datos["periodontograma"]`. Como las evoluciones, no se edita: se anula y
-    se crea otro (el nuevo parte de lo anotado la vez anterior).
+    `datos["periodontograma"]`. No se edita: para actualizarlo se crea una
+    versión nueva (que parte de la anterior) y la vieja queda en el historial.
+    En cada evolución el odontólogo corrobora que los anexos vigentes siguen
+    al día (`Evolucion.anexos_revisados`).
     """
 
     paciente = models.ForeignKey("pacientes.Paciente", on_delete=models.PROTECT, related_name="anexos")
-    evolucion = models.ForeignKey(Evolucion, on_delete=models.PROTECT, related_name="anexos")
+    fecha = models.DateField(default=timezone.localdate)
     profesional = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="anexos")
     tipo = models.CharField(max_length=24, help_text="Clave de `campos_anexos.TIPOS` (sin choices: se agregan tipos sin migrar).")
     diente = models.PositiveSmallIntegerField(null=True, blank=True, validators=[validar_diente])
@@ -450,7 +455,7 @@ class Anexo(FichaConDatos, Anulable):
     class Meta:
         verbose_name = "anexo clínico"
         verbose_name_plural = "anexos clínicos"
-        ordering = ["-creado_en", "-id"]
+        ordering = ["-fecha", "-creado_en", "-id"]
         indexes = [models.Index(fields=["paciente", "tipo"])]
 
     def __str__(self):
@@ -479,6 +484,24 @@ class Anexo(FichaConDatos, Anulable):
     @property
     def periodontograma(self):
         return self.datos.get("periodontograma") or {}
+
+    @classmethod
+    def vigentes_de(cls, paciente):
+        """La versión más reciente de cada anexo del paciente (por tipo y, si aplica, por diente)."""
+        vistos, salida = set(), []
+        for a in paciente.anexos.vigentes().select_related("profesional").order_by("-fecha", "-creado_en", "-id"):
+            clave = (a.tipo, a.diente)
+            if clave not in vistos:
+                vistos.add(clave)
+                salida.append(a)
+        orden = [t.clave for t in campos_anexos.TIPOS]
+        return sorted(salida, key=lambda a: (orden.index(a.tipo) if a.tipo in orden else 99, a.diente or 0))
+
+    @property
+    def reemplazado(self):
+        """True si hay una versión más nueva del mismo anexo (mismo tipo y diente)."""
+        return (Anexo.objects.vigentes().filter(paciente_id=self.paciente_id, tipo=self.tipo, diente=self.diente)
+                .filter(Q(fecha__gt=self.fecha) | Q(fecha=self.fecha, creado_en__gt=self.creado_en)).exists())
 
 
 # ------------------------------------------------------------- odontograma

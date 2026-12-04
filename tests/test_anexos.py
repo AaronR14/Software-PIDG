@@ -4,6 +4,10 @@ from django.test import TestCase
 from django.urls import reverse
 
 from apps.clinica import campos_anexos, periodontograma
+from datetime import timedelta
+
+from django.utils import timezone
+
 from apps.clinica.models import Anexo, Evolucion, RegistroOdontograma
 from apps.cuentas.models import Rol, Usuario
 from apps.pacientes.models import Paciente
@@ -20,14 +24,17 @@ class Base(TestCase):
     def url(self, nombre, *args):
         return reverse(f"clinica:{nombre}", args=[self.pac.pk, *args])
 
-    def nuevo(self, tipo, **extra):
-        return self.url("anexo_nuevo", self.evo.pk, tipo)
+    def nuevo(self, tipo):
+        return self.url("anexo_nuevo", tipo)
+
+    def anexo(self, tipo="cirugia", dias=0, **kw):
+        return Anexo.objects.create(paciente=self.pac, profesional=self.odo, tipo=tipo,
+                                    fecha=timezone.localdate() - timedelta(days=dias), datos=kw.pop("datos", {}), **kw)
 
 
 class PermisosTests(Base):
     def test_recepcion_no_ve_ni_crea_anexos(self):
-        anexo = Anexo.objects.create(paciente=self.pac, evolucion=self.evo, profesional=self.odo,
-                                     tipo="cirugia", datos={})
+        anexo = self.anexo()
         self.client.force_login(self.rec)
         for url in (self.url("anexos"), self.url("anexo", anexo.pk), self.nuevo("endodoncia")):
             self.assertEqual(self.client.get(url).status_code, 403, url)
@@ -56,7 +63,7 @@ class FormulariosTests(Base):
 class EndodonciaTests(Base):
     def datos(self, **extra):
         base = {
-            "diente": "36", "dolor": "si", "dolor_detalle": "Al tomar frío", "dolor_intensidad": "8",
+            "fecha": "2026-12-04", "diente": "36", "dolor": "si", "dolor_detalle": "Al tomar frío", "dolor_intensidad": "8",
             "dolor_desencadenantes": ["Frío", "Al acostarse"], "prueba_frio": campos_anexos.RESPUESTA_TERMICA[2],
             "dx_pulpar": "Pulpitis irreversible sintomática", "dx_periapical": "Periodontitis apical sintomática",
             "etapas": ["Acceso", "Conductometría"],
@@ -106,15 +113,6 @@ class EndodonciaTests(Base):
         otro = self.client.get(self.nuevo("endodoncia") + "?diente=11")
         self.assertNotContains(otro, "vienen llenos")
 
-    def test_diente_sugerido_por_el_item_del_plan(self):
-        from apps.clinica.models import ItemPlan, PlanTratamiento, Prestacion
-        p = Prestacion.objects.create(nombre="Endodoncia molar", precio=100)
-        plan = PlanTratamiento.objects.create(paciente=self.pac)
-        item = ItemPlan.objects.create(plan=plan, prestacion=p, diente=46)
-        self.evo.marcar_items([item], self.odo)
-        r = self.client.get(self.nuevo("endodoncia"))
-        self.assertEqual(r.context["form"].fields["diente"].initial, 46)
-
 
 class PeriodontogramaTests(Base):
     def perio(self):
@@ -156,7 +154,7 @@ class PeriodontogramaTests(Base):
 
     def test_guardar_y_resumen(self):
         r = self.client.post(self.nuevo("periodoncia"), {
-            "periodontograma": json.dumps(self.perio()), "momento": "Examen inicial",
+            "fecha": "2026-12-04", "periodontograma": json.dumps(self.perio()), "momento": "Examen inicial",
             "condicion": "Periodontitis", "cuadrantes": ["Cuadrante 1"],
         })
         anexo = Anexo.objects.get()
@@ -180,7 +178,7 @@ class PeriodontogramaTests(Base):
         self.assertContains(pagina, "estadio III o IV")
 
     def test_json_danado_no_guarda(self):
-        r = self.client.post(self.nuevo("periodoncia"), {"periodontograma": "{roto"})
+        r = self.client.post(self.nuevo("periodoncia"), {"fecha": "2026-12-04", "periodontograma": "{roto"})
         self.assertContains(r, "dañado")
         self.assertFalse(Anexo.objects.exists())
 
@@ -193,7 +191,7 @@ class PeriodontogramaTests(Base):
         self.assertEqual(inicial["dientes"]["36"]["estado"], "implante")
 
     def test_el_siguiente_solo_copia_estados(self):
-        self.client.post(self.nuevo("periodoncia"), {"periodontograma": json.dumps(self.perio()),
+        self.client.post(self.nuevo("periodoncia"), {"fecha": "2026-12-04", "periodontograma": json.dumps(self.perio()),
                                                     "condicion": "Periodontitis"})
         r = self.client.get(self.nuevo("periodoncia"))
         inicial = r.context["form"].perio_json()
@@ -203,40 +201,63 @@ class PeriodontogramaTests(Base):
 
 
 class EvolucionesTests(Base):
-    def test_evolucion_con_anexo_abre_el_formulario(self):
-        r = self.client.post(self.url("evoluciones"), {
-            "fecha": "2026-12-04T10:00", "texto": "Apertura cameral 36", "anexo": "endodoncia",
-        })
-        evo = Evolucion.objects.exclude(pk=self.evo.pk).get()
-        self.assertRedirects(r, self.url("anexo_nuevo", evo.pk, "endodoncia"))
+    def post_evolucion(self, **extra):
+        datos = {"fecha": timezone.localtime().strftime("%Y-%m-%dT%H:%M"), "texto": "Control"}
+        datos.update(extra)
+        return self.client.post(self.url("evoluciones"), datos)
 
-    def test_evoluciones_muestra_los_anexos(self):
-        anexo = Anexo.objects.create(paciente=self.pac, evolucion=self.evo, profesional=self.odo,
-                                     tipo="endodoncia", diente=36, datos={})
+    def test_la_evolucion_ya_no_agrega_anexos(self):
         r = self.client.get(self.url("evoluciones"))
-        self.assertContains(r, "Endodoncia · 36")
-        self.assertContains(r, self.url("anexo", anexo.pk))
-        self.assertContains(r, "Agregar anexo")
+        self.assertNotContains(r, "Agregar anexo")
+        self.assertNotContains(r, "Anexo de especialidad")
+        self.assertNotContains(r, "Anexos de la ficha")  # sin anexos no hay nada que corroborar
 
-    def test_anular_evolucion_anula_sus_anexos(self):
-        anexo = Anexo.objects.create(paciente=self.pac, evolucion=self.evo, profesional=self.odo,
-                                     tipo="cirugia", datos={})
-        self.evo.anular(self.odo, "Paciente equivocado")
-        anexo.refresh_from_db()
-        self.assertTrue(anexo.anulado)
-        r = self.client.get(self.nuevo("cirugia"))
+    def test_hay_que_corroborar_los_anexos_vigentes(self):
+        viejo = self.anexo("endodoncia", dias=30, diente=36)
+        endo = self.anexo("endodoncia", dias=10, diente=36)
+        orto = self.anexo("ortodoncia_control", dias=20)
+        r = self.client.get(self.url("evoluciones"))
+        self.assertContains(r, "Anexos de la ficha")
+        self.assertEqual([a.pk for a in r.context["form"].anexos_vigentes], [endo.pk, orto.pk])
+        r = self.post_evolucion(revisar_anexos=[endo.pk])
+        self.assertContains(r, "Corrobora que estos anexos siguen al día")
+        self.assertContains(r, "Ortodoncia: control")
+        self.assertEqual(Evolucion.objects.count(), 1)
+        r = self.post_evolucion(revisar_anexos=[endo.pk, orto.pk])
         self.assertRedirects(r, self.url("evoluciones"))
+        evo = Evolucion.objects.latest("creado_en")
+        self.assertEqual(set(evo.anexos_revisados.all()), {endo, orto})
+        self.assertNotIn(viejo, evo.anexos_revisados.all())
+        pagina = self.client.get(self.url("evoluciones"))
+        self.assertContains(pagina, "Anexos corroborados")
+
+    def test_anexo_actualizado_hoy_cuenta_como_revisado(self):
+        viejo = self.anexo("cirugia", dias=5)
+        nuevo = self.anexo("cirugia", dias=0)  # actualizado en otra pestaña durante la sesión
+        r = self.post_evolucion(revisar_anexos=[viejo.pk])
+        self.assertRedirects(r, self.url("evoluciones"))
+        self.assertEqual(list(Evolucion.objects.latest("creado_en").anexos_revisados.all()), [nuevo])
+
+    def test_actualizar_crea_version_nueva(self):
+        viejo = self.anexo("endodoncia", dias=3, diente=36, datos={"dx_pulpar": "Necrosis pulpar"})
+        r = self.client.post(self.nuevo("endodoncia") + "?diente=36&volver=evoluciones",
+                             {"fecha": "2026-12-04", "diente": "36", "dx_pulpar": "Necrosis pulpar"})
+        self.assertRedirects(r, self.url("evoluciones") + "#anexos-ficha", fetch_redirect_response=False)
+        self.assertEqual(Anexo.vigentes_de(self.pac)[0].fecha.isoformat(), "2026-12-04")
+        self.assertTrue(viejo.reemplazado)
+        pagina = self.client.get(self.url("anexo", viejo.pk))
+        self.assertContains(pagina, "hay una versión más nueva")
+        self.assertContains(pagina, "Otras versiones")
 
     def test_anular_anexo_y_filtrar_por_especialidad(self):
-        endo = Anexo.objects.create(paciente=self.pac, evolucion=self.evo, profesional=self.odo,
-                                    tipo="endodoncia", diente=36, datos={"dx_pulpar": "Necrosis pulpar"})
-        Anexo.objects.create(paciente=self.pac, evolucion=self.evo, profesional=self.odo,
-                             tipo="ortodoncia_control", datos={"avance": "Cierre de espacios"})
+        endo = self.anexo("endodoncia", diente=36, datos={"dx_pulpar": "Necrosis pulpar"})
+        self.anexo("ortodoncia_control", datos={"avance": "Cierre de espacios"})
         r = self.client.get(self.url("anexos") + "?especialidad=endodoncia")
         self.assertContains(r, "Necrosis pulpar")
         self.assertNotContains(r, "Cierre de espacios")
         self.client.post(self.url("anexo_anular", endo.pk), {"motivo": "Diente equivocado"})
         endo.refresh_from_db()
         self.assertTrue(endo.anulado)
+        self.assertEqual([a.tipo for a in Anexo.vigentes_de(self.pac)], ["ortodoncia_control"])
         with self.assertRaises(Exception):
             endo.delete()

@@ -8,6 +8,7 @@ import json
 from decimal import Decimal, InvalidOperation
 
 from django import forms
+from django.utils import timezone
 
 from . import campos_anexos, fdi, periodontograma
 from .forms import FichaDinamicaForm
@@ -18,6 +19,9 @@ class AnexoForm(FichaDinamicaForm):
         super().__init__(*args, secciones=config.secciones, inicial=inicial, **kwargs)
         self.config = config
         inicial = inicial or {}
+        self.fields["fecha"] = forms.DateField(
+            label="Fecha", initial=timezone.localdate, widget=forms.DateInput(attrs={"type": "date"}),
+        )
         if config.diente != "no":
             opciones = sorted(dientes or fdi.DIENTES_VALIDOS)
             self.fields["diente"] = forms.TypedChoiceField(
@@ -98,6 +102,7 @@ class AnexoForm(FichaDinamicaForm):
     def datos(self):
         datos = super().datos()
         datos.pop("diente", None)
+        datos.pop("fecha", None)
         datos.pop("conductos", None)
         datos.pop("periodontograma", None)
         if self.config.conductos and self.conductos:

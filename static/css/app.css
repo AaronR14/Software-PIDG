@@ -338,4 +338,12 @@ svg.perio-grafico .guia3 { stroke: rgba(150, 170, 178, .4); }
 .perio-pron { width: 100%; padding: 1px; font-size: .75rem; border: 1px solid var(--borde); border-radius: 4px; background: #fff; }
 .perio-valor.pron-C { color: #b54708; font-weight: 700; }
 .perio-valor.pron-D, .perio-valor.pron-S { color: #b42318; font-weight: 800; }
+.chip-vigente { font-size: .72rem; font-weight: 700; padding: .1rem .45rem; border-radius: 999px; background: #dcfce7; color: #166534; }
+.anexos-ficha { border-top: 1px solid var(--borde); padding-top: .75rem; }
+.anexos-ficha legend { font-weight: 600; padding: 0; }
+.anexos-ficha .revision { display: grid; grid-template-columns: auto 1fr auto; gap: .2rem .5rem; align-items: start; padding: .4rem 0; border-bottom: 1px dashed var(--borde); font-size: .9rem; }
+.anexos-ficha .revision input { margin-top: .25rem; }
+.anexos-ficha .revision small { display: block; color: var(--suave); }
+.anexos-ficha .revision a.actualizar { font-size: .82rem; font-weight: 600; white-space: nowrap; }
+.anexos-ficha.con-error { border-left: 3px solid #d92d20; padding-left: .6rem; }
 .opciones-columna { flex-direction: column; gap: .35rem; }

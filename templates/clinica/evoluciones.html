@@ -13,6 +13,19 @@
         <small>{{ campo.help_text }}</small>
         {% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}
       </div>
+      {% elif campo.name == "revisar_anexos" %}
+      <fieldset class="anexos-ficha{% if campo.errors %} con-error{% endif %}" id="anexos-ficha">
+        <legend>Anexos de la ficha</legend>
+        <p class="nota">Corrobora que cada anexo sigue al día. Si algo cambió, actualízalo (se abre en otra pestaña; al guardarlo cuenta como revisado).</p>
+        {% for a in form.anexos_vigentes %}
+        <div class="revision">
+          <input type="checkbox" name="revisar_anexos" value="{{ a.pk }}" id="revisar-{{ a.pk }}"{% if a.pk|stringformat:"s" in campo.value or a.pk in campo.value %} checked{% endif %}>
+          <label for="revisar-{{ a.pk }}"><span class="chip-anexo esp-{{ a.especialidad }}">{{ a.titulo }}</span><small>Del {{ a.fecha|date:"d/m/Y" }} · {{ a.profesional }}</small></label>
+          <span><a href="{% url 'clinica:anexo' paciente.pk a.pk %}" target="_blank" rel="noopener">Ver</a> · <a class="actualizar" href="{% url 'clinica:anexo_nuevo' paciente.pk a.tipo %}{% if a.diente %}?diente={{ a.diente }}{% endif %}" target="_blank" rel="noopener">Actualizar</a></span>
+        </div>
+        {% endfor %}
+        {% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}
+      </fieldset>
       {% else %}{% include "pacientes/_campo.html" %}{% endif %}
     {% endfor %}
     <fieldset class="proxima-cita" id="proxima-cita">
@@ -41,12 +54,7 @@
       </header>
       <p>{{ e.texto|linebreaksbr }}</p>
       {% if e.items_realizados.all %}<p class="nota">Realizado del plan{% if e.plan %} <a href="{% url 'clinica:plan' paciente.pk e.plan.pk %}">{{ e.plan.nombre }}</a>{% endif %}: {% for i in e.items_realizados.all %}{{ i.prestacion.nombre }}{% if i.diente %} ({{ i.diente }}{{ i.caras }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-      {% with anexos=e.anexos.all %}{% if anexos %}<p class="anexos-evol">Anexos: {% for a in anexos %}<a class="chip-anexo esp-{{ a.especialidad }}{% if a.anulado %} anulado{% endif %}" href="{% url 'clinica:anexo' paciente.pk a.pk %}">{{ a.titulo }}</a>{% endfor %}</p>{% endif %}{% endwith %}
-      {% if not e.anulado %}
-      <details class="agregar-anexo"><summary>+ Agregar anexo</summary>
-        <div class="acciones">{% for t in tipos_anexo %}<a class="boton secundario mini-boton" href="{% url 'clinica:anexo_nuevo' paciente.pk e.pk t.clave %}">{{ t.nombre }}</a>{% endfor %}</div>
-      </details>
-      {% endif %}
+      {% with revisados=e.anexos_revisados.all %}{% if revisados %}<p class="anexos-evol">Anexos corroborados: {% for a in revisados %}<a class="chip-anexo esp-{{ a.especialidad }}" href="{% url 'clinica:anexo' paciente.pk a.pk %}">{{ a.titulo }} ({{ a.fecha|date:"d/m/y" }})</a>{% endfor %}</p>{% endif %}{% endwith %}
       {% if e.archivos.all %}<p class="nota">Adjuntos: {% for a in e.archivos.all %}<a href="{% url 'clinica:archivo_ver' paciente.pk a.pk %}" target="_blank" rel="noopener">{{ a }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
       {% if e.anulado %}
         <p class="nota">Anulada el {{ e.anulado_en|date:"d/m/Y H:i" }} por {{ e.anulado_por }}: {{ e.motivo_anulacion }}</p>
