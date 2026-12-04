@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Agenda del día · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>{{ dia|date:"l j \d\e F" }}</h1>
+  <a class="boton" href="{% url 'agenda:nueva' %}?fecha={{ dia|date:'Y-m-d' }}">Nueva cita</a>
+</div>
+<nav class="navegador">
+  <a href="?fecha={{ anterior|date:'Y-m-d' }}">« Día anterior</a>
+  <a href="?fecha={{ hoy|date:'Y-m-d' }}">Hoy</a>
+  <a href="?fecha={{ siguiente|date:'Y-m-d' }}">Día siguiente »</a>
+  <a href="{% url 'agenda:semana' %}?fecha={{ dia|date:'Y-m-d' }}">Ver la semana</a>
+</nav>
+<div class="lista-dia">
+  {% for c in citas %}{% include "agenda/_cita.html" %}{% empty %}<p class="vacio">Sin citas este día.</p>{% endfor %}
+</div>
+{% include "agenda/_script.html" %}
+{% endblock %}

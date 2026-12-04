@@ -142,6 +142,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Datos del consultorio que aparecen en pantallas y presupuestos.
 CONSULTORIO_NOMBRE = os.environ.get("CONSULTORIO_NOMBRE", "Consultorio odontológico")
 CONSULTORIO_MONEDA = os.environ.get("CONSULTORIO_MONEDA", "USD")
+# Código de país para los enlaces de WhatsApp cuando el teléfono se guardó
+# sin él (por ejemplo 0414-1234567). Supuesto: Venezuela (58).
+CONSULTORIO_CODIGO_PAIS = os.environ.get("CONSULTORIO_CODIGO_PAIS", "58")
 
 # Sesión: se cierra al cerrar el navegador y a las 8 horas de inactividad.
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True

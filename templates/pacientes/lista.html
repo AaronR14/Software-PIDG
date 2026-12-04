@@ -1,6 +1,44 @@
 {% extends "base.html" %}
+{% block titulo %}Pacientes · {{ CONSULTORIO_NOMBRE }}{% endblock %}
 {% block contenido %}
-<h1>Pacientes</h1>
-<p class="marcador">Pendiente: búsqueda por nombre, cédula o teléfono, alta y saldo.</p>
-<ul>{% for p in pacientes %}<li><a href="{% url 'pacientes:detalle' p.pk %}">{{ p }}</a></li>{% empty %}<li>Aún no hay pacientes.</li>{% endfor %}</ul>
+<div class="encabezado">
+  <h1>Pacientes</h1>
+  <a class="boton" href="{% url 'pacientes:nuevo' %}">Nuevo paciente</a>
+</div>
+
+<form method="get" class="buscador">
+  <input type="search" name="q" value="{{ q }}" placeholder="Nombre, cédula o teléfono" autofocus aria-label="Buscar paciente">
+  <label><input type="checkbox" name="deuda" value="1" {% if con_deuda %}checked{% endif %}> Solo con saldo pendiente</label>
+  <label><input type="checkbox" name="inactivos" value="1" {% if inactivos %}checked{% endif %}> Incluir inactivos</label>
+  <button type="submit">Buscar</button>
+</form>
+
+<div class="tabla-envoltura">
+<table class="tabla">
+  <thead><tr><th>Paciente</th><th>Cédula</th><th>Teléfono</th><th class="num">Saldo pendiente</th></tr></thead>
+  <tbody>
+  {% for p in pagina %}
+    <tr{% if not p.activo %} class="inactivo"{% endif %}>
+      <td><a href="{% url 'pacientes:detalle' p.pk %}">{{ p.apellidos }}, {{ p.nombres }}</a>{% if not p.activo %} <small>(inactivo)</small>{% endif %}</td>
+      <td>{{ p.cedula|default:"—" }}</td>
+      <td>{{ p.telefono|default:"—" }}</td>
+      <td class="num {% if p.saldo_db > 0 %}deuda{% elif p.saldo_db < 0 %}a-favor{% endif %}">
+        {% if p.saldo_db %}{{ p.saldo_db|floatformat:2 }} {{ CONSULTORIO_MONEDA }}{% else %}—{% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4">{% if q or con_deuda %}Ningún paciente coincide con la búsqueda.{% else %}Aún no hay pacientes. <a href="{% url 'pacientes:nuevo' %}">Registra el primero</a>.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="paginacion">
+  {% if pagina.has_previous %}<a href="?{{ filtros }}&pagina={{ pagina.previous_page_number }}">« Anterior</a>{% endif %}
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}<a href="?{{ filtros }}&pagina={{ pagina.next_page_number }}">Siguiente »</a>{% endif %}
+</nav>
+{% endif %}
+<p class="nota">Saldo pendiente = tratamientos realizados menos pagos. Un saldo negativo es dinero a favor del paciente.</p>
 {% endblock %}

@@ -1,10 +1,70 @@
 {% extends "base.html" %}
+{% block titulo %}{{ paciente.nombre_completo }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
 {% block contenido %}
-<h1>{{ paciente.nombre_completo }}</h1>
-<p class="marcador">Pendiente: pestañas de datos, citas y pagos.</p>
-<dl>
-  <dt>Cédula</dt><dd>{{ paciente.cedula|default:"—" }}</dd>
-  <dt>Teléfono</dt><dd>{{ paciente.telefono|default:"—" }}</dd>
-</dl>
-{% if user.es_odontologo or user.is_superuser %}<p><a href="{% url 'clinica:ficha' paciente.pk %}">Ficha clínica</a></p>{% endif %}
+<div class="encabezado">
+  <h1>{{ paciente.nombre_completo }}{% if not paciente.activo %} <small>(inactivo)</small>{% endif %}</h1>
+  <div class="acciones">
+    <a class="boton" href="{% url 'agenda:nueva' %}?paciente={{ paciente.pk }}">Agendar cita</a>
+    <a class="boton secundario" href="{% url 'pacientes:editar' paciente.pk %}">Editar datos</a>
+    {% if ve_clinico %}<a class="boton secundario" href="{% url 'clinica:ficha' paciente.pk %}">Ficha clínica</a>{% endif %}
+  </div>
+</div>
+
+<div class="rejilla-2">
+  <section class="tarjeta">
+    <h2>Datos</h2>
+    <dl class="datos">
+      <dt>Cédula</dt><dd>{{ paciente.cedula|default:"—" }}</dd>
+      <dt>Teléfono</dt><dd>{{ paciente.telefono|default:"—" }}</dd>
+      <dt>Email</dt><dd>{{ paciente.email|default:"—" }}</dd>
+      <dt>Nacimiento</dt><dd>{% if paciente.fecha_nacimiento %}{{ paciente.fecha_nacimiento|date:"d/m/Y" }} ({{ paciente.edad }} años){% else %}—{% endif %}</dd>
+      <dt>Dirección</dt><dd>{{ paciente.direccion|default:"—" }}</dd>
+      <dt>Emergencia</dt><dd>{{ paciente.contacto_emergencia|default:"—" }}</dd>
+      {% if paciente.notas %}<dt>Notas</dt><dd>{{ paciente.notas|linebreaksbr }}</dd>{% endif %}
+    </dl>
+    {% if ve_clinico %}
+    <h3>Antecedentes</h3>
+    <dl class="datos">
+      <dt>Médicos</dt><dd>{{ paciente.antecedentes_medicos|default:"—"|linebreaksbr }}</dd>
+      <dt>Alergias</dt><dd>{{ paciente.alergias|default:"—"|linebreaksbr }}</dd>
+      <dt>Medicamentos</dt><dd>{{ paciente.medicamentos|default:"—"|linebreaksbr }}</dd>
+      <dt>Dentición</dt><dd>{{ paciente.get_denticion_display|default:paciente.denticion_efectiva }}</dd>
+    </dl>
+    {% endif %}
+  </section>
+
+  <section class="tarjeta">
+    <h2>Saldo</h2>
+    <p class="saldo {% if paciente.saldo_db > 0 %}deuda{% elif paciente.saldo_db < 0 %}a-favor{% endif %}">
+      {{ paciente.saldo_db|floatformat:2 }} {{ CONSULTORIO_MONEDA }}
+      <small>{% if paciente.saldo_db > 0 %}pendiente{% elif paciente.saldo_db < 0 %}a favor{% else %}al día{% endif %}</small>
+    </p>
+    <dl class="datos">
+      <dt>Realizado</dt><dd>{{ paciente.total_realizado_db|floatformat:2 }}</dd>
+      <dt>Pagado</dt><dd>{{ paciente.total_pagado_db|floatformat:2 }}</dd>
+    </dl>
+    <h3>Últimos pagos</h3>
+    <ul class="lista-simple">
+      {% for p in pagos %}<li>{{ p.fecha|date:"d/m/Y" }} · {{ p.monto|floatformat:2 }} · {{ p.get_medio_display }}</li>{% empty %}<li>Sin pagos registrados.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="tarjeta">
+  <h2>Citas</h2>
+  <div class="rejilla-2">
+    <div>
+      <h3>Próximas</h3>
+      <ul class="lista-simple">
+        {% for c in proximas %}<li><a href="{% url 'agenda:editar' c.pk %}">{{ c.inicio|date:"D j/m/Y H:i" }}</a> · <span class="estado estado-{{ c.estado }}">{{ c.get_estado_display }}</span>{% if c.motivo %} · {{ c.motivo }}{% endif %}</li>{% empty %}<li>Ninguna.</li>{% endfor %}
+      </ul>
+    </div>
+    <div>
+      <h3>Anteriores</h3>
+      <ul class="lista-simple">
+        {% for c in pasadas %}<li>{{ c.inicio|date:"D j/m/Y H:i" }} · <span class="estado estado-{{ c.estado }}">{{ c.get_estado_display }}</span>{% if c.motivo %} · {{ c.motivo }}{% endif %}</li>{% empty %}<li>Ninguna.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
 {% endblock %}

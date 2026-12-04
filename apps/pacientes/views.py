@@ -1,23 +1,81 @@
-"""Pacientes. MARCADOR: búsqueda, alta y edición se construyen en otra tarea.
+"""Pacientes: lista con búsqueda y saldo, alta, edición y detalle.
 
 Recepción y odontólogo entran aquí; los antecedentes médicos solo se
-muestran si `request.user.es_odontologo` (ver `Paciente.CAMPOS_CLINICOS`).
+muestran y editan si el usuario es odontólogo (ver `Paciente.CAMPOS_CLINICOS`).
 """
 
-from django.shortcuts import get_object_or_404, render
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
+from apps.caja.models import Pago
 from apps.cuentas.permisos import cualquier_rol
 
+from .consultas import anotar_saldo, buscar
+from .forms import PacienteForm
 from .models import Paciente
+
+
+def _ve_clinico(user):
+    return user.is_superuser or user.es_odontologo
 
 
 @cualquier_rol
 def lista(request):
-    pacientes = Paciente.objects.filter(activo=True)[:50]
-    return render(request, "pacientes/lista.html", {"pacientes": pacientes})
+    q = request.GET.get("q", "").strip()
+    con_deuda = request.GET.get("deuda") == "1"
+    inactivos = request.GET.get("inactivos") == "1"
+
+    pacientes = Paciente.objects.all() if inactivos else Paciente.objects.filter(activo=True)
+    pacientes = anotar_saldo(buscar(pacientes, q))
+    if con_deuda:
+        pacientes = pacientes.filter(saldo_db__gt=0).order_by("-saldo_db", "apellidos", "nombres")
+
+    pagina = Paginator(pacientes, 50).get_page(request.GET.get("pagina"))
+    filtros = request.GET.copy()
+    filtros.pop("pagina", None)
+    return render(request, "pacientes/lista.html", {
+        "pagina": pagina,
+        "q": q,
+        "con_deuda": con_deuda,
+        "inactivos": inactivos,
+        "filtros": filtros.urlencode(),
+    })
+
+
+@cualquier_rol
+def nuevo(request):
+    form = PacienteForm(request.POST or None, ver_clinico=_ve_clinico(request.user))
+    if request.method == "POST" and form.is_valid():
+        paciente = form.save(commit=False)
+        paciente.creado_por = request.user
+        paciente.save()
+        messages.success(request, f"Paciente {paciente.nombre_completo} registrado.")
+        return redirect("pacientes:detalle", paciente.pk)
+    return render(request, "pacientes/form.html", {"form": form})
+
+
+@cualquier_rol
+def editar(request, pk):
+    paciente = get_object_or_404(Paciente, pk=pk)
+    form = PacienteForm(request.POST or None, instance=paciente, ver_clinico=_ve_clinico(request.user))
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Datos guardados.")
+        return redirect("pacientes:detalle", paciente.pk)
+    return render(request, "pacientes/form.html", {"form": form, "paciente": paciente})
 
 
 @cualquier_rol
 def detalle(request, pk):
-    paciente = get_object_or_404(Paciente, pk=pk)
-    return render(request, "pacientes/detalle.html", {"paciente": paciente})
+    paciente = get_object_or_404(anotar_saldo(Paciente.objects.all()), pk=pk)
+    ahora = timezone.now()
+    citas = paciente.citas.all()
+    return render(request, "pacientes/detalle.html", {
+        "paciente": paciente,
+        "ve_clinico": _ve_clinico(request.user),
+        "proximas": citas.filter(inicio__gte=ahora).order_by("inicio")[:10],
+        "pasadas": citas.filter(inicio__lt=ahora).order_by("-inicio")[:10],
+        "pagos": Pago.objects.vigentes().filter(paciente=paciente).order_by("-fecha")[:10],
+    })

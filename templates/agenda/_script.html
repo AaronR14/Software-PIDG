@@ -1,0 +1,6 @@
+<script>
+  // Tras abrir WhatsApp en otra pestaña, recarga para mostrar «Recordatorio enviado».
+  document.querySelectorAll(".js-recordatorio").forEach(function (f) {
+    f.addEventListener("submit", function () { setTimeout(function () { location.reload(); }, 1200); });
+  });
+</script>

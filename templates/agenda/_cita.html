@@ -1,0 +1,23 @@
+<article class="cita estado-{{ c.estado }}">
+  <div class="cita-cabeza">
+    <a class="hora" href="{% url 'agenda:editar' c.pk %}" title="Editar o mover">{{ c.inicio|time:"H:i" }}–{{ c.fin|time:"H:i" }}</a>
+    <span class="estado estado-{{ c.estado }}">{{ c.get_estado_display }}</span>
+  </div>
+  <a class="paciente" href="{% url 'pacientes:detalle' c.paciente.pk %}">{{ c.paciente.nombre_completo }}</a>
+  {% if c.motivo %}<p class="motivo">{{ c.motivo }}</p>{% endif %}
+  <div class="cita-acciones">
+    {% for valor, nombre in c.siguientes %}
+    <form method="post" action="{% url 'agenda:estado' c.pk %}">
+      {% csrf_token %}<input type="hidden" name="estado" value="{{ valor }}"><input type="hidden" name="siguiente" value="{{ volver }}">
+      <button type="submit" class="mini mini-{{ valor }}">{% if valor == "agendada" %}Reactivar{% else %}{{ nombre }}{% endif %}</button>
+    </form>
+    {% endfor %}
+    {% if c.puede_recordar %}
+    <form method="post" action="{% url 'agenda:recordatorio' c.pk %}" target="_blank" class="js-recordatorio">
+      {% csrf_token %}<input type="hidden" name="siguiente" value="{{ volver }}">
+      <button type="submit" class="mini whatsapp" title="Abre WhatsApp con el mensaje escrito">{% if c.recordatorio_enviado_en %}Recordar otra vez{% else %}Recordar por WhatsApp{% endif %}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if c.recordatorio_enviado_en %}<small class="nota">Recordatorio enviado {{ c.recordatorio_enviado_en|date:"D j H:i" }}</small>{% endif %}
+</article>
