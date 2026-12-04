@@ -261,3 +261,12 @@ class EvolucionesTests(Base):
         self.assertEqual([a.tipo for a in Anexo.vigentes_de(self.pac)], ["ortodoncia_control"])
         with self.assertRaises(Exception):
             endo.delete()
+
+
+class FechaPorDefectoTests(Base):
+    def test_fecha_viene_con_hoy_en_formato_del_navegador(self):
+        hoy = timezone.localdate().isoformat()  # <input type="date"> solo acepta AAAA-MM-DD
+        r = self.client.get(self.nuevo("cirugia"))
+        self.assertContains(r, f'name="fecha" value="{hoy}"')
+        r = self.client.get(self.url("examen_nuevo"))
+        self.assertContains(r, f'name="fecha" value="{hoy}"')

@@ -73,7 +73,7 @@ class FichaDinamicaForm(forms.Form):
         elif c.tipo == "numero":
             yield c.clave, forms.DecimalField(max_digits=8, decimal_places=2, **comunes)
         elif c.tipo == "fecha":
-            yield c.clave, forms.DateField(widget=forms.DateInput(attrs={"type": "date"}), **comunes)
+            yield c.clave, forms.DateField(widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"), **comunes)
         else:
             yield c.clave, forms.CharField(max_length=500, **comunes)
 
@@ -108,7 +108,7 @@ class FichaDinamicaForm(forms.Form):
 
 
 class ExamenFechaForm(forms.Form):
-    fecha = forms.DateField(initial=timezone.localdate, widget=forms.DateInput(attrs={"type": "date"}))
+    fecha = forms.DateField(initial=timezone.localdate, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
 
 
 def items_pendientes(paciente):
