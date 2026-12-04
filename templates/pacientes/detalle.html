@@ -5,6 +5,7 @@
   <h1>{{ paciente.nombre_completo }}{% if not paciente.activo %} <small>(inactivo)</small>{% endif %}</h1>
   <div class="acciones">
     <a class="boton" href="{% url 'agenda:nueva' %}?paciente={{ paciente.pk }}">Agendar cita</a>
+    <a class="boton" href="{% url 'caja:cobrar' paciente.pk %}">Cobrar</a>
     <a class="boton secundario" href="{% url 'pacientes:editar' paciente.pk %}">Editar datos</a>
     {% if ve_clinico %}<a class="boton secundario" href="{% url 'clinica:ficha' paciente.pk %}">Ficha clínica</a>{% endif %}
   </div>
@@ -46,8 +47,9 @@
     </dl>
     <h3>Últimos pagos</h3>
     <ul class="lista-simple">
-      {% for p in pagos %}<li>{{ p.fecha|date:"d/m/Y" }} · {{ p.monto|floatformat:2 }} · {{ p.get_medio_display }}</li>{% empty %}<li>Sin pagos registrados.</li>{% endfor %}
+      {% for p in pagos %}<li><a href="{% url 'caja:pago' p.pk %}">{{ p.fecha|date:"d/m/Y" }}</a> · {{ p.monto|floatformat:2 }} · {{ p.get_medio_display }}</li>{% empty %}<li>Sin pagos registrados.</li>{% endfor %}
     </ul>
+    <p><a href="{% url 'caja:cuenta' paciente.pk %}">Ver estado de cuenta</a></p>
   </section>
 </div>
 

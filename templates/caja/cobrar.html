@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titulo %}Cobrar a {{ paciente.nombre_completo }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Cobrar a {{ paciente.nombre_completo }}</h1>
+  <a href="{% url 'caja:cuenta' paciente.pk %}">Ver estado de cuenta</a>
+</div>
+<p class="saldo {% if paciente.saldo_db > 0 %}deuda{% elif paciente.saldo_db < 0 %}a-favor{% endif %}">
+  {{ paciente.saldo_db|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}
+  <small>{% if paciente.saldo_db > 0 %}pendiente{% elif paciente.saldo_db < 0 %}a favor{% else %}al día{% endif %}</small>
+</p>
+{% if cerrada %}<p class="aviso error">La caja de hoy ya está cerrada. Para cobrar, reábrela desde <a href="{% url 'caja:dia' %}">Caja</a>.</p>{% endif %}
+<form method="post" class="tarjeta formulario" id="form-pago">
+  {% csrf_token %}
+  {% if cita %}<input type="hidden" name="cita" value="{{ cita }}">{% endif %}
+  {% for e in form.non_field_errors %}<p class="aviso error">{{ e }}</p>{% endfor %}
+  {% include "pacientes/_campo.html" with campo=form.medio %}
+  <div class="fila-campos">
+    <div id="grupo-bs" class="fila-campos">
+      {% include "pacientes/_campo.html" with campo=form.monto_bs %}
+      {% include "pacientes/_campo.html" with campo=form.tasa %}
+    </div>
+    {% include "pacientes/_campo.html" with campo=form.monto %}
+  </div>
+  {% include "pacientes/_campo.html" with campo=form.referencia %}
+  <div class="fila-campos">
+    {% include "pacientes/_campo.html" with campo=form.odontologo %}
+    {% include "pacientes/_campo.html" with campo=form.plan %}
+  </div>
+  {% include "pacientes/_campo.html" with campo=form.notas %}
+  <div class="acciones">
+    <button type="submit">Registrar pago</button>
+    <a href="{% url 'caja:cuenta' paciente.pk %}">Cancelar</a>
+  </div>
+  <p class="nota">El pago queda con la fecha y hora de ahora. No se borra: si hay un error, se anula con motivo y se registra de nuevo.</p>
+</form>
+<script>
+(function () {
+  const enBs = {{ medios_en_bs|safe }};
+  const f = document.getElementById("form-pago");
+  const medio = f.querySelector("[name=medio]"), usd = f.querySelector("[name=monto]");
+  const bs = f.querySelector("[name=monto_bs]"), tasa = f.querySelector("[name=tasa]");
+  const grupo = document.getElementById("grupo-bs");
+  let ultimo = bs.value ? "bs" : "usd";
+  function num(el) { return parseFloat((el.value || "").replace(",", ".")); }
+  function recalcular() {
+    const t = num(tasa);
+    if (!(t > 0)) return;
+    if (ultimo === "bs" && num(bs) > 0) usd.value = (num(bs) / t).toFixed(2);
+    else if (ultimo === "usd" && num(usd) > 0) bs.value = (num(usd) * t).toFixed(2);
+  }
+  function mostrar() {
+    const b = enBs.includes(medio.value);
+    grupo.hidden = !b;
+    usd.readOnly = false;
+    if (b) recalcular();
+  }
+  bs.addEventListener("input", () => { ultimo = "bs"; recalcular(); });
+  usd.addEventListener("input", () => { ultimo = "usd"; if (enBs.includes(medio.value)) recalcular(); });
+  tasa.addEventListener("input", recalcular);
+  medio.addEventListener("change", mostrar);
+  f.addEventListener("submit", () => { if (!enBs.includes(medio.value)) { bs.value = ""; } else if (ultimo === "usd") { bs.value = ""; } });
+  mostrar();
+})();
+</script>
+{% endblock %}

@@ -1,5 +1,6 @@
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -7,27 +8,59 @@ from django.utils import timezone
 
 from apps.cuentas.mixins import Anulable
 
+CENT = Decimal("0.01")
+
 
 class MedioPago(models.TextChoices):
-    EFECTIVO = "efectivo", "Efectivo"
-    TRANSFERENCIA = "transferencia", "Transferencia"
+    EFECTIVO = "efectivo", "Efectivo en dólares"
+    EFECTIVO_BS = "efectivo_bs", "Efectivo en bolívares"
     PAGO_MOVIL = "pago_movil", "Pago móvil"
-    TARJETA = "tarjeta", "Tarjeta"
+    TRANSFERENCIA = "transferencia", "Transferencia en bolívares"
+    PUNTO_VENTA = "punto_venta", "Punto de venta"
     ZELLE = "zelle", "Zelle"
     OTRO = "otro", "Otro"
 
 
+# Medios que entran en bolívares: se registra el monto en Bs y la tasa del día,
+# y el sistema calcula los dólares que se abonan a la cuenta del paciente.
+MEDIOS_EN_BS = (MedioPago.EFECTIVO_BS, MedioPago.PAGO_MOVIL, MedioPago.TRANSFERENCIA, MedioPago.PUNTO_VENTA)
+
+
+def caja_cerrada(dia):
+    return CierreCaja.objects.vigentes().filter(fecha=dia).exists()
+
+
 class Pago(Anulable):
-    """Pago recibido de un paciente. No se borra: se anula con motivo."""
+    """Pago recibido de un paciente. No se borra: se anula con motivo.
+
+    `monto` siempre está en la moneda del consultorio (USD) y es lo que baja el
+    saldo. Si el pago entró en bolívares, `monto_bs` y `tasa` guardan lo que
+    entró de verdad y con qué tasa se convirtió.
+    """
 
     paciente = models.ForeignKey("pacientes.Paciente", on_delete=models.PROTECT, related_name="pagos")
     plan = models.ForeignKey(
         "clinica.PlanTratamiento", on_delete=models.PROTECT, related_name="pagos", null=True, blank=True
     )
     cita = models.ForeignKey("agenda.Cita", on_delete=models.PROTECT, related_name="pagos", null=True, blank=True)
+    odontologo = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="odontólogo", on_delete=models.PROTECT,
+        related_name="pagos_atribuidos", null=True, blank=True,
+        help_text="A quién se le suma este cobro en la caja del día.",
+    )
     fecha = models.DateTimeField(default=timezone.now)
-    monto = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
-    medio = models.CharField(max_length=20, choices=MedioPago.choices, default=MedioPago.EFECTIVO)
+    monto = models.DecimalField(
+        "monto (USD)", max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
+    )
+    medio = models.CharField("medio de pago", max_length=20, choices=MedioPago.choices, default=MedioPago.EFECTIVO)
+    monto_bs = models.DecimalField(
+        "monto en bolívares", max_digits=16, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    tasa = models.DecimalField(
+        "tasa (Bs por dólar)", max_digits=14, decimal_places=4, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0.0001"))],
+    )
     referencia = models.CharField(max_length=100, blank=True, help_text="N.º de transferencia, comprobante, etc.")
     notas = models.TextField(blank=True)
 
@@ -38,6 +71,78 @@ class Pago(Anulable):
     def __str__(self):
         return f"{self.paciente} · {self.monto} · {self.fecha:%d/%m/%Y}"
 
+    @property
+    def numero(self):
+        """Número del recibo: el id del pago, con ceros a la izquierda."""
+        return f"{self.pk:06d}" if self.pk else ""
+
+    @property
+    def en_bolivares(self):
+        return self.medio in MEDIOS_EN_BS
+
+    @property
+    def dia(self):
+        return timezone.localdate(self.fecha)
+
     def clean(self):
         if self.plan_id and self.paciente_id and self.plan.paciente_id != self.paciente_id:
             raise ValidationError({"plan": "El plan es de otro paciente."})
+        if self.en_bolivares:
+            if not self.tasa:
+                raise ValidationError({"tasa": "Indica la tasa del día para un pago en bolívares."})
+            if self.monto_bs:
+                self.monto = (self.monto_bs / self.tasa).quantize(CENT, ROUND_HALF_UP)
+            elif self.monto:
+                self.monto_bs = (self.monto * self.tasa).quantize(CENT, ROUND_HALF_UP)
+            else:
+                raise ValidationError({"monto_bs": "Indica el monto en bolívares o en dólares."})
+            if self.monto < CENT:
+                raise ValidationError({"monto_bs": "El monto es demasiado pequeño para esa tasa."})
+        else:
+            self.monto_bs = None
+            self.tasa = None
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and caja_cerrada(self.dia):
+            raise ValidationError("La caja de ese día ya está cerrada. Reábrela para registrar el pago.")
+        super().save(*args, **kwargs)
+
+    def anular(self, usuario, motivo):
+        if caja_cerrada(self.dia):
+            raise ValidationError("La caja de ese día ya está cerrada. Reábrela para anular el pago.")
+        super().anular(usuario, motivo)
+
+
+class CierreCaja(Anulable):
+    """Cierre de la caja de un día: guarda los totales y el efectivo contado.
+
+    Mientras haya un cierre vigente no se registran ni anulan pagos de ese día.
+    Para corregir algo se reabre (se anula el cierre con motivo) y se cierra de nuevo.
+    """
+
+    fecha = models.DateField()
+    efectivo_usd_contado = models.DecimalField("efectivo en dólares contado", max_digits=12, decimal_places=2)
+    efectivo_bs_contado = models.DecimalField("efectivo en bolívares contado", max_digits=16, decimal_places=2)
+    resumen = models.JSONField(default=dict, editable=False)
+    notas = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name = "cierre de caja"
+        verbose_name_plural = "cierres de caja"
+        ordering = ["-fecha", "-creado_en"]
+
+    def __str__(self):
+        return f"Cierre del {self.fecha:%d/%m/%Y}"
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and caja_cerrada(self.fecha):
+            raise ValidationError("La caja de ese día ya está cerrada.")
+        super().save(*args, **kwargs)
+
+    @property
+    def diferencia_usd(self):
+        return self.efectivo_usd_contado - Decimal(self.resumen.get("efectivo_usd_esperado", "0"))
+
+    @property
+    def diferencia_bs(self):
+        return self.efectivo_bs_contado - Decimal(self.resumen.get("efectivo_bs_esperado", "0"))

@@ -13,6 +13,7 @@
       <button type="submit" class="mini mini-{{ valor }}">{% if valor == "agendada" %}Reactivar{% else %}{{ nombre }}{% endif %}</button>
     </form>
     {% endfor %}
+    {% if c.estado == "atendida" %}<a class="mini-cobrar" href="{% url 'caja:cobrar' c.paciente.pk %}?cita={{ c.pk }}">Cobrar</a>{% endif %}
     {% if c.puede_recordar %}
     <form method="post" action="{% url 'agenda:recordatorio' c.pk %}" target="_blank" class="js-recordatorio">
       {% csrf_token %}<input type="hidden" name="siguiente" value="{{ volver }}">
