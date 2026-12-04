@@ -5,6 +5,8 @@ entra a la ficha, pero ve la lista de planes en el detalle del paciente y
 puede descargar el presupuesto en PDF para entregarlo o cobrar.
 """
 
+from decimal import Decimal, InvalidOperation
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse
@@ -14,11 +16,11 @@ from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
 from apps.cuentas.models import Rol, registrar_acceso
-from apps.cuentas.permisos import cualquier_rol, solo_odontologo
+from apps.cuentas.permisos import cualquier_rol, solo_administrador, solo_odontologo
 from apps.pacientes.models import Paciente
 
 from . import odontograma, presupuesto
-from .forms import DescuentoPlanForm, ItemPlanForm, PlanForm
+from .forms import DescuentoPlanForm, ItemPlanForm, PlanForm, PrestacionForm
 from .models import EstadoItem, EstadoPlan, ItemPlan, PlanTratamiento, Prestacion
 from .views import _anular, _contexto
 
@@ -168,5 +170,64 @@ def presupuesto_pdf(request, pk, plan_id, formato):
 
 @cualquier_rol
 def prestaciones(request):
-    lista = Prestacion.objects.filter(activo=True)
-    return render(request, "clinica/prestaciones.html", {"prestaciones": lista})
+    """Lista de precios. Todos la ven; solo el administrador la edita."""
+    puede_editar = request.user.is_superuser
+    ver_inactivas = puede_editar and request.GET.get("inactivas") == "1"
+    lista = Prestacion.objects.all() if ver_inactivas else Prestacion.objects.filter(activo=True)
+    return render(request, "clinica/prestaciones.html", {
+        "prestaciones": lista.order_by("categoria", "nombre"),
+        "puede_editar": puede_editar,
+        "ver_inactivas": ver_inactivas,
+        "n_inactivas": Prestacion.objects.filter(activo=False).count() if puede_editar else 0,
+    })
+
+
+@solo_administrador
+@require_POST
+def prestaciones_precios(request):
+    """Guarda de una vez los precios cambiados en la tabla."""
+    cambiados, errores = 0, []
+    for p in Prestacion.objects.all():
+        valor = request.POST.get(f"precio_{p.pk}")
+        if valor is None:
+            continue
+        try:
+            nuevo = Decimal(valor.strip().replace(",", "."))
+        except InvalidOperation:
+            errores.append(p.nombre)
+            continue
+        if nuevo < 0 or nuevo.as_tuple().exponent < -2 or nuevo >= Decimal("1e10"):
+            errores.append(p.nombre)
+            continue
+        if nuevo != p.precio:
+            p.precio = nuevo
+            p.save(update_fields=["precio"])
+            cambiados += 1
+    if errores:
+        messages.error(request, "Precio inválido en: " + ", ".join(errores) + ". Esos no se guardaron.")
+    if cambiados:
+        messages.success(request, f"{cambiados} precio{'s' if cambiados != 1 else ''} actualizado{'s' if cambiados != 1 else ''}. "
+                                  "Los planes ya hechos conservan su precio.")
+    elif not errores:
+        messages.info(request, "No hubo cambios.")
+    destino = reverse("clinica:prestaciones")
+    if request.POST.get("inactivas") == "1":
+        destino += "?inactivas=1"
+    return redirect(destino)
+
+
+@solo_administrador
+def prestacion_editar(request, prestacion_id=None):
+    prestacion = get_object_or_404(Prestacion, pk=prestacion_id) if prestacion_id else None
+    form = PrestacionForm(request.POST or None, instance=prestacion)
+    if request.method == "POST" and form.is_valid():
+        nueva = form.save(commit=False)
+        if not nueva.pk:
+            nueva.creado_por = request.user
+        nueva.save()
+        messages.success(request, f"«{nueva.nombre}» guardada.")
+        return redirect("clinica:prestaciones")
+    return render(request, "clinica/prestacion_form.html", {
+        "form": form, "prestacion": prestacion,
+        "n_items": prestacion.items.count() if prestacion else 0,
+    })

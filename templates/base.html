@@ -17,6 +17,7 @@
     <a href="{% url 'agenda:semana' %}">Agenda</a>
     <a href="{% url 'pacientes:lista' %}">Pacientes</a>
     <a href="{% url 'caja:dia' %}">Caja</a>
+    <a href="{% url 'clinica:prestaciones' %}">Precios</a>
     {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administración</a>{% endif %}
     {% if user.is_superuser %}<a href="{% url 'respaldo' %}">Respaldo</a>{% endif %}
   </nav>

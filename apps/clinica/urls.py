@@ -30,4 +30,7 @@ urlpatterns = [
     path("paciente/<int:pk>/planes/<int:plan_id>/presupuesto/<str:formato>.pdf", views_planes.presupuesto_pdf,
          name="presupuesto"),
     path("prestaciones/", views_planes.prestaciones, name="prestaciones"),
+    path("prestaciones/precios/", views_planes.prestaciones_precios, name="prestaciones_precios"),
+    path("prestaciones/nueva/", views_planes.prestacion_editar, name="prestacion_nueva"),
+    path("prestaciones/<int:prestacion_id>/", views_planes.prestacion_editar, name="prestacion_editar"),
 ]

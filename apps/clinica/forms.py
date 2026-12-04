@@ -346,3 +346,35 @@ class DescuentoPlanForm(forms.Form):
             item.descuento = min(max(descuento, Decimal("0")), item.bruto)
             item.save(update_fields=["descuento"])
         return len(self.items)
+
+
+# ------------------------------------------------------- lista de precios
+
+
+class PrestacionForm(forms.ModelForm):
+    hallazgo_odontograma = forms.ChoiceField(label="Marca en el odontograma", required=False)
+
+    class Meta:
+        model = Prestacion
+        fields = ["nombre", "categoria", "codigo", "precio", "por_diente", "hallazgo_odontograma", "activo"]
+        labels = {"por_diente": "Se cobra por diente", "activo": "Activa (se puede usar en planes nuevos)"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["hallazgo_odontograma"].choices = (
+            [("", "No marca nada")] + [(h.nombre, h.nombre) for h in campos_ficha.HALLAZGOS]
+        )
+        self.fields["hallazgo_odontograma"].help_text = "Al realizarla en un diente, el odontograma lo muestra así."
+        actual = self.instance.hallazgo_odontograma
+        if actual and actual not in campos_ficha.HALLAZGOS_POR_NOMBRE:
+            self.fields["hallazgo_odontograma"].choices.append((actual, actual))
+        categorias = Prestacion.objects.exclude(categoria="").values_list("categoria", flat=True).distinct()
+        self.fields["categoria"].widget = forms.TextInput(attrs={"list": "categorias"})
+        self.fields["categoria"].help_text = "Elige una existente o escribe una nueva."
+        self.categorias = sorted(set(categorias))
+        self.fields["por_diente"].help_text = ""
+        self.fields["codigo"].required = False
+        self.fields["codigo"].help_text = "Opcional. Sirve para actualizar la lista con un archivo CSV."
+
+    def clean_codigo(self):
+        return (self.cleaned_data.get("codigo") or "").strip() or None

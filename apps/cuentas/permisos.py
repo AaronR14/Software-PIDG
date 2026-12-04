@@ -28,6 +28,18 @@ solo_odontologo = rol_requerido(Rol.ODONTOLOGO)
 cualquier_rol = rol_requerido(Rol.ODONTOLOGO, Rol.RECEPCION)
 
 
+def solo_administrador(vista):
+    """Decorador: solo el administrador del sistema (superusuario)."""
+
+    @login_required
+    @wraps(vista)
+    def envuelta(request, *args, **kwargs):
+        if request.user.is_superuser:
+            return vista(request, *args, **kwargs)
+        raise PermissionDenied
+    return envuelta
+
+
 class RolRequeridoMixin(LoginRequiredMixin):
     """Versión para vistas basadas en clases: define `roles = [...]`."""
 

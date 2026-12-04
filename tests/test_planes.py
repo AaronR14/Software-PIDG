@@ -214,3 +214,52 @@ class PresupuestoTests(Base):
         r = self.client.get(reverse("pacientes:detalle", args=[self.pac.pk]))
         self.assertContains(r, "Plan inicial")
         self.assertNotContains(r, self.url("plan", self.plan.pk) + '"')
+
+
+class ListaDePreciosTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.admin = Usuario.objects.create_user("aaron", password="x-clave-larga-1", rol=Rol.ODONTOLOGO,
+                                                 is_superuser=True, is_staff=True)
+
+    def test_solo_el_administrador_edita(self):
+        r = self.client.get(reverse("clinica:prestaciones"))
+        self.assertContains(r, "Resina")
+        self.assertNotContains(r, 'name="precio_')
+        for url in (reverse("clinica:prestacion_nueva"), reverse("clinica:prestacion_editar", args=[self.resina.pk])):
+            self.assertEqual(self.client.get(url).status_code, 403)
+        r = self.client.post(reverse("clinica:prestaciones_precios"), {f"precio_{self.resina.pk}": "1"})
+        self.assertEqual(r.status_code, 403)
+        self.client.force_login(self.rec)
+        self.assertEqual(self.client.get(reverse("clinica:prestaciones")).status_code, 200)
+
+    def test_cambiar_precios_no_toca_planes_hechos(self):
+        item = self.item(diente=11)
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse("clinica:prestaciones")), f'name="precio_{self.resina.pk}"')
+        r = self.client.post(reverse("clinica:prestaciones_precios"),
+                             {f"precio_{self.resina.pk}": "55,50", f"precio_{self.limpieza.pk}": "abc"})
+        self.assertRedirects(r, reverse("clinica:prestaciones"))
+        self.resina.refresh_from_db(); self.limpieza.refresh_from_db(); item.refresh_from_db()
+        self.assertEqual(self.resina.precio, D("55.50"))
+        self.assertEqual(self.limpieza.precio, D("35"))
+        self.assertEqual(item.precio_unitario, D("40"))
+        self.assertEqual(self.item(diente=12).precio_unitario, D("55.50"))
+
+    def test_agregar_editar_y_desactivar(self):
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse("clinica:prestacion_nueva"), {
+            "nombre": "Carilla", "categoria": "Estética", "precio": "200", "por_diente": "on",
+            "hallazgo_odontograma": "Corona", "activo": "on"})
+        self.assertRedirects(r, reverse("clinica:prestaciones"))
+        carilla = Prestacion.objects.get(nombre="Carilla")
+        self.assertIsNone(carilla.codigo)
+        self.client.post(reverse("clinica:prestacion_editar", args=[carilla.pk]), {
+            "nombre": "Carilla de porcelana", "categoria": "Prótesis", "precio": "220", "por_diente": "on",
+            "hallazgo_odontograma": ""})
+        carilla.refresh_from_db()
+        self.assertEqual((carilla.nombre, carilla.categoria, carilla.activo), ("Carilla de porcelana", "Prótesis", False))
+        self.assertNotContains(self.client.get(reverse("clinica:prestaciones")), "<td>Carilla de porcelana")
+        self.assertContains(self.client.get(reverse("clinica:prestaciones") + "?inactivas=1"), "Carilla de porcelana")
+        r = self.client.get(self.url("plan", self.plan.pk))
+        self.assertNotContains(r, "Carilla de porcelana")

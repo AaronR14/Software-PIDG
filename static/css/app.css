@@ -163,3 +163,6 @@ a.estado { text-decoration: none; color: var(--texto); }
 .lista-items { display: grid; gap: .35rem; }
 .lista-items label { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; font-size: .9rem; }
 .lista-items input { margin-top: .2rem; }
+.lista-precios tr.grupo th { background: #f1f5f9; color: var(--texto); font-size: .9rem; }
+.lista-precios input.precio { width: 7.5rem; padding: .3rem; border: 1px solid var(--borde); border-radius: 6px; text-align: right; font: inherit; }
+.barra-guardar { position: sticky; bottom: 0; background: var(--fondo); padding: .75rem 0; }

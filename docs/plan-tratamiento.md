@@ -35,7 +35,9 @@ Todos llevan datos del paciente, fecha, odontólogo, notas, validez (30 días, c
 Los precios cargados son **de ejemplo** (USD), en `apps/clinica/datos/prestaciones_ejemplo.csv`.
 Para poner los reales:
 
-- **Desde Administración → Prestaciones:** el precio y «activo» se editan directo en la lista.
+- **Desde el menú Precios** (solo el administrador): se cambian los precios en la tabla y se guardan de una vez;
+  «Agregar tratamiento» crea uno nuevo, y «Editar» cambia nombre, categoría, marca de odontograma o lo
+  desactiva. Los demás usuarios ven la lista sin poder cambiarla. Nada se borra: se desactiva.
 - **Con un CSV propio** (mismas columnas: `codigo,nombre,categoria,precio,por_diente,marca_odontograma`):
   `python manage.py cargar_prestaciones mis_precios.csv`. Actualiza por código y crea las nuevas.
 
