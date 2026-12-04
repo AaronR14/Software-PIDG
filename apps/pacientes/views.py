@@ -71,7 +71,7 @@ def editar(request, pk):
 def detalle(request, pk):
     paciente = get_object_or_404(anotar_saldo(Paciente.objects.all()), pk=pk)
     ahora = timezone.now()
-    citas = paciente.citas.all()
+    citas = paciente.citas.select_related("profesional")
     return render(request, "pacientes/detalle.html", {
         "paciente": paciente,
         "ve_clinico": _ve_clinico(request.user),

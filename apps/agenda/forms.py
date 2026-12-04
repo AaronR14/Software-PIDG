@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from django import forms
 from django.utils import timezone
 
+from apps.cuentas.models import Rol, Usuario
 from apps.pacientes.models import Paciente
 
 from .models import Cita, EstadoCita
@@ -11,9 +12,18 @@ DURACIONES = [(m, f"{m} min" if m < 60 else f"{m // 60} h{f' {m % 60} min' if m 
               for m in (15, 20, 30, 45, 60, 90, 120, 180)]
 
 
-def citas_que_chocan(inicio, fin, excluir_pk=None):
-    """Citas activas (no canceladas ni perdidas) que se solapan con [inicio, fin)."""
-    qs = Cita.objects.filter(inicio__lt=fin, fin__gt=inicio).exclude(
+def odontologos():
+    return Usuario.objects.filter(rol=Rol.ODONTOLOGO, is_active=True).order_by("first_name", "last_name", "username")
+
+
+def citas_que_chocan(inicio, fin, profesional=None, excluir_pk=None):
+    """Citas activas (no canceladas ni perdidas) del mismo odontólogo que se solapan con [inicio, fin).
+
+    Cada odontólogo lleva su propia agenda, así que dos citas a la misma hora
+    con odontólogos distintos no chocan. Las citas sin odontólogo asignado solo
+    se comparan entre sí.
+    """
+    qs = Cita.objects.filter(inicio__lt=fin, fin__gt=inicio, profesional=profesional).exclude(
         estado__in=[EstadoCita.CANCELADA, EstadoCita.NO_ASISTIO]
     )
     if excluir_pk:
@@ -33,7 +43,8 @@ class CitaForm(forms.ModelForm):
 
     class Meta:
         model = Cita
-        fields = ["paciente", "motivo", "estado", "notas"]
+        fields = ["paciente", "profesional", "motivo", "estado", "notas"]
+        labels = {"profesional": "Odontólogo"}
         widgets = {"notas": forms.Textarea(attrs={"rows": 2})}
 
     def __init__(self, *args, **kwargs):
@@ -51,7 +62,12 @@ class CitaForm(forms.ModelForm):
         else:
             self.fields.pop("estado")
         self.fields["paciente"].queryset = activos.order_by("apellidos", "nombres")
-        self.order_fields(["paciente", "fecha", "hora", "duracion", "motivo", "estado", "notas", "forzar"])
+        profesionales = odontologos()
+        if self.instance.profesional_id:
+            profesionales = profesionales | Usuario.objects.filter(pk=self.instance.profesional_id)
+        self.fields["profesional"].queryset = profesionales
+        self.fields["profesional"].required = True
+        self.order_fields(["paciente", "profesional", "fecha", "hora", "duracion", "motivo", "estado", "notas", "forzar"])
         self.choques = []
 
     def clean(self):
@@ -63,13 +79,14 @@ class CitaForm(forms.ModelForm):
             self.instance.inicio, self.instance.fin = inicio, fin
             estado = datos.get("estado", self.instance.estado)
             if estado not in (EstadoCita.CANCELADA, EstadoCita.NO_ASISTIO):
-                self.choques = list(citas_que_chocan(inicio, fin, self.instance.pk))
+                self.choques = list(citas_que_chocan(inicio, fin, datos.get("profesional"), self.instance.pk))
             if self.choques and not datos.get("forzar"):
                 self.fields["forzar"].widget = forms.CheckboxInput()
                 nombres = ", ".join(
                     f"{c.paciente.nombre_completo} ({timezone.localtime(c.inicio):%H:%M})" for c in self.choques
                 )
+                quien = datos.get("profesional")
                 raise forms.ValidationError(
-                    f"Ese horario se cruza con: {nombres}. Elige otra hora o marca «Agendar aunque se cruce»."
+                    f"{quien} ya tiene ese horario ocupado con: {nombres}. Elige otra hora o marca «Agendar aunque se cruce»."
                 )
         return datos

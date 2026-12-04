@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 from apps.cuentas.permisos import cualquier_rol
 from apps.pacientes.models import Paciente
 
-from .forms import CitaForm
+from .forms import CitaForm, odontologos
 from .models import Cita, EstadoCita
 from .whatsapp import enlace_recordatorio
 
@@ -56,10 +56,35 @@ def _preparar(citas, ahora):
     return citas
 
 
-def _citas_entre(desde, hasta):
+def _filtro_profesional(request):
+    """Odontólogo elegido en el filtro de la agenda, o None para ver a todos.
+
+    Sin parámetro, un odontólogo ve su propia agenda y recepción ve la de todos.
+    `?profesional=todos` muestra a todos.
+    """
+    valor = request.GET.get("profesional")
+    if valor is None:
+        return request.user if request.user.es_odontologo else None
+    if valor.isdigit():
+        return odontologos().filter(pk=valor).first()
+    return None
+
+
+def _contexto_filtro(request, profesional):
+    return {
+        "profesional": profesional,
+        "odontologos": odontologos(),
+        "param_profesional": f"&profesional={profesional.pk if profesional else 'todos'}",
+    }
+
+
+def _citas_entre(desde, hasta, profesional=None):
     inicio = timezone.make_aware(datetime.combine(desde, datetime.min.time()))
     fin = timezone.make_aware(datetime.combine(hasta, datetime.min.time()))
-    return list(Cita.objects.filter(inicio__gte=inicio, inicio__lt=fin).select_related("paciente"))
+    qs = Cita.objects.filter(inicio__gte=inicio, inicio__lt=fin).select_related("paciente", "profesional")
+    if profesional:
+        qs = qs.filter(profesional=profesional)
+    return list(qs)
 
 
 @cualquier_rol
@@ -67,7 +92,8 @@ def semana(request):
     ref = _fecha_param(request, "fecha")
     lunes = ref - timedelta(days=ref.weekday())
     hoy = timezone.localdate()
-    citas = _preparar(_citas_entre(lunes, lunes + timedelta(days=7)), timezone.now())
+    profesional = _filtro_profesional(request)
+    citas = _preparar(_citas_entre(lunes, lunes + timedelta(days=7), profesional), timezone.now())
 
     dias = []
     for i in range(7):
@@ -86,13 +112,15 @@ def semana(request):
         "dias": dias,
         "total": len([c for c in citas if c.estado != EstadoCita.CANCELADA]),
         "volver": request.get_full_path(),
+        **_contexto_filtro(request, profesional),
     })
 
 
 @cualquier_rol
 def dia(request):
     d = _fecha_param(request, "fecha")
-    citas = _preparar(_citas_entre(d, d + timedelta(days=1)), timezone.now())
+    profesional = _filtro_profesional(request)
+    citas = _preparar(_citas_entre(d, d + timedelta(days=1), profesional), timezone.now())
     return render(request, "agenda/dia.html", {
         "dia": d,
         "anterior": d - timedelta(days=1),
@@ -100,6 +128,7 @@ def dia(request):
         "hoy": timezone.localdate(),
         "citas": citas,
         "volver": request.get_full_path(),
+        **_contexto_filtro(request, profesional),
     })
 
 
@@ -110,12 +139,14 @@ def nueva(request):
         inicial["paciente"] = Paciente.objects.filter(pk=request.GET["paciente"]).first()
     if request.GET.get("fecha"):
         inicial["fecha"] = _fecha_param(request, "fecha")
+    if request.GET.get("profesional", "").isdigit():
+        inicial["profesional"] = odontologos().filter(pk=request.GET["profesional"]).first()
+    elif request.user.es_odontologo:
+        inicial["profesional"] = request.user
     form = CitaForm(request.POST or None, initial=inicial)
     if request.method == "POST" and form.is_valid():
         cita = form.save(commit=False)
         cita.creado_por = request.user
-        if request.user.es_odontologo:
-            cita.profesional = request.user
         cita.save()
         messages.success(request, f"Cita agendada para {cita.paciente.nombre_completo}.")
         return redirect(_semana_de(cita))
@@ -173,4 +204,5 @@ def recordatorio(request, pk):
 def _semana_de(cita):
     from django.urls import reverse
 
-    return f"{reverse('agenda:semana')}?fecha={timezone.localtime(cita.inicio).date().isoformat()}"
+    url = f"{reverse('agenda:semana')}?fecha={timezone.localtime(cita.inicio).date().isoformat()}"
+    return f"{url}&profesional={cita.profesional_id or 'todos'}"

@@ -95,3 +95,5 @@ button.mini-confirmada { background: #dbeafe; }
 button.mini-atendida { background: #dcfce7; }
 button.mini-no_asistio { background: #fee2e2; }
 button.whatsapp { background: #25d366; color: #fff; }
+.cita .odontologo { margin: 0; font-size: .8rem; color: #4b5563; }
+.filtro-odontologo select { padding: .3rem; border: 1px solid var(--borde); border-radius: 6px; }

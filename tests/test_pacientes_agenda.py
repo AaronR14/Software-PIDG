@@ -156,7 +156,7 @@ class WhatsappTests(TestCase):
 
 class AgendaTests(Base):
     def nueva(self, **datos):
-        base = {"paciente": self.ana.pk, "fecha": (timezone.localdate() + timedelta(days=1)).isoformat(),
+        base = {"paciente": self.ana.pk, "profesional": self.odo.pk, "fecha": (timezone.localdate() + timedelta(days=1)).isoformat(),
                 "hora": "09:00", "duracion": "30", "motivo": "Control"}
         base.update(datos)
         return self.client.post(reverse("agenda:nueva"), base)
@@ -169,12 +169,50 @@ class AgendaTests(Base):
         self.assertEqual(c.fin, a_las(1, 9, 30))
         self.assertEqual(c.estado, EstadoCita.AGENDADA)
         self.assertEqual(c.creado_por, self.rec)
+        self.assertEqual(c.profesional, self.odo)
+
+    def test_odontologo_es_obligatorio(self):
+        r = self.nueva(profesional="")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.context["form"].errors.get("profesional"))
+        self.assertFalse(Cita.objects.exists())
+
+    def test_misma_hora_con_otro_odontologo_no_choca(self):
+        otra = Usuario.objects.create_user("doc2", password="x-clave-larga-1", rol=Rol.ODONTOLOGO)
+        self.nueva()
+        self.assertEqual(self.nueva(paciente=self.luis.pk, profesional=otra.pk).status_code, 302)
+        self.assertEqual(Cita.objects.count(), 2)
+
+    def test_filtro_por_odontologo(self):
+        otra = Usuario.objects.create_user("doc2", password="x-clave-larga-1", rol=Rol.ODONTOLOGO,
+                                           first_name="Carla", last_name="Ruiz")
+        Cita.objects.create(paciente=self.ana, profesional=self.odo, inicio=a_las(0, 9), fin=a_las(0, 10))
+        Cita.objects.create(paciente=self.luis, profesional=otra, inicio=a_las(0, 9), fin=a_las(0, 10))
+        url = reverse("agenda:semana")
+        # Recepción ve a todos por defecto.
+        r = self.client.get(url)
+        self.assertContains(r, "Ana María Pérez")
+        self.assertContains(r, "Luis Gómez")
+        r = self.client.get(url, {"profesional": otra.pk})
+        self.assertNotContains(r, "Ana María Pérez")
+        self.assertContains(r, "Luis Gómez")
+        # Un odontólogo ve su propia agenda por defecto y puede pedir la de todos.
+        self.client.force_login(otra)
+        r = self.client.get(reverse("agenda:dia"))
+        self.assertNotContains(r, "Ana María Pérez")
+        self.assertContains(r, "Luis Gómez")
+        self.assertContains(self.client.get(reverse("agenda:dia"), {"profesional": "todos"}), "Ana María Pérez")
+
+    def test_nueva_cita_de_odontologo_se_asigna_a_si_mismo(self):
+        self.client.force_login(self.odo)
+        r = self.client.get(reverse("agenda:nueva"))
+        self.assertEqual(r.context["form"].initial["profesional"], self.odo)
 
     def test_cruce_de_horario_pide_confirmacion(self):
         self.nueva()
         r = self.nueva(paciente=self.luis.pk, hora="09:15")
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, "se cruza con")
+        self.assertContains(r, "ya tiene ese horario ocupado")
         self.assertEqual(Cita.objects.count(), 1)
         self.assertEqual(self.nueva(paciente=self.luis.pk, hora="09:15", forzar="on").status_code, 302)
         self.assertEqual(Cita.objects.count(), 2)
@@ -226,7 +264,8 @@ class AgendaTests(Base):
         c = Cita.objects.create(paciente=self.ana, inicio=a_las(1, 10), fin=a_las(1, 11),
                                 recordatorio_enviado_en=timezone.now())
         r = self.client.post(reverse("agenda:editar", args=[c.pk]), {
-            "paciente": self.ana.pk, "fecha": (timezone.localdate() + timedelta(days=2)).isoformat(),
+            "paciente": self.ana.pk, "profesional": self.odo.pk,
+            "fecha": (timezone.localdate() + timedelta(days=2)).isoformat(),
             "hora": "11:00", "duracion": "60", "estado": "agendada",
         })
         self.assertEqual(r.status_code, 302)

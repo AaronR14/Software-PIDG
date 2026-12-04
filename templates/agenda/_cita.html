@@ -4,6 +4,7 @@
     <span class="estado estado-{{ c.estado }}">{{ c.get_estado_display }}</span>
   </div>
   <a class="paciente" href="{% url 'pacientes:detalle' c.paciente.pk %}">{{ c.paciente.nombre_completo }}</a>
+  {% if not profesional %}<p class="odontologo">{{ c.profesional|default:"Sin odontólogo" }}</p>{% endif %}
   {% if c.motivo %}<p class="motivo">{{ c.motivo }}</p>{% endif %}
   <div class="cita-acciones">
     {% for valor, nombre in c.siguientes %}
