@@ -237,3 +237,92 @@ svg.odontograma .etiqueta-fila { font-size: 12px; fill: #64748b; font-style: ita
 .accesos a { display: block; background: var(--tarjeta); border: 1px solid var(--borde); border-left: 5px solid var(--menta); border-radius: 14px; padding: 1.1rem 1.2rem; text-decoration: none; color: var(--pizarra); font-family: var(--titulos); font-weight: 600; font-size: 1.05rem; box-shadow: var(--sombra); }
 .accesos a:hover { border-left-color: var(--agua); background: var(--menta-suave); }
 .tarjeta .tabla-envoltura { box-shadow: none; }
+
+/* ---- Anexos por especialidad ---- */
+.chip-anexo { display: inline-block; font-size: .8rem; font-weight: 700; padding: .12rem .55rem; border-radius: 999px; text-decoration: none; background: var(--menta-suave); color: var(--pizarra); border: 1px solid var(--agua); margin: 0 .25rem .2rem 0; }
+.chip-anexo.esp-endodoncia { background: #fdeee8; border-color: #f0b8a5; color: #8a3b20; }
+.chip-anexo.esp-periodoncia { background: #fbe9ef; border-color: #eab0c3; color: #8b2752; }
+.chip-anexo.esp-ortodoncia { background: #e8f0fb; border-color: #a9c2ea; color: #23497f; }
+.chip-anexo.esp-cirugia { background: #f1ecfa; border-color: #c4b2e6; color: #4b2d83; }
+.chip-anexo.esp-rehabilitacion { background: var(--menta-suave); border-color: var(--agua); color: var(--acento); }
+.anexos-evol { margin: .35rem 0; font-size: .9rem; }
+details.agregar-anexo { margin: .25rem 0; font-size: .88rem; }
+details.agregar-anexo > summary { cursor: pointer; color: var(--acento); font-weight: 600; list-style: none; }
+details.agregar-anexo > summary::-webkit-details-marker { display: none; }
+details.agregar-anexo .acciones { margin-top: .4rem; gap: .35rem; }
+.mini-boton { padding: .25rem .6rem; font-size: .82rem; }
+details.agregar-anexo.derecha { position: relative; }
+details.agregar-anexo.derecha > summary.boton { color: #fff; }
+.menu-anexos { position: absolute; right: 0; z-index: 5; width: min(420px, 90vw); background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; box-shadow: 0 8px 24px rgba(47, 57, 70, .15); padding: .6rem; }
+.menu-anexos a { display: flex; flex-direction: column; padding: .45rem .55rem; border-radius: 8px; text-decoration: none; color: var(--texto); }
+.menu-anexos a:hover { background: var(--menta-suave); }
+.menu-anexos small { color: var(--suave); }
+.menu-anexos .nota { margin: 0 .2rem .4rem; }
+.filtro-especialidad { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 1rem; }
+.filtro-especialidad a { padding: .25rem .7rem; border-radius: 999px; border: 1px solid var(--borde); text-decoration: none; font-size: .88rem; font-weight: 600; }
+.filtro-especialidad a.activo { background: var(--pizarra); color: #fff; border-color: var(--pizarra); }
+.campo.varias .opciones { margin: .15rem 0; }
+.formulario.completo { max-width: none; }
+table.conductos input, table.conductos select { width: 100%; min-width: 6rem; padding: .3rem; border: 1px solid var(--borde); border-radius: 6px; font: inherit; font-size: .88rem; }
+table.conductos input.corto { min-width: 4.5rem; }
+
+/* Periodontograma */
+.perio-arcada { margin-bottom: 1.25rem; }
+.perio-arcada h4 { margin: .5rem 0; font-family: var(--titulos); color: var(--pizarra); }
+.perio-envoltura { overflow-x: auto; border: 1px solid var(--borde); border-radius: 10px; background: #fff; }
+.perio-tabla { width: max-content; font-size: .8rem; }
+.perio-fila { display: grid; grid-template-columns: 100px repeat(var(--n), 58px); align-items: stretch; border-bottom: 1px solid #edf1f2; }
+.perio-etiqueta { position: sticky; left: 0; z-index: 1; background: #f7faf9; padding: .15rem .45rem; color: var(--suave); font-weight: 700; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid var(--borde); }
+.perio-etiqueta small { font-weight: 400; font-size: .68rem; }
+.perio-celda { display: flex; align-items: center; justify-content: center; gap: 1px; padding: 2px 1px; border-left: 1px solid #edf1f2; min-height: 24px; }
+.perio-celda.medio { border-left: 2px solid var(--agua); }
+.perio-celda.tres > * { flex: 1 1 0; min-width: 0; }
+.perio-celda.estado-ausente { background: repeating-linear-gradient(135deg, #f3f5f6, #f3f5f6 4px, #fff 4px, #fff 8px); }
+.perio-celda.estado-implante { background: #f4f6fb; }
+.perio-num { width: 100%; padding: 1px 0; text-align: center; border: 1px solid var(--borde); border-radius: 4px; font: inherit; font-size: .82rem; }
+.perio-num.malo { border-color: #d92d20; background: #fef3f2; }
+.perio-valor { text-align: center; font-variant-numeric: tabular-nums; }
+.medida-ps .perio-valor { font-weight: 700; }
+.perio-valor.nic.medio, b.nic.medio { color: #b54708; font-weight: 700; }
+.perio-valor.nic.alto, b.nic.alto { color: #b42318; font-weight: 800; }
+.perio-marca { height: 15px; border: 1px solid #c9d3d6; border-radius: 3px; background: #fff; padding: 0; cursor: pointer; }
+span.perio-marca { cursor: default; }
+.perio-marca:hover { background: #f3f6f6; }
+.perio-marca.on.s, .punto.s { background: #d92d20; border-color: #d92d20; }
+.perio-marca.on.p, .punto.p { background: #2e90fa; border-color: #2e90fa; }
+.perio-marca.on.u, .punto.u { background: #eaaa08; border-color: #eaaa08; }
+.perio-furca { display: inline-flex; align-items: center; gap: 1px; max-width: 28px; margin: 0 1px; }
+.perio-furca small { font-size: .62rem; color: var(--suave); }
+.perio-diente { width: 100%; background: var(--pizarra); color: #fff; border-radius: 6px; padding: 2px 0; font-weight: 700; font-size: .85rem; display: flex; flex-direction: column; align-items: center; line-height: 1.1; text-align: center; }
+.perio-diente small { font-size: .62rem; font-weight: 600; color: var(--menta); }
+button.perio-diente:hover { background: var(--acento); }
+.estado-ausente .perio-diente { background: #c3ccd0; }
+.estado-implante .perio-diente { background: #6b7a90; }
+.perio-fila.dientes .perio-celda.estado-ausente { background: none; }
+.perio-fila.grafico .perio-svg { grid-column: 2 / -1; }
+.perio-fila.grafico { border-bottom: 1px solid var(--borde); }
+svg.perio-grafico { display: block; width: 100%; height: auto; }
+svg.perio-grafico .guia { stroke: #eef2f3; stroke-width: 1; }
+svg.perio-grafico .guia3 { stroke: #dfe6e8; stroke-width: 1; }
+svg.perio-grafico .lac { stroke: #8795a1; stroke-width: 1.2; }
+svg.perio-grafico .separa { stroke: #e3e9eb; }
+svg.perio-grafico .medio { stroke: var(--agua); stroke-width: 2; }
+svg.perio-grafico .fondo-ausente { fill: #f3f5f6; }
+svg.perio-grafico .fondo-implante { fill: #f4f6fb; }
+svg.perio-grafico .bolsa { fill: rgba(46, 144, 250, .18); stroke: none; }
+svg.perio-grafico .margen { fill: none; stroke: #d92d20; stroke-width: 2; stroke-linejoin: round; }
+svg.perio-grafico .fondo { fill: none; stroke: #1570ef; stroke-width: 2; stroke-linejoin: round; }
+.leyenda i.linea { display: inline-block; width: 1.2rem; height: 0; border-top: 2px solid; vertical-align: middle; }
+.leyenda i.linea.margen { border-color: #d92d20; }
+.leyenda i.linea.fondo { border-color: #1570ef; }
+.perio-ayuda p { margin: .2rem 0 .4rem; }
+.perio-ayuda .casilla { display: inline-flex; gap: .4rem; align-items: center; margin-bottom: .5rem; }
+.perio-cifras { margin-top: .5rem; }
+@media print {
+  .barra, .pestanas, .acciones, details.anular, .alerta-medica { display: none !important; }
+  main { max-width: none; padding: 0; }
+  .tarjeta { box-shadow: none; border: 0; padding: 0; }
+  .perio-envoltura { overflow: visible; border: 0; }
+  .perio-tabla { zoom: .78; }
+}
+#form-anexo .barra-guardar { z-index: 3; }

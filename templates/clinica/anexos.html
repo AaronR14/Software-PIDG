@@ -1,0 +1,40 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<section class="tarjeta">
+  <div class="encabezado">
+    <h2>Anexos por especialidad</h2>
+    {% if ultima %}
+    <details class="agregar-anexo derecha"><summary class="boton">Nuevo anexo</summary>
+      <div class="menu-anexos">
+        <p class="nota">Se agrega a la última sesión ({{ ultima.fecha|date:"d/m/Y" }}). Para otra sesión, usa «Agregar anexo» en <a href="{% url 'clinica:evoluciones' paciente.pk %}">Evoluciones</a>.</p>
+        {% for t in tipos %}<a href="{% url 'clinica:anexo_nuevo' paciente.pk ultima.pk t.clave %}"><strong>{{ t.nombre }}</strong><small>{{ t.descripcion }}</small></a>{% endfor %}
+      </div>
+    </details>
+    {% endif %}
+  </div>
+  <p class="nota">Cada anexo cuelga de la evolución de la sesión en que se hizo.{% if not ultima %} Para agregar uno, primero registra la <a href="{% url 'clinica:evoluciones' paciente.pk %}">evolución</a> de la sesión.{% endif %}</p>
+  <nav class="filtro-especialidad">
+    <a href="?"{% if not especialidad %} class="activo"{% endif %}>Todas</a>
+    {% for clave, nombre in especialidades %}<a href="?especialidad={{ clave }}"{% if especialidad == clave %} class="activo"{% endif %}>{{ nombre }}</a>{% endfor %}
+  </nav>
+  {% if anexos %}
+  <div class="tabla-envoltura sin-borde">
+  <table class="tabla compacta">
+    <thead><tr><th>Fecha</th><th>Anexo</th><th>Resumen</th><th>Odontólogo</th></tr></thead>
+    <tbody>
+    {% for a in anexos %}
+      <tr{% if a.anulado %} class="anulado"{% endif %}>
+        <td>{{ a.evolucion.fecha|date:"d/m/Y" }}</td>
+        <td><a class="chip-anexo esp-{{ a.especialidad }}" href="{% url 'clinica:anexo' paciente.pk a.pk %}">{{ a.titulo }}</a>{% if a.anulado %} <span class="etiqueta-anulado">Anulado</span>{% endif %}</td>
+        <td class="nota">{% if a.datos.dx_pulpar or a.datos.dx_periapical %}{{ a.datos.dx_pulpar|default:"" }}{% if a.datos.dx_pulpar and a.datos.dx_periapical %} · {% endif %}{{ a.datos.dx_periapical|default:"" }}{% elif a.datos.diagnostico_texto %}{{ a.datos.diagnostico_texto|truncatechars:80 }}{% elif a.datos.momento %}{{ a.datos.momento }}{% elif a.datos.procedimiento %}{{ a.datos.procedimiento|truncatechars:80 }}{% elif a.datos.tipo_trabajo %}{{ a.datos.tipo_trabajo }}{% if a.datos.etapa %} · {{ a.datos.etapa }}{% endif %}{% elif a.datos.avance %}{{ a.datos.avance|truncatechars:80 }}{% elif a.datos.diagnostico %}{{ a.datos.diagnostico|truncatechars:80 }}{% endif %}</td>
+        <td>{{ a.profesional }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="vacio">Sin anexos{% if especialidad %} de esta especialidad{% endif %}.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -10,7 +10,7 @@ from django import forms
 from django.conf import settings
 from django.utils import timezone
 
-from . import campos_ficha, fdi
+from . import campos_anexos, campos_ficha, fdi
 from .models import (
     Archivo, EstadoItem, EstadoPlan, Evolucion, ItemPlan, PlanTratamiento, Prestacion, RegistroOdontograma,
     TipoArchivo,
@@ -49,6 +49,10 @@ class FichaDinamicaForm(forms.Form):
         elif c.tipo == "opcion":
             opciones = [("", "—")] + [(o, o) for o in c.opciones]
             yield c.clave, forms.ChoiceField(choices=opciones, **comunes)
+        elif c.tipo == "varias":
+            yield c.clave, forms.MultipleChoiceField(
+                choices=[(o, o) for o in c.opciones], widget=forms.CheckboxSelectMultiple, **comunes,
+            )
         elif c.tipo == "numero":
             yield c.clave, forms.DecimalField(max_digits=8, decimal_places=2, **comunes)
         elif c.tipo == "fecha":
@@ -62,6 +66,8 @@ class FichaDinamicaForm(forms.Form):
         for seccion in self.secciones:
             filas = []
             for c in seccion.campos:
+                if c.clave not in self.fields:
+                    continue
                 detalle = self[f"{c.clave}_detalle"] if c.tipo == campos_ficha.SI_NO else None
                 filas.append((self[c.clave], detalle))
             salida.append((seccion.titulo, filas))
@@ -71,8 +77,10 @@ class FichaDinamicaForm(forms.Form):
         """Diccionario listo para guardar en JSON."""
         datos = dict(self._anteriores)
         for nombre, valor in self.cleaned_data.items():
-            if valor is None or valor == "":
+            if valor is None or valor == "" or valor == []:
                 datos.pop(nombre, None)
+            elif isinstance(valor, list):
+                datos[nombre] = list(valor)
             elif hasattr(valor, "isoformat"):
                 datos[nombre] = valor.isoformat()
             elif not isinstance(valor, str):
@@ -101,6 +109,11 @@ def etiqueta_item(item):
 
 
 class EvolucionForm(forms.ModelForm):
+    anexo = forms.ChoiceField(
+        label="Anexo de especialidad", required=False,
+        choices=[("", "Ninguno")] + campos_anexos.CHOICES,
+        help_text="Al guardar se abre el anexo para llenarlo (endodoncia, periodontograma, ortodoncia…).",
+    )
     items = forms.ModelMultipleChoiceField(
         label="Ítems del plan realizados en esta sesión", required=False, queryset=ItemPlan.objects.none(),
         widget=forms.CheckboxSelectMultiple,

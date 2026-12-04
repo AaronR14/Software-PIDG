@@ -27,7 +27,7 @@ from apps.cuentas.models import registrar_acceso
 from apps.cuentas.permisos import solo_odontologo
 from apps.pacientes.models import EDAD_MIXTA_DESDE, EDAD_PERMANENTE_DESDE, Denticion, Paciente
 
-from . import campos_ficha, odontograma
+from . import campos_anexos, campos_ficha, odontograma
 from .forms import items_pendientes
 from .forms import (
     AnularForm, ArchivoForm, EvolucionForm, ExamenFechaForm, FichaDinamicaForm, RegistroOdontogramaForm,
@@ -255,9 +255,11 @@ def evoluciones(request, pk):
         if cita:
             messages.success(request, f"Próxima cita agendada: {timezone.localtime(cita.inicio):%d/%m/%Y %H:%M} con {cita.profesional}.")
             avisar_google(request, cita)
+        if form.cleaned_data.get("anexo"):
+            return redirect("clinica:anexo_nuevo", paciente.pk, evolucion.pk, form.cleaned_data["anexo"])
         return redirect("clinica:evoluciones", paciente.pk)
     lista = (paciente.evoluciones.select_related("profesional", "cita", "anulado_por", "plan")
-             .prefetch_related("archivos", "items_realizados__prestacion"))
+             .prefetch_related("archivos", "items_realizados__prestacion", "anexos"))
     proximas = (paciente.citas.filter(inicio__gte=timezone.now())
                 .exclude(estado__in=[EstadoCita.CANCELADA, EstadoCita.NO_ASISTIO])
                 .select_related("profesional").order_by("inicio")[:3])
@@ -268,7 +270,7 @@ def evoluciones(request, pk):
     return render(request, "clinica/evoluciones.html",
                   _contexto(request, paciente, "evoluciones", "evoluciones", form=form, evoluciones=lista,
                             proxima=proxima, proximas=proximas, pendientes=pendientes,
-                            google_calendar=google_configurado()))
+                            google_calendar=google_configurado(), tipos_anexo=campos_anexos.TIPOS))
 
 
 def _form_proxima_cita(request, paciente):

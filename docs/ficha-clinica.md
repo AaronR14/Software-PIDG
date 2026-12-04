@@ -9,6 +9,7 @@ queda en el registro de accesos (quién, cuándo, desde qué IP).
 | Examen clínico | Signos vitales, examen extraoral e intraoral, oclusión, diagnóstico y plan sugerido. Uno por fecha (inicial, controles) | Se anula con motivo |
 | Odontograma | FDI permanente, temporal o mixto; marcas por diente y por cara; versiones por día | Se anula con motivo |
 | Evoluciones | Lo que se hizo en cada sesión, con la cita si la hubo | Se anula con motivo |
+| Anexos | Endodoncia, periodontograma, ortodoncia, cirugía y rehabilitación, cada uno ligado a una evolución (ver `docs/anexos-clinicos.md`) | Se anula con motivo |
 | Rx y archivos | Radiografías, fotos y documentos (imágenes, PDF, DICOM; 20 MB máx.) | Se anula con motivo |
 
 Arriba de todas las pestañas sale una **alerta médica** en rojo con los datos marcados como alerta

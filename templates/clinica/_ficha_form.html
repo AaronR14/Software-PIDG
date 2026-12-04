@@ -9,6 +9,13 @@
       {{ detalle }}
       {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
     </div>
+    {% elif campo.field.widget.allow_multiple_selected %}
+    <div class="campo varias{% if campo.errors %} con-error{% endif %}">
+      <span class="etiqueta">{{ campo.label }}</span>
+      <div class="opciones">{% for c in campo %}<label>{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div>
+      {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+      {% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}
+    </div>
     {% else %}
       {% include "pacientes/_campo.html" %}
     {% endif %}

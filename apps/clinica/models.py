@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from apps.cuentas.mixins import Anulable, AnulableQuerySet, Auditado
 
-from . import campos_ficha, fdi
+from . import campos_anexos, campos_ficha, fdi
 
 CERO = Decimal("0")
 DINERO = dict(max_digits=12, decimal_places=2, validators=[MinValueValidator(CERO)])
@@ -73,6 +73,8 @@ class Prestacion(Auditado):
 def _texto_de(campo, datos):
     """Valor legible de un campo de la ficha, o "" si está vacío."""
     valor = datos.get(campo.clave)
+    if isinstance(valor, list):
+        return ", ".join(str(v) for v in valor)
     if campo.tipo == campos_ficha.SI_NO:
         detalle = (datos.get(f"{campo.clave}_detalle") or "").strip()
         if valor == "si":
@@ -421,8 +423,62 @@ class Evolucion(Anulable):
             planes.add(item.plan)
         for registro in self.registros_odontograma.vigentes():
             registro.anular(usuario, f"Se anuló la evolución de la sesión: {motivo}")
+        for anexo in self.anexos.vigentes():
+            anexo.anular(usuario, f"Se anuló la evolución de la sesión: {motivo}")
         for plan in planes:
             plan.actualizar_por_avance()
+
+
+# ---------------------------------------------------------------- anexos
+
+
+class Anexo(FichaConDatos, Anulable):
+    """Anexo de especialidad de una sesión: endodoncia, periodontograma, ortodoncia, cirugía o rehabilitación.
+
+    Los campos se definen en `campos_anexos.py` y se guardan en `datos` (JSON).
+    La tabla de conductos va en `datos["conductos"]` y el periodontograma en
+    `datos["periodontograma"]`. Como las evoluciones, no se edita: se anula y
+    se crea otro (el nuevo parte de lo anotado la vez anterior).
+    """
+
+    paciente = models.ForeignKey("pacientes.Paciente", on_delete=models.PROTECT, related_name="anexos")
+    evolucion = models.ForeignKey(Evolucion, on_delete=models.PROTECT, related_name="anexos")
+    profesional = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="anexos")
+    tipo = models.CharField(max_length=24, help_text="Clave de `campos_anexos.TIPOS` (sin choices: se agregan tipos sin migrar).")
+    diente = models.PositiveSmallIntegerField(null=True, blank=True, validators=[validar_diente])
+
+    class Meta:
+        verbose_name = "anexo clínico"
+        verbose_name_plural = "anexos clínicos"
+        ordering = ["-creado_en", "-id"]
+        indexes = [models.Index(fields=["paciente", "tipo"])]
+
+    def __str__(self):
+        return self.titulo
+
+    @property
+    def config(self):
+        return campos_anexos.tipo(self.tipo)
+
+    @property
+    def SECCIONES(self):  # noqa: N802 (mismo nombre que usa FichaConDatos)
+        return self.config.secciones
+
+    @property
+    def especialidad(self):
+        return self.config.especialidad
+
+    @property
+    def titulo(self):
+        return f"{self.config.nombre} · {self.diente}" if self.diente else self.config.nombre
+
+    @property
+    def conductos(self):
+        return self.datos.get("conductos") or []
+
+    @property
+    def periodontograma(self):
+        return self.datos.get("periodontograma") or {}
 
 
 # ------------------------------------------------------------- odontograma

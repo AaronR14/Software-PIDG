@@ -1,0 +1,50 @@
+{% extends "clinica/_base.html" %}
+{% load static clinica_extras %}
+{% block ficha %}
+<section class="tarjeta{% if anexo.anulado %} anulado{% endif %}">
+  <div class="encabezado">
+    <h2>{{ anexo.titulo }} {% if anexo.anulado %}<span class="etiqueta-anulado">Anulado</span>{% endif %}</h2>
+    <div class="acciones">
+      <a class="boton secundario" href="{% url 'clinica:anexos' paciente.pk %}?especialidad={{ anexo.especialidad }}">Anexos de {{ anexo.especialidad }}</a>
+      {% if not anexo.anulado and not anexo.evolucion.anulado %}<a class="boton secundario" href="{% url 'clinica:anexo_nuevo' paciente.pk anexo.evolucion.pk anexo.tipo %}{% if anexo.diente %}?diente={{ anexo.diente }}{% endif %}">Nuevo a partir de este</a>{% endif %}
+      <button type="button" onclick="window.print()">Imprimir</button>
+    </div>
+  </div>
+  <p class="nota">Sesión del {{ anexo.evolucion.fecha|date:"d/m/Y H:i" }} · {{ anexo.profesional }} · <a href="{% url 'clinica:evoluciones' paciente.pk %}">ver evolución</a></p>
+  {% if anexo.anulado %}<p class="aviso error">Anulado el {{ anexo.anulado_en|date:"d/m/Y H:i" }} por {{ anexo.anulado_por }}: {{ anexo.motivo_anulacion }}</p>{% endif %}
+
+  {% if config.periodontograma %}
+  <h3>Periodontograma</h3>
+  {% if resumen.medido %}
+  <div class="cifras perio-cifras">
+    <div class="cifra"><span>Sangrado al sondaje</span><strong>{{ resumen.sangrado_pct }} %</strong><small>{% if previo %}antes {{ resumen_previo.sangrado_pct }} %{% else %}de {{ resumen.sitios }} sitios{% endif %}</small></div>
+    <div class="cifra"><span>Índice de placa</span><strong>{{ resumen.placa_pct }} %</strong><small>{% if previo %}antes {{ resumen_previo.placa_pct }} %{% else %}O'Leary por sitio{% endif %}</small></div>
+    <div class="cifra"><span>Sondaje medio</span><strong>{{ resumen.ps_media }} mm</strong><small>{% if previo %}antes {{ resumen_previo.ps_media }} mm{% else %}NIC medio {{ resumen.nic_media }} mm{% endif %}</small></div>
+    <div class="cifra"><span>Sitios PS 4-5 / ≥ 6 mm</span><strong>{{ resumen.ps_4_5 }} / {{ resumen.ps_6 }}</strong><small>{% if previo %}antes {{ resumen_previo.ps_4_5 }} / {{ resumen_previo.ps_6 }}{% else %}{{ resumen.presentes }} dientes{% if resumen.implantes %} ({{ resumen.implantes }} implantes){% endif %}{% endif %}</small></div>
+  </div>
+  <p class="nota">NIC interproximal máximo: <strong>{{ resumen.nic_interproximal_max|default:"—" }} mm</strong>{% if resumen.estadio_sugerido %} → orienta a <strong>estadio {{ resumen.estadio_sugerido }}</strong> (falta sumar pérdida ósea, dientes perdidos y complejidad){% endif %}. Dientes con NIC interproximal: {{ resumen.dientes_nic }}{% if resumen.dientes_nic_pct is not None %} ({{ resumen.dientes_nic_pct }} % → {% if resumen.dientes_nic_pct < 30 %}localizada{% else %}generalizada{% endif %}){% endif %}.
+  {% if resumen.movilidad %}<br>Movilidad: {{ resumen.movilidad|join:", " }}.{% endif %}
+  {% if resumen.furcas %}<br>Furcas: {{ resumen.furcas|join:", " }}.{% endif %}
+  {% if resumen.supuracion %}<br>Sitios con supuración: {{ resumen.supuracion }}.{% endif %}
+  {% if previo %}<br>Comparado con el periodontograma del {{ previo.evolucion.fecha|date:"d/m/Y" }}.{% endif %}</p>
+  {% endif %}
+  <div id="periodontograma" class="perio" data-editable="0"></div>
+  {{ anexo.periodontograma|json_script:"perio-inicial" }}
+  <script src="{% static 'js/periodontograma.js' %}"></script>
+  {% endif %}
+
+  {% with secciones=anexo.secciones_con_valores %}{% if secciones or not config.periodontograma %}{% include "clinica/_datos.html" %}{% endif %}{% endwith %}
+
+  {% if anexo.conductos %}
+  <h3>Conductos y longitudes de trabajo</h3>
+  <div class="tabla-envoltura sin-borde">
+  <table class="tabla compacta">
+    <thead><tr>{% for clave, etiqueta, tipo, ayuda in columnas %}<th>{{ etiqueta }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for fila in anexo.conductos %}<tr>{% for clave, etiqueta, tipo, ayuda in columnas %}<td>{{ fila|get_item:clave|default:"" }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
+
+  {% if not anexo.anulado %}{% url 'clinica:anexo_anular' paciente.pk anexo.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}
+</section>
+{% endblock %}
