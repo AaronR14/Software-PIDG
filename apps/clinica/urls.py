@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_planes
+from . import views, views_anexos, views_planes
 
 app_name = "clinica"
 
@@ -18,6 +18,11 @@ urlpatterns = [
     path("paciente/<int:pk>/evoluciones/", views.evoluciones, name="evoluciones"),
     path("paciente/<int:pk>/evoluciones/<int:evolucion_id>/anular/", views.evolucion_anular,
          name="evolucion_anular"),
+    path("paciente/<int:pk>/anexos/", views_anexos.anexos, name="anexos"),
+    path("paciente/<int:pk>/anexos/<int:anexo_id>/", views_anexos.anexo_ver, name="anexo"),
+    path("paciente/<int:pk>/anexos/<int:anexo_id>/anular/", views_anexos.anexo_anular, name="anexo_anular"),
+    path("paciente/<int:pk>/evoluciones/<int:evolucion_id>/anexo/<str:tipo>/", views_anexos.anexo_nuevo,
+         name="anexo_nuevo"),
     path("paciente/<int:pk>/archivos/", views.archivos, name="archivos"),
     path("paciente/<int:pk>/archivos/<int:archivo_id>/", views.archivo_ver, name="archivo_ver"),
     path("paciente/<int:pk>/archivos/<int:archivo_id>/anular/", views.archivo_anular, name="archivo_anular"),

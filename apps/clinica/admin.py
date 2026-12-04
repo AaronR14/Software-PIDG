@@ -2,7 +2,7 @@ from django.contrib import admin
 
 from apps.cuentas.admin_utils import AnulableAdmin, AuditadoAdmin
 
-from .models import Antecedentes, Archivo, Evolucion, ExamenClinico, ItemPlan, PlanTratamiento, Prestacion, RegistroOdontograma
+from .models import Anexo, Antecedentes, Archivo, Evolucion, ExamenClinico, ItemPlan, PlanTratamiento, Prestacion, RegistroOdontograma
 
 
 @admin.register(Prestacion)
@@ -79,3 +79,10 @@ class ExamenClinicoAdmin(AnulableAdmin):
     list_display = ("fecha", "paciente", "profesional", "anulado")
     list_filter = ("anulado",)
     autocomplete_fields = ("paciente",)
+
+
+@admin.register(Anexo)
+class AnexoAdmin(AnulableAdmin):
+    list_display = ("__str__", "paciente", "profesional", "creado_en", "anulado")
+    list_filter = ("tipo", "anulado")
+    search_fields = ("paciente__nombres", "paciente__apellidos", "paciente__cedula")

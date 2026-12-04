@@ -1,0 +1,69 @@
+{% extends "clinica/_base.html" %}
+{% load static clinica_extras %}
+{% block ficha %}
+<form method="post" class="tarjeta formulario{% if config.periodontograma %} completo{% else %} ancho{% endif %}" id="form-anexo">
+  {% csrf_token %}
+  <div class="encabezado">
+    <h2>Anexo de {{ config.nombre|lower }}</h2>
+    <span class="chip-anexo esp-{{ config.especialidad }}">Sesión del {{ evolucion.fecha|date:"d/m/Y" }}</span>
+  </div>
+  <p class="nota">{{ config.descripcion }}{% if anterior %} Los campos vienen llenos con el anexo del {{ anterior.evolucion.fecha|date:"d/m/Y" }}{% if anterior.diente %} (diente {{ anterior.diente }}){% endif %}: cambia solo lo que sea distinto.{% endif %}</p>
+  {% if form.non_field_errors %}<div class="aviso error">{% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
+  {% if form.diente %}{% with campo=form.diente %}{% include "pacientes/_campo.html" %}{% endwith %}
+    {% if config.diente == "obligatorio" %}<p class="nota">Si al elegir el diente quieres partir de su anexo anterior, <a href="#" id="recargar-diente">vuelve a cargar con ese diente</a>.</p>{% endif %}
+  {% endif %}
+
+  {% if config.periodontograma %}
+  <fieldset class="seccion-ficha">
+    <legend>Periodontograma</legend>
+    <div class="perio-ayuda nota">
+      <p><strong>Cómo se llena:</strong> escribe cada medida y el cursor pasa solo a la siguiente. MG = margen gingival desde el límite amelocementario: <strong>positivo si hay recesión</strong>, negativo si el margen está por encima (agrandamiento). El NIC (nivel de inserción) se calcula solo: PS + MG. Clic en los cuadritos para sangrado <i class="punto s"></i>, placa <i class="punto p"></i> y supuración <i class="punto u"></i>. Clic en el número del diente para marcarlo ausente o implante. Pronóstico individual por diente: F favorable, C cuestionable, D desfavorable, S sin esperanza.</p>
+      <label class="casilla"><input type="checkbox" id="perio-avanzar" checked> Pasar al siguiente sitio al escribir un dígito (desmárcalo para medidas de 10 mm o más)</label>
+    </div>
+    <div id="periodontograma" class="perio" data-editable="1"></div>
+    <input type="hidden" name="periodontograma" id="perio-datos">
+    {{ form.perio_json|json_script:"perio-inicial" }}
+  </fieldset>
+  {% endif %}
+
+  {% include "clinica/_ficha_form.html" %}
+
+  {% if config.conductos %}
+  <fieldset class="seccion-ficha">
+    <legend>Conductos y longitudes de trabajo</legend>
+    <div class="tabla-envoltura sin-borde">
+    <table class="tabla compacta conductos">
+      <thead><tr>{% for clave, etiqueta, tipo, ayuda in columnas %}<th title="{{ ayuda }}">{{ etiqueta }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for fila in form.filas_conductos %}{% with i=forloop.counter0 %}
+        <tr>{% for clave, etiqueta, tipo, ayuda in columnas %}{% with valor=fila|get_item:clave %}
+          <td>{% if tipo == "opcion" %}<select name="conducto-{{ i }}-{{ clave }}" aria-label="{{ etiqueta }}"><option value="">—</option>{% for m in metodos %}<option{% if valor == m %} selected{% endif %}>{{ m }}</option>{% endfor %}</select>
+          {% else %}<input name="conducto-{{ i }}-{{ clave }}" value="{{ valor|default:'' }}" aria-label="{{ etiqueta }}" {% if tipo == "numero" %}inputmode="decimal" class="corto"{% endif %}{% if clave == "nombre" %} list="nombres-conducto" class="corto"{% endif %} placeholder="{{ ayuda }}">{% endif %}</td>
+        {% endwith %}{% endfor %}</tr>
+      {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <datalist id="nombres-conducto">{% for n in nombres_conducto %}<option value="{{ n }}">{% endfor %}</datalist>
+    <p class="nota">Las filas vacías no se guardan.</p>
+  </fieldset>
+  {% endif %}
+
+  <div class="acciones barra-guardar">
+    <button type="submit">Guardar anexo</button>
+    <a href="{% url 'clinica:evoluciones' paciente.pk %}">Cancelar</a>
+  </div>
+  <p class="nota">Los anexos no se editan: si hay un error, anula y crea uno nuevo (viene lleno con lo anterior).</p>
+</form>
+{% if config.periodontograma %}<script src="{% static 'js/periodontograma.js' %}"></script>{% endif %}
+<script>
+(function () {
+  var enlace = document.getElementById("recargar-diente");
+  var sel = document.getElementById("id_diente");
+  if (enlace && sel) enlace.addEventListener("click", function (ev) {
+    ev.preventDefault();
+    if (sel.value) location.search = "?diente=" + encodeURIComponent(sel.value);
+  });
+})();
+</script>
+{% endblock %}
