@@ -214,3 +214,78 @@ class CajaDelDiaTests(Base):
         self.client.logout()
         r = self.client.get(reverse("caja:dia"))
         self.assertEqual(r.status_code, 302)
+
+
+class LiquidacionTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.odo.porcentaje_clinica = D("40")
+        self.odo.save()
+        self.odo2.porcentaje_clinica = D("30")
+        self.odo2.save()
+        self.admin = Usuario.objects.create_superuser("aaron", password="x-clave-larga-1", rol=Rol.ODONTOLOGO)
+
+    def test_porcentaje_se_guarda_en_el_pago_y_no_cambia_despues(self):
+        p1 = Pago.objects.create(paciente=self.pac, monto=D("100"), odontologo=self.odo)
+        self.odo.porcentaje_clinica = D("50")
+        self.odo.save()
+        p2 = Pago.objects.create(paciente=self.pac, monto=D("100"), odontologo=self.odo)
+        self.assertEqual(p1.porcentaje_clinica, D("40"))
+        self.assertEqual(p1.parte_clinica, D("40.00"))
+        self.assertEqual(p2.parte_odontologo, D("50.00"))
+        r = self.client.get(reverse("caja:liquidacion"))
+        fila = r.context["filas"][0]
+        self.assertEqual(fila["cobrado"], D("200"))
+        self.assertEqual(fila["clinica"], D("90.00"))
+        self.assertEqual(fila["odontologo_parte"], D("110.00"))
+
+    def test_reporte_por_odontologo_excluye_anulados_y_separa_sin_asignar(self):
+        Pago.objects.create(paciente=self.pac, monto=D("100"), odontologo=self.odo)
+        Pago.objects.create(paciente=self.pac, monto=D("33.33"), odontologo=self.odo2)
+        Pago.objects.create(paciente=self.pac, monto=D("10"))
+        anulado = Pago.objects.create(paciente=self.pac, monto=D("500"), odontologo=self.odo)
+        anulado.anular(self.rec, "error")
+        r = self.client.get(reverse("caja:liquidacion"))
+        filas = {f["odontologo"]: f for f in r.context["filas"]}
+        self.assertEqual(filas[self.odo]["clinica"], D("40.00"))
+        self.assertEqual(filas[self.odo2]["clinica"], D("10.00"))
+        self.assertEqual(filas[self.odo2]["odontologo_parte"], D("23.33"))
+        self.assertEqual(r.context["sin_asignar"]["cobrado"], D("10"))
+        self.assertEqual(r.context["total"]["cobrado"], D("133.33"))
+
+    def test_periodo(self):
+        Pago.objects.create(paciente=self.pac, monto=D("100"), odontologo=self.odo,
+                            fecha=timezone.now() - timedelta(days=40))
+        Pago.objects.create(paciente=self.pac, monto=D("20"), odontologo=self.odo)
+        hoy = timezone.localdate()
+        r = self.client.get(reverse("caja:liquidacion"), {"desde": hoy.isoformat(), "hasta": hoy.isoformat()})
+        self.assertEqual(r.context["total"]["cobrado"], D("20"))
+
+    def test_odontologo_solo_ve_lo_suyo(self):
+        Pago.objects.create(paciente=self.pac, monto=D("100"), odontologo=self.odo)
+        Pago.objects.create(paciente=self.pac, monto=D("50"), odontologo=self.odo2)
+        self.client.force_login(self.odo2)
+        r = self.client.get(reverse("caja:liquidacion"), {"odontologo": self.odo.pk})
+        self.assertEqual([f["odontologo"] for f in r.context["filas"]], [self.odo2])
+        self.assertEqual(r.context["detalle"], [])
+
+    def test_csv(self):
+        Pago.objects.create(paciente=self.pac, monto=D("100"), odontologo=self.odo)
+        r = self.client.get(reverse("caja:liquidacion"), {"formato": "csv"})
+        texto = r.content.decode("utf-8")
+        self.assertIn("100,00;40,00;40,00;60,00", texto)
+
+    def test_solo_administrador_edita_porcentajes(self):
+        r = self.client.post(reverse("caja:porcentajes"), {f"pct_{self.odo.pk}": "10", f"pct_{self.odo2.pk}": "10"})
+        self.assertEqual(r.status_code, 403)
+        self.client.force_login(self.odo)
+        self.assertEqual(self.client.get(reverse("caja:porcentajes")).status_code, 403)
+        self.client.force_login(self.admin)
+        datos = {f"pct_{u.pk}": "35,5" for u in Usuario.objects.filter(rol=Rol.ODONTOLOGO)}
+        self.client.post(reverse("caja:porcentajes"), datos)
+        self.odo.refresh_from_db()
+        self.assertEqual(self.odo.porcentaje_clinica, D("35.5"))
+        datos[f"pct_{self.odo.pk}"] = "120"
+        self.client.post(reverse("caja:porcentajes"), datos)
+        self.odo.refresh_from_db()
+        self.assertEqual(self.odo.porcentaje_clinica, D("35.5"))

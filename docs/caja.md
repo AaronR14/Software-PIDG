@@ -28,7 +28,19 @@ Al final del día alguien cuenta el efectivo (dólares y bolívares) y cierra. E
 y la diferencia entre lo esperado y lo contado. Con la caja cerrada no se registran ni anulan pagos de ese día.
 Para corregir algo se **reabre** con motivo (queda en el historial) y se cierra de nuevo.
 
+## Liquidación de odontólogos
+
+Cada odontólogo deja un porcentaje a la clínica. El administrador lo fija en Caja → Liquidación → «Porcentajes»
+(o en Administración → Usuarios). Cada pago guarda el porcentaje vigente al cobrar, así que cambiarlo después no
+altera lo ya cobrado. El reporte «Liquidación» muestra, para un período (por defecto el mes en curso), lo cobrado
+por cada odontólogo, la parte de la clínica y lo que le toca, con el detalle de pagos y descarga para Excel (CSV).
+Los pagos sin odontólogo asignado no entran y se avisan aparte.
+
 ## Supuestos (por confirmar)
+
+- El porcentaje se aplica sobre lo **cobrado**, no sobre lo presupuestado ni lo realizado.
+- Administrador y recepción ven la liquidación de todos; cada odontólogo ve solo la suya. Solo el administrador
+  cambia porcentajes.
 
 - Cada pago se atribuye a un odontólogo, que se elige al cobrar. Se prellena con quien atendió al paciente ese día,
   si no con el de su cita de hoy, si no con el de su plan en curso. «Por odontólogo» es lo **cobrado**; al lado se

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titulo %}Liquidación · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Liquidación de odontólogos</h1>
+  <div class="acciones no-imprimir">
+    {% if user.is_superuser %}<a class="boton secundario" href="{% url 'caja:porcentajes' %}">Porcentajes</a>{% endif %}
+    <a class="boton secundario" href="?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&formato=csv">Descargar para Excel</a>
+    <button type="button" class="secundario-btn" onclick="window.print()">Imprimir</button>
+  </div>
+</div>
+<form method="get" class="buscador no-imprimir">
+  <label>Desde <input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}"></label>
+  <label>Hasta <input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}"></label>
+  <button type="submit">Ver</button>
+</form>
+<p class="nota">Del {{ desde|date:"j \d\e F" }} al {{ hasta|date:"j \d\e F \d\e Y" }}. Se calcula sobre lo <strong>cobrado</strong> (pagos vigentes atribuidos a cada odontólogo), con el porcentaje que tenía al momento de cada cobro.{% if not ve_todo %} Solo ves lo tuyo.{% endif %}</p>
+
+<div class="cifras">
+  <div class="cifra"><span>Cobrado</span><strong>{{ total.cobrado|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong><small>{{ total.n }} pago{{ total.n|pluralize }}</small></div>
+  <div class="cifra"><span>Para la clínica</span><strong>{{ total.clinica|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong></div>
+  <div class="cifra"><span>Para los odontólogos</span><strong>{{ total.odontologo_parte|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong></div>
+</div>
+
+<section class="tarjeta">
+  <table class="tabla compacta">
+    <thead><tr><th>Odontólogo</th><th class="num">Pagos</th><th class="num">Cobrado</th><th class="num">% clínica</th><th class="num">Clínica</th><th class="num">Le toca</th><th class="no-imprimir"></th></tr></thead>
+    <tbody>
+    {% for f in filas %}
+      <tr><td>{{ f.odontologo }}</td><td class="num">{{ f.n }}</td><td class="num">{{ f.cobrado|floatformat:"2g" }}</td>
+        <td class="num">{% for p in f.porcentajes %}{{ p|floatformat:"-2" }}%{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+        <td class="num">{{ f.clinica|floatformat:"2g" }}</td><td class="num"><strong>{{ f.odontologo_parte|floatformat:"2g" }}</strong></td>
+        <td class="no-imprimir"><a href="?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&odontologo={{ f.odontologo.pk }}#detalle">Ver pagos</a></td></tr>
+    {% empty %}<tr><td colspan="7" class="vacio">Sin cobros atribuidos en este período.</td></tr>{% endfor %}
+    </tbody>
+    {% if filas %}<tfoot><tr><th>Total</th><th class="num">{{ total.n }}</th><th class="num">{{ total.cobrado|floatformat:"2g" }}</th><th></th><th class="num">{{ total.clinica|floatformat:"2g" }}</th><th class="num">{{ total.odontologo_parte|floatformat:"2g" }}</th><th class="no-imprimir"></th></tr></tfoot>{% endif %}
+  </table>
+  {% if ve_todo and sin_asignar.n %}<p class="aviso warning">{{ sin_asignar.n }} pago{{ sin_asignar.n|pluralize }} por {{ sin_asignar.cobrado|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }} no tiene{{ sin_asignar.n|pluralize:"n" }} odontólogo y no entra{{ sin_asignar.n|pluralize:"n" }} en la liquidación. Asígnalo{{ sin_asignar.n|pluralize }} desde Administración → Pagos.</p>{% endif %}
+</section>
+
+{% if elegido %}
+<section class="tarjeta" id="detalle">
+  <h2>Pagos de {{ elegido }}</h2>
+  <table class="tabla compacta">
+    <thead><tr><th>Fecha</th><th>Recibo</th><th>Paciente</th><th>Medio</th><th class="num">Cobrado</th><th class="num">%</th><th class="num">Clínica</th><th class="num">Le toca</th></tr></thead>
+    <tbody>{% for d in detalle %}
+      <tr><td>{{ d.pago.fecha|date:"d/m/Y H:i" }}</td><td><a href="{% url 'caja:pago' d.pago.pk %}">{{ d.pago.numero }}</a></td><td>{{ d.pago.paciente }}</td><td>{{ d.pago.get_medio_display }}</td>
+        <td class="num">{{ d.pago.monto|floatformat:"2g" }}</td><td class="num">{{ d.pct|floatformat:"-2" }}%</td><td class="num">{{ d.clinica|floatformat:"2g" }}</td><td class="num">{{ d.odontologo|floatformat:"2g" }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

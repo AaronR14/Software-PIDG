@@ -63,6 +63,10 @@ class Pago(Anulable):
     )
     referencia = models.CharField(max_length=100, blank=True, help_text="N.º de transferencia, comprobante, etc.")
     notas = models.TextField(blank=True)
+    porcentaje_clinica = models.DecimalField(
+        "porcentaje para la clínica", max_digits=5, decimal_places=2, null=True, blank=True, editable=False,
+        help_text="Porcentaje del odontólogo vigente al cobrar. Cambiarlo después no altera pagos pasados.",
+    )
 
     class Meta:
         ordering = ["-fecha"]
@@ -75,6 +79,17 @@ class Pago(Anulable):
     def numero(self):
         """Número del recibo: el id del pago, con ceros a la izquierda."""
         return f"{self.pk:06d}" if self.pk else ""
+
+    @property
+    def parte_clinica(self):
+        if self.porcentaje_clinica is None:
+            return None
+        return (self.monto * self.porcentaje_clinica / 100).quantize(CENT, ROUND_HALF_UP)
+
+    @property
+    def parte_odontologo(self):
+        parte = self.parte_clinica
+        return None if parte is None else self.monto - parte
 
     @property
     def en_bolivares(self):
@@ -105,6 +120,8 @@ class Pago(Anulable):
     def save(self, *args, **kwargs):
         if self._state.adding and caja_cerrada(self.dia):
             raise ValidationError("La caja de ese día ya está cerrada. Reábrela para registrar el pago.")
+        if self._state.adding:
+            self.porcentaje_clinica = self.odontologo.porcentaje_clinica if self.odontologo_id else None
         super().save(*args, **kwargs)
 
     def anular(self, usuario, motivo):

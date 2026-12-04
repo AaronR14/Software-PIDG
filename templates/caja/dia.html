@@ -7,6 +7,7 @@
     <a class="boton secundario" href="?fecha={{ anterior|date:'Y-m-d' }}">← Día anterior</a>
     {% if siguiente %}<a class="boton secundario" href="?fecha={{ siguiente|date:'Y-m-d' }}">Día siguiente →</a>{% endif %}
     <form method="get" class="ir-a"><input type="date" name="fecha" value="{{ dia|date:'Y-m-d' }}"><button class="mini">Ir</button></form>
+    <a class="boton secundario" href="{% url 'caja:liquidacion' %}?desde={{ dia|date:'Y-m-d' }}&hasta={{ dia|date:'Y-m-d' }}">Liquidación</a>
     <button type="button" class="secundario-btn" onclick="window.print()">Imprimir</button>
   </div>
 </div>

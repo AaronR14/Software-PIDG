@@ -13,6 +13,11 @@ class PagoAdmin(AnulableAdmin):
     search_fields = ("paciente__nombres", "paciente__apellidos", "referencia")
     autocomplete_fields = ("paciente",)
 
+    def save_model(self, request, obj, form, change):
+        if change and "odontologo" in form.changed_data:
+            obj.porcentaje_clinica = obj.odontologo.porcentaje_clinica if obj.odontologo_id else None
+        super().save_model(request, obj, form, change)
+
 
 @admin.register(CierreCaja)
 class CierreCajaAdmin(AnulableAdmin):

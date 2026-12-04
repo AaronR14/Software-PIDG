@@ -16,10 +16,12 @@ from django.views.decorators.http import require_POST
 from apps.agenda.models import Cita, EstadoCita
 from apps.clinica.models import EstadoItem, Evolucion, ItemPlan
 from apps.clinica.presupuesto import dinero
-from apps.cuentas.permisos import cualquier_rol
+from apps.cuentas.models import Rol, Usuario
+from apps.cuentas.permisos import cualquier_rol, solo_administrador
 from apps.pacientes.consultas import anotar_saldo
 from apps.pacientes.models import Paciente
 
+from . import liquidacion as liquidacion_calc
 from . import recibo
 from .forms import CierreForm, PagoForm
 from .models import MEDIOS_EN_BS, CierreCaja, Pago
@@ -254,3 +256,91 @@ def anular(request, pk):
     if not url_has_allowed_host_and_scheme(volver, allowed_hosts={request.get_host()}):
         volver = reverse("caja:cuenta", args=[pago.paciente_id])
     return redirect(volver)
+
+
+# ------------------------------------------------------------- liquidación
+
+
+def _fecha(texto, defecto):
+    try:
+        return date.fromisoformat(texto) if texto else defecto
+    except ValueError:
+        return defecto
+
+
+@cualquier_rol
+def liquidacion(request):
+    """Administración ve a todos; cada odontólogo ve solo lo suyo."""
+    hoy = timezone.localdate()
+    desde = _fecha(request.GET.get("desde"), hoy.replace(day=1))
+    hasta = _fecha(request.GET.get("hasta"), hoy)
+    if hasta < desde:
+        desde, hasta = hasta, desde
+    ve_todo = request.user.is_superuser or request.user.es_recepcion
+    pagos = liquidacion_calc.pagos_del_periodo(desde, hasta)
+    if not ve_todo:
+        pagos = pagos.filter(odontologo=request.user)
+    filas, sin_asignar, total = liquidacion_calc.liquidar(pagos)
+
+    elegido = None
+    detalle = []
+    odo_id = request.GET.get("odontologo")
+    if odo_id and odo_id.isdigit():
+        for p in pagos.filter(odontologo_id=int(odo_id)):
+            pct, clinica, odo = liquidacion_calc.partes(p)
+            detalle.append({"pago": p, "pct": pct, "clinica": clinica, "odontologo": odo})
+            elegido = p.odontologo
+
+    if request.GET.get("formato") == "csv":
+        return _liquidacion_csv(pagos, desde, hasta)
+
+    return render(request, "caja/liquidacion.html", {
+        "desde": desde, "hasta": hasta, "filas": filas, "sin_asignar": sin_asignar, "total": total,
+        "ve_todo": ve_todo, "elegido": elegido, "detalle": detalle,
+    })
+
+
+def _liquidacion_csv(pagos, desde, hasta):
+    import csv
+
+    resp = HttpResponse(content_type="text/csv; charset=utf-8")
+    resp["Content-Disposition"] = f'attachment; filename="liquidacion-{desde}-a-{hasta}.csv"'
+    resp.write("﻿")  # para que Excel lea los acentos
+    w = csv.writer(resp, delimiter=";")
+    w.writerow(["Fecha", "Recibo", "Paciente", "Odontólogo", "Medio", "Cobrado USD", "% clínica",
+                "Clínica USD", "Odontólogo USD"])
+    coma = lambda v: "" if v is None else str(v).replace(".", ",")  # noqa: E731
+    for p in pagos:
+        pct, clinica, odo = liquidacion_calc.partes(p)
+        w.writerow([timezone.localtime(p.fecha).strftime("%d/%m/%Y %H:%M"), p.numero, str(p.paciente),
+                    str(p.odontologo or "Sin asignar"), p.get_medio_display(), coma(p.monto), coma(pct),
+                    coma(clinica), coma(odo)])
+    return resp
+
+
+@solo_administrador
+def porcentajes(request):
+    odontologos = Usuario.objects.filter(rol=Rol.ODONTOLOGO).order_by("-is_active", "first_name", "last_name")
+    if request.method == "POST":
+        errores, cambios = [], 0
+        for u in odontologos:
+            texto = (request.POST.get(f"pct_{u.pk}") or "").strip().replace(",", ".")
+            try:
+                valor = Decimal(texto)
+            except Exception:
+                errores.append(f"{u}: escribe un número.")
+                continue
+            if not (0 <= valor <= 100):
+                errores.append(f"{u}: debe estar entre 0 y 100.")
+                continue
+            if valor != u.porcentaje_clinica:
+                u.porcentaje_clinica = valor
+                u.save(update_fields=["porcentaje_clinica"])
+                cambios += 1
+        for e in errores:
+            messages.error(request, e)
+        if not errores:
+            messages.success(request, f"Porcentajes guardados ({cambios} cambio{'s' if cambios != 1 else ''}). "
+                                      "Se aplican a los cobros desde ahora; los pagos anteriores no cambian.")
+            return redirect("caja:liquidacion")
+    return render(request, "caja/porcentajes.html", {"odontologos": odontologos})

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Porcentajes · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<h1>Porcentaje que deja cada odontólogo</h1>
+<form method="post" class="tarjeta formulario">
+  {% csrf_token %}
+  <p class="nota">Es la parte de lo que cobra cada odontólogo que queda para la clínica. Un cambio se aplica a los cobros desde ahora: los pagos ya registrados conservan el porcentaje con que se cobraron.</p>
+  <table class="tabla compacta lista-precios">
+    <thead><tr><th>Odontólogo</th><th class="num">% para la clínica</th></tr></thead>
+    <tbody>{% for u in odontologos %}
+      <tr{% if not u.is_active %} class="inactivo"{% endif %}><td>{{ u }}{% if not u.is_active %} <small>(inactivo)</small>{% endif %}</td>
+        <td class="num"><input class="precio" type="number" name="pct_{{ u.pk }}" value="{{ u.porcentaje_clinica|stringformat:'s' }}" min="0" max="100" step="0.01" required> %</td></tr>
+    {% empty %}<tr><td colspan="2" class="vacio">No hay odontólogos registrados.</td></tr>{% endfor %}</tbody>
+  </table>
+  <div class="acciones barra-guardar"><button type="submit">Guardar</button><a href="{% url 'caja:liquidacion' %}">Cancelar</a></div>
+</form>
+{% endblock %}
