@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Prestaciones · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Prestaciones y precios</h1>
+  {% if user.is_staff %}<div class="acciones"><a class="boton secundario" href="{% url 'admin:clinica_prestacion_changelist' %}">Editar en Administración</a></div>{% endif %}
+</div>
+<p class="nota">Precios de lista en {{ CONSULTORIO_MONEDA }}. Cambiar un precio aquí no cambia los planes ya hechos: cada ítem guarda el precio con que se presupuestó.</p>
+<div class="tabla-envoltura">
+<table class="tabla compacta">
+  <thead><tr><th>Código</th><th>Prestación</th><th>Categoría</th><th>Se cobra</th><th class="num">Precio</th></tr></thead>
+  <tbody>
+  {% for p in prestaciones %}
+  <tr><td class="nota">{{ p.codigo|default:"" }}</td><td>{{ p.nombre }}</td><td>{{ p.categoria }}</td><td>{% if p.por_diente %}Por diente{% else %}Boca completa{% endif %}</td><td class="num">{{ p.precio|floatformat:2 }}</td></tr>
+  {% empty %}
+  <tr><td colspan="5" class="vacio">No hay prestaciones cargadas.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

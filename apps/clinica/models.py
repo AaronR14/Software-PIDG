@@ -10,7 +10,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -46,6 +46,11 @@ class Prestacion(Auditado):
     precio = models.DecimalField(**DINERO)
     por_diente = models.BooleanField(
         default=True, help_text="Desmarca si se cobra por boca completa (p. ej. limpieza)."
+    )
+    hallazgo_odontograma = models.CharField(
+        "marca en el odontograma", max_length=100, blank=True,
+        help_text="Al realizarla en un diente, se marca así en el odontograma (p. ej. «Obturación de resina»). "
+                  "Vacío = no marca nada.",
     )
     activo = models.BooleanField(default=True)
 
@@ -237,6 +242,55 @@ class PlanTratamiento(Auditado):
     def total_realizado(self):
         return sum((i.total for i in self.items_vigentes().filter(estado=EstadoItem.REALIZADO)), CERO)
 
+    @property
+    def descuento_items(self):
+        return sum((i.descuento for i in self.items_vigentes()), CERO)
+
+    @property
+    def editable(self):
+        """Se pueden agregar ítems mientras el plan no esté cerrado ni descartado."""
+        return self.estado not in (EstadoPlan.TERMINADO, EstadoPlan.NO_ACEPTADO)
+
+    def fases(self, items=None):
+        """[(fase, [items], subtotal), ...] con los ítems vigentes, en orden de fase."""
+        items = list(self.items_vigentes().select_related("prestacion") if items is None else items)
+        salida = []
+        for item in items:
+            if not salida or salida[-1][0] != item.fase:
+                salida.append((item.fase, [], CERO))
+            fase, lista, subtotal = salida[-1]
+            lista.append(item)
+            salida[-1] = (fase, lista, subtotal + item.total)
+        return salida
+
+    def cambiar_estado(self, estado):
+        self.estado = estado
+        ahora = timezone.now()
+        if estado in (EstadoPlan.ACEPTADO, EstadoPlan.EN_CURSO) and not self.aceptado_en:
+            self.aceptado_en = ahora
+        if estado in (EstadoPlan.TERMINADO, EstadoPlan.NO_ACEPTADO):
+            self.cerrado_en = self.cerrado_en or ahora
+        else:
+            self.cerrado_en = None
+        self.save(update_fields=["estado", "aceptado_en", "cerrado_en"])
+
+    def actualizar_por_avance(self):
+        """Tras una sesión: el plan pasa a "en curso" o, si no queda nada pendiente, a "terminado"."""
+        vigentes = self.items_vigentes()
+        if not vigentes.exists():
+            return
+        pendientes = vigentes.filter(estado=EstadoItem.PENDIENTE).exists()
+        realizados = vigentes.filter(estado=EstadoItem.REALIZADO).exists()
+        if not pendientes:
+            nuevo = EstadoPlan.TERMINADO
+        elif realizados:
+            nuevo = EstadoPlan.EN_CURSO
+        else:
+            vuelve = self.estado in (EstadoPlan.EN_CURSO, EstadoPlan.TERMINADO)
+            nuevo = EstadoPlan.ACEPTADO if vuelve else self.estado
+        if nuevo != self.estado:
+            self.cambiar_estado(nuevo)
+
 
 class EstadoItem(models.TextChoices):
     PENDIENTE = "pendiente", "Pendiente"
@@ -276,16 +330,43 @@ class ItemPlan(Anulable):
     def total(self):
         return max(self.precio_unitario * self.cantidad - self.descuento, CERO)
 
+    @property
+    def bruto(self):
+        return (self.precio_unitario or CERO) * self.cantidad
+
     def clean(self):
         if self.caras:
             self.caras = fdi.normalizar_caras(self.caras)
             if not self.diente:
                 raise ValidationError({"caras": "Indica el diente para marcar caras."})
+        if self.precio_unitario is None and self.prestacion_id:
+            self.precio_unitario = self.prestacion.precio
+        if self.descuento and self.descuento > self.bruto:
+            raise ValidationError({"descuento": "El descuento no puede ser mayor que el precio."})
 
     def save(self, *args, **kwargs):
         if self.precio_unitario is None and self.prestacion_id:
             self.precio_unitario = self.prestacion.precio
         super().save(*args, **kwargs)
+
+    def anular(self, usuario, motivo):
+        if self.estado == EstadoItem.REALIZADO and self.evolucion_id:
+            raise ValidationError(
+                "Este ítem ya se realizó. Para deshacerlo, anula la evolución de la sesión en que se marcó."
+            )
+        super().anular(usuario, motivo)
+
+    def marcar_realizado(self, evolucion, usuario):
+        """Lo marca hecho en `evolucion` y, si la prestación lo indica, actualiza el diente."""
+        self.estado = EstadoItem.REALIZADO
+        self.evolucion = evolucion
+        self.save(update_fields=["estado", "evolucion"])
+        if self.diente and self.prestacion.hallazgo_odontograma:
+            RegistroOdontograma.objects.create(
+                paciente=self.plan.paciente, diente=self.diente, caras=self.caras,
+                tipo=TipoRegistro.REALIZADO, hallazgo=self.prestacion.hallazgo_odontograma,
+                evolucion=evolucion, item_plan=self, creado_por=usuario,
+            )
 
 
 # ------------------------------------------------------------- evoluciones
@@ -310,6 +391,34 @@ class Evolucion(Anulable):
 
     def __str__(self):
         return f"{self.paciente} · {self.fecha:%d/%m/%Y}"
+
+    @transaction.atomic
+    def marcar_items(self, items, usuario):
+        """Marca como realizados los ítems del plan hechos en esta sesión."""
+        planes = set()
+        for item in items:
+            item.marcar_realizado(self, usuario)
+            planes.add(item.plan)
+        if len(planes) == 1 and not self.plan_id:
+            self.plan = next(iter(planes))
+            self.save(update_fields=["plan"])
+        for plan in planes:
+            plan.actualizar_por_avance()
+
+    @transaction.atomic
+    def anular(self, usuario, motivo):
+        """Al anular la sesión, sus ítems vuelven a pendientes y sus marcas del odontograma se anulan."""
+        super().anular(usuario, motivo)
+        planes = set()
+        for item in self.items_realizados.select_related("plan"):
+            item.estado = EstadoItem.PENDIENTE
+            item.evolucion = None
+            item.save(update_fields=["estado", "evolucion"])
+            planes.add(item.plan)
+        for registro in self.registros_odontograma.vigentes():
+            registro.anular(usuario, f"Se anuló la evolución de la sesión: {motivo}")
+        for plan in planes:
+            plan.actualizar_por_avance()
 
 
 # ------------------------------------------------------------- odontograma

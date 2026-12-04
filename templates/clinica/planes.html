@@ -1,0 +1,33 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<div class="rejilla-evol">
+  <form method="post" class="tarjeta formulario">
+    {% csrf_token %}
+    <h2>Nuevo plan</h2>
+    {% if not hay_prestaciones %}<p class="aviso error">No hay prestaciones cargadas. Carga la lista de precios con <code>manage.py cargar_prestaciones</code> o desde Administración.</p>{% endif %}
+    {{ form.non_field_errors }}
+    {% for campo in form %}{% include "pacientes/_campo.html" %}{% endfor %}
+    <div class="acciones"><button type="submit">Crear plan</button></div>
+    <p class="nota"><a href="{% url 'clinica:prestaciones' %}">Ver lista de prestaciones y precios</a></p>
+  </form>
+
+  <section class="tarjeta">
+    <h2>Planes del paciente</h2>
+    {% for p in planes %}
+    <article class="evolucion">
+      <header class="encabezado">
+        <div>
+          <a href="{% url 'clinica:plan' paciente.pk p.pk %}"><strong>{{ p.nombre }}</strong></a>
+          {% if p.tipo == "alternativo" %}<span class="estado">Alternativo</span>{% endif %}
+          <span class="estado plan-{{ p.estado }}">{{ p.get_estado_display }}</span>
+        </div>
+        <strong>{{ p.total|floatformat:2 }} {{ CONSULTORIO_MONEDA }}</strong>
+      </header>
+      <p class="nota">{{ p.creado_en|date:"d/m/Y" }}{% if p.profesional %} · {{ p.profesional }}{% endif %} · realizado {{ p.total_realizado|floatformat:2 }} de {{ p.total|floatformat:2 }}</p>
+    </article>
+    {% empty %}
+    <p class="vacio">Sin planes. Crea el primero con el formulario.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

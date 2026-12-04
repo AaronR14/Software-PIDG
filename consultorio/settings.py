@@ -159,6 +159,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Datos del consultorio que aparecen en pantallas y presupuestos.
 CONSULTORIO_NOMBRE = os.environ.get("CONSULTORIO_NOMBRE", "Consultorio odontológico")
 CONSULTORIO_MONEDA = os.environ.get("CONSULTORIO_MONEDA", "USD")
+CONSULTORIO_VALIDEZ_PRESUPUESTO_DIAS = int(os.environ.get("CONSULTORIO_VALIDEZ_PRESUPUESTO_DIAS", "30"))
 # Código de país para los enlaces de WhatsApp cuando el teléfono se guardó
 # sin él (por ejemplo 0414-1234567). Supuesto: Venezuela (58).
 CONSULTORIO_CODIGO_PAIS = os.environ.get("CONSULTORIO_CODIGO_PAIS", "58")

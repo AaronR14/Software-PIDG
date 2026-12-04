@@ -52,6 +52,25 @@
 </div>
 
 <section class="tarjeta">
+  <div class="encabezado">
+    <h2>Planes y presupuestos</h2>
+    {% if ve_clinico %}<a href="{% url 'clinica:planes' paciente.pk %}">Crear o editar planes</a>{% endif %}
+  </div>
+  <ul class="lista-simple">
+    {% for p in planes %}
+    <li>
+      {% if ve_clinico %}<a href="{% url 'clinica:plan' paciente.pk p.pk %}">{{ p.nombre }}</a>{% else %}{{ p.nombre }}{% endif %}
+      · <span class="estado plan-{{ p.estado }}">{{ p.get_estado_display }}</span>{% if p.tipo == "alternativo" %} · alternativo{% endif %}
+      · {{ p.total|floatformat:2 }} {{ CONSULTORIO_MONEDA }}
+      · presupuesto PDF: <a href="{% url 'clinica:presupuesto' paciente.pk p.pk 'detallado' %}" target="_blank" rel="noopener">detallado</a>,
+      <a href="{% url 'clinica:presupuesto' paciente.pk p.pk 'total' %}" target="_blank" rel="noopener">solo total</a>,
+      <a href="{% url 'clinica:presupuesto' paciente.pk p.pk 'sin_montos' %}" target="_blank" rel="noopener">sin montos</a>
+    </li>
+    {% empty %}<li>Sin planes de tratamiento.</li>{% endfor %}
+  </ul>
+</section>
+
+<section class="tarjeta">
   <h2>Citas</h2>
   <div class="rejilla-2">
     <div>
