@@ -3,13 +3,17 @@
 Software web para un consultorio odontológico pequeño: agenda, pacientes, ficha clínica,
 odontograma, planes de tratamiento con presupuesto y cobros.
 
-Se usa con el navegador, desde el consultorio o desde casa, con usuario y contraseña. No es una web
-pública: los pacientes no tienen acceso. Lo usan los 6 odontólogos para las historias clínicas y la
-recepción para la administración, todos sobre la misma base de datos en la nube.
+Se usa con el navegador, con usuario y contraseña. No es una web pública: los pacientes no tienen
+acceso. Lo usan los 6 odontólogos para las historias clínicas y la recepción para la administración,
+todos sobre la misma base de datos.
 
-**Stack:** Python 3.13 y Django 5.2 (LTS, con soporte hasta 2028), PostgreSQL, páginas renderizadas en
-el servidor. Despliegue propuesto en Render (ver [docs/despliegue-nube.md](docs/despliegue-nube.md));
-nada se ha desplegado ni contratado todavía.
+**Cómo se instala:** cada PC abre el programa como una app con su propia ventana (instalada desde Edge
+o Chrome, sin instalar nada más), y los datos están en la nube: base de datos Neon (plan gratuito) y un
+servidor pequeño en Render (~USD 8 al mes). Plan, costos, seguridad y respaldos en
+[docs/despliegue-nube.md](docs/despliegue-nube.md). Nada se ha contratado.
+
+**Stack:** Python 3.13 y Django 5.2 (LTS, con soporte hasta 2028), PostgreSQL (SQLite para desarrollar),
+páginas renderizadas en el servidor.
 
 ## Para desarrollar
 
@@ -32,7 +36,7 @@ Pruebas: `python manage.py test tests`
 | Carpeta | Qué contiene |
 | --- | --- |
 | `consultorio/` | Configuración (lee variables de entorno, ver `.env.example`) |
-| `render.yaml`, `build.sh` | Plano de despliegue en Render |
+| `render.yaml`, `build.sh` | Plano del servidor en Render (la base va en Neon) |
 | `apps/cuentas/` | Usuario con rol, login, permisos y la base `Anulable` |
 | `apps/pacientes/` | Paciente |
 | `apps/agenda/` | Cita |
@@ -41,7 +45,7 @@ Pruebas: `python manage.py test tests`
 | `templates/` | Plantillas HTML |
 | `docs/modelo-datos.md` | Modelo de datos, anulación, versiones y roles |
 | `docs/ficha-clinica.md` | Ficha clínica: pestañas, supuestos y cómo ajustar los campos |
-| `docs/despliegue-nube.md` | Dónde alojarlo, costos y cómo se protegen los datos clínicos |
+| `docs/despliegue-nube.md` | App en cada PC y datos en la nube: costos, seguridad, respaldos e instalación |
 
 ## Roles
 
@@ -54,3 +58,5 @@ Pruebas: `python manage.py test tests`
   archivos se anulan con motivo, usuario y fecha. Los antecedentes guardan una versión nueva en cada cambio.
 - Toda apertura de una ficha clínica queda registrada (quién, cuándo, desde qué IP).
 - 5 intentos de contraseña fallidos bloquean ese usuario 30 minutos.
+- Respaldo: descarga semanal desde el menú **Respaldo** (solo administrador) o `python manage.py respaldar`,
+  y una prueba de restauración al mes.

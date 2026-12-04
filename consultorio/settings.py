@@ -3,6 +3,10 @@
 Los valores sensibles o que cambian entre equipos se leen de variables de
 entorno (ver `.env.example`). Sin variables, arranca en modo desarrollo con
 SQLite para poder probar en cualquier PC.
+
+Producción: servidor pequeño en la nube con la base de datos gestionada
+(ver docs/despliegue-nube.md). Cada PC del consultorio lo abre como app en su
+propia ventana; la clave de la base solo vive en el servidor.
 """
 
 import os
@@ -102,13 +106,17 @@ TEMPLATES = [
 WSGI_APPLICATION = "consultorio.wsgi.application"
 
 # Base de datos: DATABASE_URL=postgres://usuario:clave@host:5432/consultorio
-# Sin DATABASE_URL se usa SQLite local (solo para desarrollo).
-DATABASES = {
-    "default": dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
-    )
-}
+# Sin DATABASE_URL se usa SQLite en la carpeta del proyecto (desarrollo).
+if os.environ.get("DATABASE_URL"):
+    DATABASES = {"default": dj_database_url.config(conn_max_age=600)}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+            "OPTIONS": {"timeout": 20, "init_command": "PRAGMA journal_mode=WAL;"},
+        }
+    }
 
 AUTH_USER_MODEL = "cuentas.Usuario"
 LOGIN_URL = "login"
@@ -135,7 +143,16 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Archivos clínicos (Rx, fotos). No se sirven públicamente: se entregan por
 # una vista con permisos cuando se construya ese módulo.
 MEDIA_URL = "media/"
-MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", BASE_DIR / "media"))
+MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT") or BASE_DIR / "media")
+
+# Respaldos (comando `python manage.py respaldar`).
+RESPALDOS_DIR = Path(
+    os.environ.get("CONSULTORIO_RESPALDOS") or (MEDIA_ROOT.parent / "respaldos")
+)
+# Carpeta extra donde copiar cada respaldo (al correr el comando en una PC):
+# disco externo o carpeta de Google Drive/OneDrive. Vacío = no se copia.
+RESPALDO_EXTRA = os.environ.get("CONSULTORIO_RESPALDO_EXTRA", "")
+RESPALDOS_CONSERVAR = int(os.environ.get("CONSULTORIO_RESPALDOS_CONSERVAR", "30"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -151,13 +168,20 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_AGE = 8 * 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True
 
+# HTTPS: obligatorio en producción. DJANGO_HTTPS=false solo para pruebas
+# locales con DEBUG apagado.
+HTTPS = _env_bool("DJANGO_HTTPS", not DEBUG)
+
 if not DEBUG:
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    WHITENOISE_USE_FINDERS = not STATIC_ROOT.exists()
+
+if HTTPS and not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = _env_bool("DJANGO_SSL_REDIRECT", True)
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
-    SECURE_CONTENT_TYPE_NOSNIFF = True
 
 # Tamaño máximo de cada archivo clínico (Rx, fotos, PDF).
 CLINICA_MAX_ARCHIVO_MB = int(os.environ.get("CLINICA_MAX_ARCHIVO_MB", "20"))

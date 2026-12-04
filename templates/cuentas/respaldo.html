@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Respaldo de los datos</h1>
+<p>Descarga una copia completa de pacientes, citas, historias, odontogramas, planes y pagos en un solo archivo.
+Guárdalo en tu carpeta de Google Drive o en un disco externo. Hazlo al menos una vez por semana.</p>
+<p>Las radiografías y fotos no van en este archivo: quedan en el servidor y en sus copias diarias.</p>
+<form method="post" action="{% url 'descargar_respaldo' %}">{% csrf_token %}<button type="submit">Descargar respaldo ahora</button></form>
+<p class="marcador">El archivo contiene datos clínicos: no lo envíes por correo ni lo dejes en una PC compartida.</p>
+{% endblock %}

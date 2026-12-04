@@ -1,12 +1,7 @@
 # Plano para Render (https://render.com). No despliega nada por sí solo:
 # se usa al crear el servicio desde el panel de Render ("New > Blueprint").
-databases:
-  - name: consultorio-db
-    plan: basic-1gb
-    region: ohio
-    postgresMajorVersion: "17"
-    ipAllowList: []  # sin acceso desde internet: solo el servicio web la ve
-
+# La base de datos NO está aquí: es Neon (plan gratuito), en AWS us-east-2
+# (Ohio), la misma zona que este servicio. Su URL se pega en DATABASE_URL.
 services:
   - type: web
     name: consultorio
@@ -26,15 +21,15 @@ services:
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
-        fromDatabase:
-          name: consultorio-db
-          property: connectionString
+        sync: false  # URL de Neon con ?sslmode=require; solo vive aquí
       - key: DJANGO_ALLOWED_HOSTS
         sync: false
       - key: DJANGO_CSRF_TRUSTED_ORIGINS
         sync: false
       - key: DJANGO_MEDIA_ROOT
         value: /var/data/archivos
+      - key: CONSULTORIO_RESPALDOS
+        value: /var/data/respaldos
       - key: DJANGO_PROXY_COUNT
         value: "1"
       - key: PYTHON_VERSION
