@@ -70,13 +70,34 @@ class Prestacion(Auditado):
 # ------------------------------------------------ antecedentes y examen
 
 
+NEGACIONES = {"no", "ninguna", "ninguno", "niega", "nada", "negativo", "no refiere", "no conocidas",
+              "ninguna conocida", "-", "—", "n/a", "na"}
+
+
+def leer_si_no(datos, clave):
+    """(respuesta, detalle) de un campo sí/no.
+
+    Si la clave guarda un texto suelto (antes, p. ej., "Alergias" era texto
+    libre), se interpreta: "ninguna", "niega"… es No; otro texto es Sí con ese
+    texto como detalle.
+    """
+    valor = datos.get(clave)
+    detalle = (datos.get(f"{clave}_detalle") or "").strip()
+    if valor in ("si", "no") or valor in (None, ""):
+        return valor or "", detalle
+    texto = str(valor).strip()
+    if texto.lower().rstrip(".") in NEGACIONES:
+        return "no", detalle
+    return "si", " ".join(x for x in (texto, detalle) if x)
+
+
 def _texto_de(campo, datos):
     """Valor legible de un campo de la ficha, o "" si está vacío."""
     valor = datos.get(campo.clave)
     if isinstance(valor, list):
         return ", ".join(str(v) for v in valor)
     if campo.tipo == campos_ficha.SI_NO:
-        detalle = (datos.get(f"{campo.clave}_detalle") or "").strip()
+        valor, detalle = leer_si_no(datos, campo.clave)
         if valor == "si":
             return f"Sí. {detalle}".strip() if detalle else "Sí"
         if valor == "no":
@@ -117,13 +138,14 @@ class FichaConDatos(models.Model):
             for c in seccion.campos:
                 if not c.alerta:
                     continue
+                etiqueta = c.etiqueta_alerta or c.etiqueta
                 valor = self.datos.get(c.clave)
                 if c.tipo == campos_ficha.SI_NO:
+                    valor, detalle = leer_si_no(self.datos, c.clave)
                     if valor == "si":
-                        detalle = (self.datos.get(f"{c.clave}_detalle") or "").strip()
-                        salida.append(f"{c.etiqueta}: {detalle}" if detalle else c.etiqueta)
+                        salida.append(f"{etiqueta}: {detalle}" if detalle else etiqueta)
                 elif valor not in (None, ""):
-                    salida.append(f"{c.etiqueta}: {valor}")
+                    salida.append(f"{etiqueta}: {valor}")
         return salida
 
 

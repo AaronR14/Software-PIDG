@@ -13,6 +13,7 @@ from django.utils import timezone
 from . import campos_ficha, fdi
 from .models import (
     Anexo, Archivo, EstadoItem, EstadoPlan, Evolucion, HallazgoOdontograma, ItemPlan, PlanTratamiento, Prestacion,
+    leer_si_no,
     RegistroOdontograma,
     TipoArchivo,
 )
@@ -28,13 +29,28 @@ class FichaDinamicaForm(forms.Form):
     """
 
     def __init__(self, *args, secciones, inicial=None, **kwargs):
-        super().__init__(*args, initial=dict(inicial or {}), **kwargs)
+        inicial = dict(inicial or {})
+        self._anteriores = dict(inicial)
+        for seccion in secciones:
+            for c in seccion.campos:
+                if c.tipo == campos_ficha.SI_NO and c.clave in inicial:
+                    # Un texto suelto de antes se muestra como Sí/No + detalle.
+                    inicial[c.clave], inicial[f"{c.clave}_detalle"] = leer_si_no(inicial, c.clave)
+        super().__init__(*args, initial=inicial, **kwargs)
         self.secciones = secciones
-        self._anteriores = dict(inicial or {})
         for seccion in secciones:
             for c in seccion.campos:
                 for nombre, campo in self._campos_de(c):
                     self.fields[nombre] = campo
+
+    def clean(self):
+        datos = super().clean()
+        for seccion in self.secciones:
+            for c in seccion.campos:
+                if (c.tipo == campos_ficha.SI_NO and c.detalle_obligatorio and datos.get(c.clave) == "si"
+                        and not (datos.get(f"{c.clave}_detalle") or "").strip()):
+                    self.add_error(f"{c.clave}_detalle", "Indica cuál.")
+        return datos
 
     @staticmethod
     def _campos_de(c):
@@ -43,7 +59,7 @@ class FichaDinamicaForm(forms.Form):
             yield c.clave, forms.ChoiceField(choices=SI_NO_OPCIONES, widget=forms.RadioSelect, **comunes)
             yield f"{c.clave}_detalle", forms.CharField(
                 label=f"{c.etiqueta}: detalle", required=False, max_length=500,
-                widget=forms.TextInput(attrs={"placeholder": "Detalle"}),
+                widget=forms.TextInput(attrs={"placeholder": c.detalle, "data-obligatorio": "1" if c.detalle_obligatorio else "0"}),
             )
         elif c.tipo == "texto_largo":
             yield c.clave, forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), max_length=5000, **comunes)
