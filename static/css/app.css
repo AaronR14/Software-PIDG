@@ -326,3 +326,10 @@ svg.perio-grafico .fondo { fill: none; stroke: #1570ef; stroke-width: 2; stroke-
   .perio-tabla { zoom: .78; }
 }
 #form-anexo .barra-guardar { z-index: 3; }
+svg.perio-grafico .corona, svg.perio-grafico .raiz { fill: #fff; stroke: #2f5d57; stroke-width: 1.3; stroke-linejoin: round; }
+svg.perio-grafico .implante { fill: #eef1f6; stroke: #6b7a90; stroke-width: 1.2; }
+svg.perio-grafico .guia { stroke: rgba(150, 170, 178, .22); }
+svg.perio-grafico .guia3 { stroke: rgba(150, 170, 178, .4); }
+.perio-pron { width: 100%; padding: 1px; font-size: .75rem; border: 1px solid var(--borde); border-radius: 4px; background: #fff; }
+.perio-valor.pron-C { color: #b54708; font-weight: 700; }
+.perio-valor.pron-D, .perio-valor.pron-S { color: #b42318; font-weight: 800; }

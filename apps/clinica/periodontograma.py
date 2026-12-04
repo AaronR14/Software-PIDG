@@ -5,6 +5,7 @@ Se guarda dentro de `Anexo.datos["periodontograma"]` como:
     {"dientes": {"16": {
         "estado": "presente" | "ausente" | "implante",
         "movilidad": 0-3 o None,
+        "pronostico": "F" | "C" | "D" | "S" | None,   # Kwok y Caton: favorable, cuestionable, desfavorable, sin esperanza
         "furca": {"v": 0-3, "m": ..., "d": ..., "l": ...},   # solo las entradas que tiene ese diente
         "v": {"ps": [d, c, m], "mg": [d, c, m], "sangrado": [bool]*3, "placa": [...], "supuracion": [...]},
         "l": {...igual, por palatino / lingual...},
@@ -27,6 +28,7 @@ CARAS = ("v", "l")
 MEDIDAS = ("ps", "mg")
 MARCAS = ("sangrado", "placa", "supuracion")
 ESTADOS = ("presente", "ausente", "implante")
+PRONOSTICOS = {"F": "favorable", "C": "cuestionable", "D": "desfavorable", "S": "sin esperanza"}
 
 ORDEN_SUPERIOR = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28]
 ORDEN_INFERIOR = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38]
@@ -54,6 +56,7 @@ def _diente_vacio(diente, estado="presente"):
     return {
         "estado": estado,
         "movilidad": None,
+        "pronostico": None,
         "furca": {k: None for k in furcas_de(diente)},
         **{cara: {"ps": [None] * 3, "mg": [None] * 3, **{m: [False] * 3 for m in MARCAS}} for cara in CARAS},
     }
@@ -97,6 +100,10 @@ def limpiar(crudo):
         if estado == "ausente":
             continue
         limpio["movilidad"] = _entero(d.get("movilidad"), 0, 3, f"Movilidad del {diente}")
+        pron = d.get("pronostico") or None
+        if pron is not None and pron not in PRONOSTICOS:
+            raise ValueError(f"Diente {diente}: pronóstico inválido.")
+        limpio["pronostico"] = pron
         for k in limpio["furca"]:
             limpio["furca"][k] = _entero((d.get("furca") or {}).get(k), 0, 3, f"Furca del {diente}")
         for cara in CARAS:
@@ -156,6 +163,7 @@ def resumen(datos):
     presentes = implantes = 0
     movilidad = []
     furcas = []
+    pronosticos = {}
     for clave in map(str, DIENTES):
         d = dientes.get(clave)
         if not d or d.get("estado") == "ausente":
@@ -163,6 +171,8 @@ def resumen(datos):
         presentes += 1
         if d.get("estado") == "implante":
             implantes += 1
+        if d.get("pronostico") in PRONOSTICOS:
+            pronosticos.setdefault(PRONOSTICOS[d["pronostico"]], []).append(clave)
         if d.get("movilidad"):
             movilidad.append(f"{clave} (grado {d['movilidad']})")
         for k, v in (d.get("furca") or {}).items():
@@ -213,6 +223,7 @@ def resumen(datos):
         "estadio_sugerido": estadio_por_nic(nic_interproximal_max),
         "movilidad": movilidad,
         "furcas": furcas,
+        "pronosticos": [f"{k}: {', '.join(v)}" for k, v in pronosticos.items() if k != "favorable"],
         "medido": ps_n > 0,
     }
 

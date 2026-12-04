@@ -193,6 +193,24 @@
     });
   }
 
+  var PRONOSTICOS = [["", "—"], ["F", "Favorable"], ["C", "Cuestionable"], ["D", "Desfavorable"], ["S", "Sin esperanza"]];
+  function filaPronostico(dientes) {
+    return fila("Pronóstico", dientes, function (c, n, d) {
+      if (!editable) { c.appendChild(el("span", "perio-valor pron-" + (d.pronostico || ""), d.pronostico || "")); return; }
+      var s = el("select", "perio-pron");
+      s.title = "Pronóstico individual " + n + " (Kwok y Caton)";
+      PRONOSTICOS.forEach(function (o) {
+        var op = el("option", "", o[0] || "—");
+        op.title = o[1];
+        op.value = o[0];
+        if ((d.pronostico || "") === o[0]) op.selected = true;
+        s.appendChild(op);
+      });
+      s.addEventListener("change", function () { d.pronostico = s.value || null; guardar(); });
+      c.appendChild(s);
+    }, "pronostico");
+  }
+
   function filaMovilidad(dientes) {
     return fila("Movilidad", dientes, function (c, n, d) {
       if (d.estado === "implante") return;
@@ -200,10 +218,75 @@
     }, "movilidad");
   }
 
+
+  // ----------------------------------------------------- dibujo del diente
+  // Silueta esquemática (propia, no calcada) de cada diente: corona hacia oclusal desde la línea
+  // amelocementaria (y = 0 mm) y raíz hacia apical, con medidas promedio en mm.
+  var FORMA = {
+    // pieza: [tipo, alto de corona, largo de raíz, ancho en LAC (fracción de columna), ancho máximo]
+    sup: { 1: ["incisivo", 10.5, 13, .46, .66], 2: ["incisivo", 9, 13, .38, .56], 3: ["canino", 10, 17, .48, .68],
+           4: ["premolar", 8.5, 14, .5, .7], 5: ["premolar", 8.5, 14, .48, .68], 6: ["molar", 7.5, 13, .66, .9],
+           7: ["molar", 7, 12.5, .62, .86], 8: ["molar", 6.5, 11, .58, .8] },
+    inf: { 1: ["incisivo", 9, 12.5, .3, .44], 2: ["incisivo", 9.5, 14, .32, .46], 3: ["canino", 11, 16, .44, .62],
+           4: ["premolar", 8.5, 14, .46, .64], 5: ["premolar", 8, 14.5, .46, .64], 6: ["molar", 7.5, 14, .68, .92],
+           7: ["molar", 7, 13, .64, .88], 8: ["molar", 6.5, 11, .58, .82] }
+  };
+
+  function dibujoDiente(n, cara, implante, cx, y) {
+    var c = Math.floor(n / 10), superior = c === 1 || c === 2;
+    var f = FORMA[superior ? "sup" : "inf"][n % 10];
+    var tipo = f[0], h = f[1], L = f[2], a = f[3] * ANCHO / 2, b = f[4] * ANCHO / 2;
+    // Hacia distal en pantalla: cuadrantes 1 y 4 a la izquierda, 2 y 3 a la derecha.
+    var dist = (c === 1 || c === 4) ? -1 : 1;
+    function P(x, mm) { return (cx + x).toFixed(1) + "," + y(mm).toFixed(1); }
+    function C(x1, m1, x2, m2, x3, m3) { return " C" + P(x1, m1) + " " + P(x2, m2) + " " + P(x3, m3); }
+
+    // Corona
+    var d = "M" + P(-a, 0) + C(-a, -h * .25, -b, -h * .4, -b, -h * .65);
+    var lingual = cara === "l";
+    if (tipo === "incisivo") {
+      d += C(-b, -h * .9, -b * .85, -h, -b * .55, -h) + " L" + P(b * .55, -h) + C(b * .85, -h, b, -h * .9, b, -h * .65);
+    } else if (tipo === "canino") {
+      d += C(-b, -h * .82, -b * .45, -h * .88, 0, -h) + C(b * .45, -h * .88, b, -h * .82, b, -h * .65);
+    } else if (tipo === "premolar") {
+      var p = lingual ? .9 : 1;
+      d += C(-b, -h * .85, -b * .5, -h * p, 0, -h * p) + C(b * .5, -h * p, b, -h * .85, b, -h * .65);
+    } else {
+      d += C(-b, -h * .95, -b * .7, -h, -b * .45, -h) + C(-b * .2, -h, -b * .12, -h * .86, 0, -h * .86) +
+           C(b * .12, -h * .86, b * .2, -h, b * .45, -h) + C(b * .7, -h, b, -h * .95, b, -h * .65);
+    }
+    d += C(b, -h * .4, a, -h * .25, a, 0) + " Z";
+    var piezas = [{ d: d, "class": "corona" }];
+
+    if (implante) {
+      var w = a * .75, Li = 11, r = "M" + P(-w, 0) + " L" + P(-w * .8, Li - 1.2) + C(-w * .7, Li, w * .7, Li, w * .8, Li - 1.2) + " L" + P(w, 0) + " Z";
+      for (var k = 1.5; k < Li - 1; k += 1.5) r += " M" + P(-w * (1 - k / Li * .2), k) + " L" + P(w * (1 - k / Li * .2), k + .5);
+      piezas.push({ d: r, "class": "implante" });
+      return piezas;
+    }
+
+    // Raíces: inclinadas un poco hacia distal.
+    var t = dist * a * .25;
+    var raices;
+    if (tipo === "molar" && !(superior && lingual)) {
+      var fur = superior ? 4 : 3.5;
+      raices = "M" + P(-a, 0) + C(-a * 1.05, L * .35, -a * .95 + t, L * .8, -a * .6 + t, L) +
+               C(-a * .3 + t, L * .95, -a * .2 + t, L * .55, 0, fur) +
+               C(a * .2 + t, L * .55, a * .3 + t, L * .95, a * .6 + t, L * .97) +
+               C(a * .95 + t, L * .8, a * 1.05, L * .35, a, 0);
+    } else {
+      var ap = tipo === "molar" ? .45 : .28;
+      raices = "M" + P(-a, 0) + C(-a, L * .4, -a * ap * 1.6 + t, L * .85, t, L) +
+               C(a * ap * 1.6 + t, L * .85, a, L * .4, a, 0);
+    }
+    piezas.unshift({ d: raices, "class": "raiz" });
+    return piezas;
+  }
+
   // ----------------------------------------------------------- gráfico
   function grafico(dientes, cara, superior) {
     var NS = "http://www.w3.org/2000/svg";
-    var mmArriba = 16, mmAbajo = 5;
+    var mmArriba = 19, mmAbajo = 12;
     var alto = (mmArriba + mmAbajo) * K + 8;
     var ancho = ANCHO * dientes.length;
     var y0 = superior ? 4 + mmArriba * K : 4 + mmAbajo * K;
@@ -223,6 +306,11 @@
       if (d.estado !== "presente") {
         nodo("rect", { x: t * ANCHO, y: 0, width: ANCHO, height: alto, "class": "fondo-" + d.estado });
       }
+    });
+    dientes.forEach(function (n, t) {
+      var d = diente(n);
+      if (d.estado === "ausente") return;
+      dibujoDiente(n, cara, d.estado === "implante", t * ANCHO + ANCHO / 2, y).forEach(function (a) { nodo("path", a); });
     });
     for (var mm = -mmAbajo; mm <= mmArriba; mm++) {
       nodo("line", { x1: 0, x2: ancho, y1: y(mm), y2: y(mm), "class": mm === 0 ? "lac" : (mm % 3 === 0 ? "guia3" : "guia") });
@@ -294,13 +382,13 @@
     var nums = filaDientes(dientes);
     var partes;
     if (superior) {
-      partes = [nums, filaMovilidad(dientes)]
+      partes = [nums, filaMovilidad(dientes), filaPronostico(dientes)]
         .concat(bloqueCara(dientes, "v", true, true))
         .concat(bloqueCara(dientes, "l", true, false));
     } else {
       partes = bloqueCara(dientes, "l", false, true)
         .concat(bloqueCara(dientes, "v", false, false))
-        .concat([filaMovilidad(dientes), nums]);
+        .concat([filaPronostico(dientes), filaMovilidad(dientes), nums]);
     }
     partes.forEach(function (p) { tabla.appendChild(p); });
     rellenarDientes(nums, dientes);

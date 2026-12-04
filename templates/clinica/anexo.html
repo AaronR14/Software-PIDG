@@ -24,6 +24,7 @@
   </div>
   <p class="nota">NIC interproximal máximo: <strong>{{ resumen.nic_interproximal_max|default:"—" }} mm</strong>{% if resumen.estadio_sugerido %} → orienta a <strong>estadio {{ resumen.estadio_sugerido }}</strong> (falta sumar pérdida ósea, dientes perdidos y complejidad){% endif %}. Dientes con NIC interproximal: {{ resumen.dientes_nic }}{% if resumen.dientes_nic_pct is not None %} ({{ resumen.dientes_nic_pct }} % → {% if resumen.dientes_nic_pct < 30 %}localizada{% else %}generalizada{% endif %}){% endif %}.
   {% if resumen.movilidad %}<br>Movilidad: {{ resumen.movilidad|join:", " }}.{% endif %}
+  {% if resumen.pronosticos %}<br>Pronóstico individual: {{ resumen.pronosticos|join:"; " }}.{% endif %}
   {% if resumen.furcas %}<br>Furcas: {{ resumen.furcas|join:", " }}.{% endif %}
   {% if resumen.supuracion %}<br>Sitios con supuración: {{ resumen.supuracion }}.{% endif %}
   {% if previo %}<br>Comparado con el periodontograma del {{ previo.evolucion.fecha|date:"d/m/Y" }}.{% endif %}</p>

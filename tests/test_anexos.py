@@ -124,6 +124,7 @@ class PeriodontogramaTests(Base):
         d16["v"]["mg"] = [1, 0, 2]
         d16["v"]["sangrado"] = [True, False, True]
         d16["movilidad"] = 1
+        d16["pronostico"] = "C"
         d16["furca"]["v"] = 2
         p["dientes"]["18"]["estado"] = "ausente"
         p["dientes"]["18"]["v"]["ps"] = [9, 9, 9]  # de un ausente no se guarda nada
@@ -136,6 +137,11 @@ class PeriodontogramaTests(Base):
             periodontograma.limpiar(json.dumps(p))
         with self.assertRaises(ValueError):
             periodontograma.limpiar("{no es json")
+        p["dientes"]["11"]["v"]["ps"] = [3, None, None]
+        p["dientes"]["11"]["pronostico"] = "X"
+        with self.assertRaises(ValueError):
+            periodontograma.limpiar(json.dumps(p))
+        p["dientes"]["11"]["pronostico"] = None
         p["dientes"]["11"]["v"]["ps"] = [3, None, None]
         p["dientes"]["99"] = {"estado": "presente"}
         limpio = periodontograma.limpiar(json.dumps(p))
@@ -168,6 +174,7 @@ class PeriodontogramaTests(Base):
         self.assertEqual(res["estadio_sugerido"], "III o IV")
         self.assertEqual(res["movilidad"], ["16 (grado 1)"])
         self.assertEqual(res["furcas"], ["16V (grado 2)"])
+        self.assertEqual(res["pronosticos"], ["cuestionable: 16"])
         pagina = self.client.get(self.url("anexo", anexo.pk))
         self.assertContains(pagina, "Sangrado al sondaje")
         self.assertContains(pagina, "estadio III o IV")

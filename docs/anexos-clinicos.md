@@ -21,14 +21,14 @@ y llenan los odontólogos; recepción recibe 403, igual que el resto de la ficha
 
 ## Periodontograma
 
-Por diente: estado (presente, ausente, implante: clic en el número), movilidad (0-3) y furcas (0-3; molares
+Por diente: estado (presente, ausente, implante: clic en el número), movilidad (0-3), pronóstico individual (Kwok y Caton: favorable, cuestionable, desfavorable, sin esperanza) y furcas (0-3; molares
 superiores V, M y D por palatino, molares inferiores V y L, 14 y 24 M y D). Por sitio (3 por vestibular y 3
 por palatino/lingual): profundidad de sondaje (PS), margen gingival (MG), sangrado, placa y supuración.
 
 - **MG** = distancia del límite amelocementario al margen: **positivo si hay recesión**, negativo si el
   margen está por encima (agrandamiento). **NIC = PS + MG** se calcula solo.
 - Al escribir un dígito el cursor salta al sitio siguiente (se desactiva para medidas de 10 mm o más).
-- El gráfico dibuja el margen (rojo) y el fondo de la bolsa (azul) sobre la línea amelocementaria.
+- El gráfico dibuja cada diente (corona y raíces, vista vestibular y palatina/lingual; los implantes como implante) y encima el margen (rojo) y el fondo de la bolsa (azul) desde la línea amelocementaria, en escala de mm. Los dibujos son siluetas propias con medidas promedio.
 - Resumen: % de sangrado al sondaje, % de placa, sondaje y NIC medios, sitios PS 4-5 y ≥ 6 mm, NIC
   interproximal máximo con el **estadio orientativo** (AAP/EFP 2017) y la extensión (< 30 % localizada),
   dientes con movilidad y furcas. Si hay uno anterior, compara con él.
