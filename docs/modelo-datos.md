@@ -35,7 +35,8 @@ erDiagram
 | `Evolucion` | clinica | Lo que se hizo en la sesión | Sí |
 | `RegistroOdontograma` | clinica | Una marca en un diente FDI y sus caras | Sí, y versiona |
 | `Archivo` | clinica | Rx, fotos y documentos | Sí |
-| `Pago` | caja | Monto, medio, referencia, plan y cita opcionales | Sí |
+| `Pago` | caja | Monto en USD, medio, Bs y tasa si entró en bolívares, odontólogo, referencia, plan y cita opcionales | Sí |
+| `CierreCaja` | caja | Cierre de un día: efectivo contado y totales del momento | Sí (se reabre con motivo) |
 
 ## Anulación
 

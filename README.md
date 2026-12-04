@@ -42,11 +42,12 @@ Pruebas: `python manage.py test tests`
 | `apps/pacientes/` | Paciente |
 | `apps/agenda/` | Cita |
 | `apps/clinica/` | Prestación, plan, ítem, evolución, odontograma, archivo |
-| `apps/caja/` | Pago |
+| `apps/caja/` | Pago, recibo y cierre de caja |
 | `templates/` | Plantillas HTML |
 | `docs/modelo-datos.md` | Modelo de datos, anulación, versiones y roles |
 | `docs/ficha-clinica.md` | Ficha clínica: pestañas, supuestos y cómo ajustar los campos |
 | `docs/plan-tratamiento.md` | Plan de tratamiento, presupuesto en PDF y cómo cargar la lista de precios |
+| `docs/caja.md` | Cobros, medios de pago, recibo, caja del día, cierre y supuestos |
 | `docs/despliegue-nube.md` | App en cada PC y datos en la nube: costos, seguridad, respaldos e instalación |
 
 ## Roles

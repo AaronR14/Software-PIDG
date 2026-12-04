@@ -166,3 +166,28 @@ a.estado { text-decoration: none; color: var(--texto); }
 .lista-precios tr.grupo th { background: #f1f5f9; color: var(--texto); font-size: .9rem; }
 .lista-precios input.precio { width: 7.5rem; padding: .3rem; border: 1px solid var(--borde); border-radius: 6px; text-align: right; font: inherit; }
 .barra-guardar { position: sticky; bottom: 0; background: var(--fondo); padding: .75rem 0; }
+
+/* ---- Caja ---- */
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.cifra { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; padding: .9rem 1.1rem; display: flex; flex-direction: column; gap: .15rem; }
+.cifra span { color: #6b7280; font-size: .85rem; }
+.cifra strong { font-size: 1.45rem; }
+.cifra small { color: #6b7280; font-size: .8rem; }
+.fila-campos { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.fila-campos > .campo { flex: 1 1 180px; }
+.fila-campos[hidden] { display: none; }
+.tabla tfoot th { color: var(--texto); }
+.tabla-envoltura.sin-borde { border: 0; }
+.aviso.cerrada { background: #fef3c7; }
+.aviso.warning { background: #fef3c7; }
+.aviso.success { background: #dcfce7; }
+a.mini-boton { padding: .25rem .6rem; font-size: .85rem; }
+button.secundario-btn { background: var(--tarjeta); color: var(--acento); border: 1px solid var(--borde); }
+tr.anulado td { color: #9ca3af; }
+@media print {
+  .barra, .no-imprimir, .aviso:not(.cerrada) { display: none !important; }
+  body { background: #fff; }
+  .tarjeta, .cifra { border-color: #ccc; break-inside: avoid; }
+}
+a.mini-cobrar { padding: .2rem .45rem; font-size: .75rem; border-radius: 5px; background: #fef3c7; color: #92400e; text-decoration: none; }
+.rejilla-2 > .tarjeta + .tarjeta { margin-top: 0; }

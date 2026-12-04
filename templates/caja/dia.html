@@ -1,6 +1,128 @@
 {% extends "base.html" %}
+{% block titulo %}Caja del {{ dia|date:"d/m/Y" }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
 {% block contenido %}
-<h1>Caja del {{ hoy|date:"j \d\e F" }}</h1>
-<p class="marcador">Pendiente: registrar pagos y lista de pacientes con deuda.</p>
-<ul>{% for m in por_medio %}<li>{{ m.medio }}: {{ m.total }} {{ CONSULTORIO_MONEDA }}</li>{% empty %}<li>Sin pagos hoy.</li>{% endfor %}</ul>
+<div class="encabezado">
+  <h1>Caja del {{ dia|date:"l j \d\e F" }}{% if es_hoy %} <small class="nota">(hoy)</small>{% endif %}</h1>
+  <div class="acciones no-imprimir">
+    <a class="boton secundario" href="?fecha={{ anterior|date:'Y-m-d' }}">← Día anterior</a>
+    {% if siguiente %}<a class="boton secundario" href="?fecha={{ siguiente|date:'Y-m-d' }}">Día siguiente →</a>{% endif %}
+    <form method="get" class="ir-a"><input type="date" name="fecha" value="{{ dia|date:'Y-m-d' }}"><button class="mini">Ir</button></form>
+    <a class="boton secundario" href="{% url 'caja:liquidacion' %}?desde={{ dia|date:'Y-m-d' }}&hasta={{ dia|date:'Y-m-d' }}">Liquidación</a>
+    <button type="button" class="secundario-btn" onclick="window.print()">Imprimir</button>
+  </div>
+</div>
+
+{% if cierre %}
+<p class="aviso cerrada">Caja cerrada por {{ cierre.creado_por }} el {{ cierre.creado_en|date:"d/m/Y H:i" }}. No se pueden registrar ni anular pagos de este día.</p>
+{% endif %}
+
+<div class="cifras">
+  <div class="cifra"><span>Cobrado</span><strong>{{ resumen.total|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong><small>{{ resumen.n }} pago{{ resumen.n|pluralize }}</small></div>
+  <div class="cifra"><span>Entró en bolívares</span><strong>Bs {{ resumen.total_bs|floatformat:"2g" }}</strong><small>pago móvil, transferencia, punto y efectivo Bs</small></div>
+  <div class="cifra"><span>Realizado en sesiones</span><strong>{{ resumen.total_producido|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong><small>lo que se cargó a las cuentas</small></div>
+</div>
+
+<div class="rejilla-2">
+  <section class="tarjeta">
+    <h2>Por medio de pago</h2>
+    <table class="tabla compacta">
+      <thead><tr><th>Medio</th><th class="num">Pagos</th><th class="num">{{ CONSULTORIO_MONEDA }}</th><th class="num">Bs</th></tr></thead>
+      <tbody>
+        {% for m in resumen.por_medio %}
+        <tr><td>{{ m.etiqueta }}</td><td class="num">{{ m.n }}</td><td class="num">{{ m.usd|floatformat:"2g" }}</td><td class="num">{% if m.bs is not None %}{{ m.bs|floatformat:"2g" }}{% else %}—{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="4" class="vacio">Sin pagos este día.</td></tr>{% endfor %}
+      </tbody>
+      {% if resumen.por_medio %}<tfoot><tr><th>Total</th><th class="num">{{ resumen.n }}</th><th class="num">{{ resumen.total|floatformat:"2g" }}</th><th class="num">{{ resumen.total_bs|floatformat:"2g" }}</th></tr></tfoot>{% endif %}
+    </table>
+  </section>
+  <section class="tarjeta">
+    <h2>Por odontólogo</h2>
+    <table class="tabla compacta">
+      <thead><tr><th>Odontólogo</th><th class="num">Pagos</th><th class="num">Cobrado</th><th class="num">Realizado</th></tr></thead>
+      <tbody>
+        {% for o in resumen.por_odontologo %}
+        <tr><td>{{ o.nombre }}</td><td class="num">{{ o.n }}</td><td class="num">{{ o.cobrado|floatformat:"2g" }}</td><td class="num">{{ o.producido|floatformat:"2g" }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="vacio">Sin movimientos este día.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <p class="nota">Cobrado: pagos atribuidos al odontólogo. Realizado: valor de lo que marcó como hecho en sus sesiones de ese día.</p>
+  </section>
+</div>
+
+<section class="tarjeta">
+  <div class="encabezado"><h2>Pagos del día</h2></div>
+  <div class="tabla-envoltura sin-borde">
+  <table class="tabla compacta">
+    <thead><tr><th>Hora</th><th>Recibo</th><th>Paciente</th><th>Medio</th><th>Referencia</th><th>Odontólogo</th><th class="num">Bs</th><th class="num">{{ CONSULTORIO_MONEDA }}</th><th class="no-imprimir"></th></tr></thead>
+    <tbody>
+      {% for p in pagos %}
+      <tr class="{% if p.anulado %}anulado{% endif %}">
+        <td>{{ p.fecha|time:"H:i" }}</td>
+        <td><a href="{% url 'caja:pago' p.pk %}">{{ p.numero }}</a></td>
+        <td><a href="{% url 'caja:cuenta' p.paciente_id %}">{{ p.paciente }}</a></td>
+        <td>{{ p.get_medio_display }}</td>
+        <td>{{ p.referencia|default:"" }}</td>
+        <td>{{ p.odontologo|default:"Sin asignar" }}</td>
+        <td class="num">{% if p.monto_bs %}{{ p.monto_bs|floatformat:"2g" }}{% endif %}</td>
+        <td class="num">{% if p.anulado %}<s>{{ p.monto|floatformat:"2g" }}</s>{% else %}{{ p.monto|floatformat:"2g" }}{% endif %}</td>
+        <td class="no-imprimir">{% if p.anulado %}<span class="etiqueta-anulado" title="{{ p.motivo_anulacion }}">Anulado</span>{% else %}<a href="{% url 'caja:recibo' p.pk %}" target="_blank" rel="noopener">Recibo</a>{% endif %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="9" class="vacio">Sin pagos este día.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="tarjeta">
+  <h2>Cierre de caja</h2>
+  {% if cierre %}
+  <dl class="datos">
+    <dt>Efectivo en dólares</dt><dd>esperado {{ cierre.resumen.efectivo_usd_esperado|floatformat:"2g" }} · contado {{ cierre.efectivo_usd_contado|floatformat:"2g" }}{% if cierre.diferencia_usd %} · <span class="deuda">diferencia {{ cierre.diferencia_usd|floatformat:"2g" }}</span>{% endif %}</dd>
+    <dt>Efectivo en bolívares</dt><dd>esperado {{ cierre.resumen.efectivo_bs_esperado|floatformat:"2g" }} · contado {{ cierre.efectivo_bs_contado|floatformat:"2g" }}{% if cierre.diferencia_bs %} · <span class="deuda">diferencia {{ cierre.diferencia_bs|floatformat:"2g" }}</span>{% endif %}</dd>
+    <dt>Total cobrado al cierre</dt><dd>{{ cierre.resumen.total|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</dd>
+    {% if cierre.notas %}<dt>Notas</dt><dd>{{ cierre.notas|linebreaksbr }}</dd>{% endif %}
+  </dl>
+  <div class="no-imprimir">{% url 'caja:reabrir' cierre.pk as accion %}<details class="anular"><summary>Reabrir la caja</summary>
+    <form method="post" action="{{ accion }}">{% csrf_token %}<input type="text" name="motivo" required maxlength="500" placeholder="Motivo (obligatorio)"><button type="submit" class="mini peligro">Reabrir</button></form></details></div>
+  {% else %}
+  <form method="post" action="{% url 'caja:cerrar' %}" class="formulario no-imprimir">
+    {% csrf_token %}
+    <input type="hidden" name="fecha" value="{{ dia|date:'Y-m-d' }}">
+    <p class="nota">Cuenta el efectivo de la gaveta y escríbelo. Lo esperado: {{ resumen.efectivo_usd_esperado|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }} y Bs {{ resumen.efectivo_bs_esperado|floatformat:"2g" }}. Al cerrar ya no se registran ni anulan pagos de este día.</p>
+    <div class="fila-campos">
+      {% for campo in form_cierre %}{% include "pacientes/_campo.html" %}{% endfor %}
+    </div>
+    <button type="submit">Cerrar la caja del {{ dia|date:"d/m" }}</button>
+  </form>
+  {% endif %}
+  {% for c in cierres_anulados %}<p class="nota">Cierre de las {{ c.creado_en|date:"H:i" }} reabierto por {{ c.anulado_por }} el {{ c.anulado_en|date:"d/m H:i" }}: {{ c.motivo_anulacion }}</p>{% endfor %}
+</section>
+
+<div class="rejilla-2 no-imprimir">
+  <section class="tarjeta">
+    <h2>Pacientes de este día</h2>
+    <table class="tabla compacta">
+      <tbody>
+      {% for p in del_dia %}
+        <tr><td><a href="{% url 'caja:cuenta' p.pk %}">{{ p }}</a></td>
+          <td class="num {% if p.saldo_db > 0 %}deuda{% elif p.saldo_db < 0 %}a-favor{% endif %}">{{ p.saldo_db|floatformat:"2g" }}</td>
+          <td>{% if not cierre %}<a class="boton mini-boton" href="{% url 'caja:cobrar' p.pk %}">Cobrar</a>{% endif %}</td></tr>
+      {% empty %}<tr><td class="vacio">Nadie con cita o sesión este día.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <p class="nota">Para cobrar a otro paciente, búscalo en <a href="{% url 'pacientes:lista' %}">Pacientes</a> y usa «Cobrar».</p>
+  </section>
+  <section class="tarjeta">
+    <h2>Pacientes con deuda</h2>
+    <p>{{ n_con_deuda }} paciente{{ n_con_deuda|pluralize }} deben en total <strong class="deuda">{{ deuda_total|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong>.</p>
+    <table class="tabla compacta">
+      <tbody>
+      {% for p in con_deuda %}
+        <tr><td><a href="{% url 'caja:cuenta' p.pk %}">{{ p }}</a></td><td>{{ p.telefono }}</td><td class="num deuda">{{ p.saldo_db|floatformat:"2g" }}</td></tr>
+      {% empty %}<tr><td class="vacio">Nadie debe.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% if n_con_deuda > 30 %}<p class="nota">Se muestran los 30 con mayor deuda. La lista completa está en <a href="{% url 'pacientes:lista' %}?deuda=1">Pacientes</a>.</p>{% endif %}
+  </section>
+</div>
 {% endblock %}

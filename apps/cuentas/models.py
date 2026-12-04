@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -16,6 +17,11 @@ class Usuario(AbstractUser):
     """
 
     rol = models.CharField(max_length=20, choices=Rol.choices, default=Rol.RECEPCION)
+    porcentaje_clinica = models.DecimalField(
+        "porcentaje para la clínica", max_digits=5, decimal_places=2, default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text="Parte de lo que cobra este odontólogo que queda para la clínica (0 a 100).",
+    )
 
     class Meta:
         verbose_name = "usuario"
