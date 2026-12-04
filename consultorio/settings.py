@@ -3,6 +3,11 @@
 Los valores sensibles o que cambian entre equipos se leen de variables de
 entorno (ver `.env.example`). Sin variables, arranca en modo desarrollo con
 SQLite para poder probar en cualquier PC.
+
+Hay dos formas de instalarlo con los mismos ajustes:
+- Servidor en la red local del consultorio: `servidor.py` (ver
+  docs/despliegue-red-local.md). Sin internet y sin costo mensual.
+- Nube: render.yaml (ver docs/despliegue-nube.md), para más adelante.
 """
 
 import os
@@ -22,9 +27,27 @@ def _env_bool(nombre, por_defecto=False):
 
 DEBUG = _env_bool("DJANGO_DEBUG", True)
 
+# Carpeta de datos del servidor local (base SQLite si no hay PostgreSQL,
+# archivos clínicos, respaldos y la clave secreta). Vacía en la nube.
+DATOS_DIR = Path(os.environ["CONSULTORIO_DATOS"]) if os.environ.get("CONSULTORIO_DATOS") else None
+
+
+def _clave_guardada(carpeta):
+    """Genera la clave secreta una sola vez y la guarda en la carpeta de datos."""
+    from django.core.management.utils import get_random_secret_key
+
+    archivo = carpeta / "clave_secreta.txt"
+    if not archivo.exists():
+        carpeta.mkdir(parents=True, exist_ok=True)
+        archivo.write_text(get_random_secret_key())
+    return archivo.read_text().strip()
+
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
-    if not DEBUG:
+    if DATOS_DIR:
+        SECRET_KEY = _clave_guardada(DATOS_DIR)
+    elif not DEBUG:
         raise RuntimeError("Define DJANGO_SECRET_KEY en producción.")
     else:
         SECRET_KEY = "solo-para-desarrollo-no-usar-en-produccion"
@@ -102,13 +125,18 @@ TEMPLATES = [
 WSGI_APPLICATION = "consultorio.wsgi.application"
 
 # Base de datos: DATABASE_URL=postgres://usuario:clave@host:5432/consultorio
-# Sin DATABASE_URL se usa SQLite local (solo para desarrollo).
-DATABASES = {
-    "default": dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
-    )
-}
+# Sin DATABASE_URL se usa SQLite: en la carpeta de datos si hay una, si no en
+# la del proyecto (desarrollo).
+if os.environ.get("DATABASE_URL"):
+    DATABASES = {"default": dj_database_url.config(conn_max_age=600)}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": (DATOS_DIR / "consultorio.sqlite3") if DATOS_DIR else BASE_DIR / "db.sqlite3",
+            "OPTIONS": {"timeout": 20, "init_command": "PRAGMA journal_mode=WAL;"},
+        }
+    }
 
 AUTH_USER_MODEL = "cuentas.Usuario"
 LOGIN_URL = "login"
@@ -135,7 +163,18 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Archivos clínicos (Rx, fotos). No se sirven públicamente: se entregan por
 # una vista con permisos cuando se construya ese módulo.
 MEDIA_URL = "media/"
-MEDIA_ROOT = Path(os.environ.get("DJANGO_MEDIA_ROOT", BASE_DIR / "media"))
+MEDIA_ROOT = Path(
+    os.environ.get("DJANGO_MEDIA_ROOT") or ((DATOS_DIR / "archivos") if DATOS_DIR else BASE_DIR / "media")
+)
+
+# Respaldos (comando `python manage.py respaldar`).
+RESPALDOS_DIR = Path(
+    os.environ.get("CONSULTORIO_RESPALDOS") or ((DATOS_DIR or BASE_DIR) / "respaldos")
+)
+# Carpeta extra donde copiar cada respaldo: disco externo, pendrive o una
+# carpeta de Google Drive/OneDrive sincronizada. Vacío = no se copia.
+RESPALDO_EXTRA = os.environ.get("CONSULTORIO_RESPALDO_EXTRA", "")
+RESPALDOS_CONSERVAR = int(os.environ.get("CONSULTORIO_RESPALDOS_CONSERVAR", "30"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -151,13 +190,20 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_AGE = 8 * 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True
 
+# HTTPS: obligatorio en la nube. En la red local se puede desactivar
+# (DJANGO_HTTPS=false) porque el servidor no tiene certificado.
+HTTPS = _env_bool("DJANGO_HTTPS", not DEBUG)
+
 if not DEBUG:
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    WHITENOISE_USE_FINDERS = not STATIC_ROOT.exists()
+
+if HTTPS and not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = _env_bool("DJANGO_SSL_REDIRECT", True)
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
-    SECURE_CONTENT_TYPE_NOSNIFF = True
 
 # Tamaño máximo de cada archivo clínico (Rx, fotos, PDF).
 CLINICA_MAX_ARCHIVO_MB = int(os.environ.get("CLINICA_MAX_ARCHIVO_MB", "20"))

@@ -1,8 +1,9 @@
-# Despliegue en la nube y seguridad
+# Despliegue en la nube (opción futura)
 
-Decisión de Aaron (4 dic 2026): la base va en la nube, para que los 6 odontólogos trabajen sobre los
-mismos datos y se puedan consultar historias y presupuestos desde fuera del consultorio.
-**Nada está desplegado ni contratado todavía.**
+**Estado (4 dic 2026):** por costo, la fase 1 se instala en la red local del consultorio
+(ver `docs/despliegue-red-local.md`). Este documento queda como plan para cuando se quiera consultar
+historias y presupuestos desde fuera del consultorio. Para pasar, basta restaurar un respaldo; los pasos
+están al final de `docs/despliegue-red-local.md`. **Nada está desplegado ni contratado.**
 
 ## Dónde alojarlo
 
