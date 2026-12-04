@@ -21,6 +21,7 @@
   <form method="get" class="ir-a"><input type="hidden" name="profesional" value="{% if profesional %}{{ profesional.pk }}{% else %}todos{% endif %}"><input type="date" name="fecha" value="{{ lunes|date:'Y-m-d' }}" aria-label="Ir a la fecha"><button type="submit" class="mini">Ir</button></form>
   <span class="nota">{{ total }} cita{{ total|pluralize }}</span>
 </nav>
+{% if otras %}<p class="aviso">Esta semana hay {{ otras }} cita{{ otras|pluralize }} de otros odontólogos que no se muestra{{ otras|pluralize:"n" }} aquí. <a href="?fecha={{ lunes|date:'Y-m-d' }}&profesional=todos">Ver todas</a></p>{% endif %}
 
 <div class="semana" style="--dias: {{ dias|length }}">
   {% for d in dias %}

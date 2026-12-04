@@ -411,3 +411,26 @@ class AlergiasSiNoTests(Base):
         r = self.client.get(self.url("antecedentes"))
         self.assertContains(r, 'value="Penicilina"')
         self.assertEqual(r.context["form"]["alergias"].value(), "si")
+
+
+class ColorHallazgoTests(Base):
+    def test_sin_color_propio_se_pinta_segun_el_tipo(self):
+        regs = [RegistroOdontograma(diente=16, caras="O", tipo="realizado", hallazgo="Caries")]
+        self.assertEqual(odontograma.resumen_por_diente(regs)[16]["caras"]["O"], odontograma.COLORES["realizado"])
+
+    def test_color_propio_manda_sobre_el_tipo(self):
+        from apps.clinica.models import HallazgoOdontograma
+        h = HallazgoOdontograma.objects.get(nombre="Ausente")
+        r = self.client.post(reverse("clinica:hallazgo_editar", args=[h.pk]),
+                             {"nombre": "Ausente", "simbolo": "x", "color": "#1f2937", "orden": "1", "activo": "on"})
+        self.assertEqual(r.status_code, 302)
+        RegistroOdontograma.objects.create(paciente=self.pac, diente=18, tipo="diagnostico", hallazgo="Ausente")
+        self.assertEqual(odontograma.resumen_por_diente(RegistroOdontograma.objects.all())[18]["x"], "#1f2937")
+        resp = self.client.get(self.url("odontograma"))
+        self.assertContains(resp, 'class="punto" style="background:#1f2937"')
+        self.assertContains(self.client.get(reverse("clinica:hallazgos")), "Negro")
+
+    def test_color_fuera_de_la_lista_no_se_acepta(self):
+        r = self.client.post(reverse("clinica:hallazgo_nuevo"),
+                             {"nombre": "Raro", "simbolo": "caras", "color": "#ff00ff", "orden": "1", "activo": "on"})
+        self.assertEqual(r.status_code, 200)

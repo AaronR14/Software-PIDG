@@ -20,6 +20,7 @@
   <a href="?fecha={{ siguiente|date:'Y-m-d' }}{{ param_profesional }}">Día siguiente »</a>
   <a href="{% url 'agenda:semana' %}?fecha={{ dia|date:'Y-m-d' }}{{ param_profesional }}">Ver la semana</a>
 </nav>
+{% if otras %}<p class="aviso">Este día hay {{ otras }} cita{{ otras|pluralize }} de otros odontólogos que no se muestra{{ otras|pluralize:"n" }} aquí. <a href="?fecha={{ dia|date:'Y-m-d' }}&profesional=todos">Ver todas</a></p>{% endif %}
 <div class="lista-dia">
   {% for c in citas %}{% include "agenda/_cita.html" %}{% empty %}<p class="vacio">Sin citas este día.</p>{% endfor %}
 </div>

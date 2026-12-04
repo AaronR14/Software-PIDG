@@ -624,6 +624,17 @@ class SimboloHallazgo(models.TextChoices):
     TEXTO = "texto", "Solo la abreviatura"
 
 
+class ColorHallazgo(models.TextChoices):
+    # Colores habituales en odontogramas impresos y en software dental.
+    SEGUN_TIPO = "", "Según el tipo de registro (rojo por tratar, azul realizado aquí, verde previo)"
+    ROJO = "#d92d20", "Rojo: patología, lo que hay que tratar"
+    AZUL = "#1f5fbf", "Azul: tratamiento realizado o existente"
+    VERDE = "#1a7f37", "Verde: sano, sellante o en buen estado"
+    NEGRO = "#1f2937", "Negro: ausente o extraído"
+    NARANJA = "#d97706", "Naranja: provisional o a vigilar"
+    MORADO = "#7c3aed", "Morado: prótesis u ortodoncia"
+
+
 class HallazgoOdontograma(Auditado):
     """Lista de hallazgos que se pueden marcar en el odontograma.
 
@@ -636,6 +647,8 @@ class HallazgoOdontograma(Auditado):
     nombre = models.CharField(max_length=100, unique=True)
     simbolo = models.CharField("cómo se dibuja", max_length=10, choices=SimboloHallazgo.choices,
                                default=SimboloHallazgo.CARAS)
+    color = models.CharField(max_length=7, choices=ColorHallazgo.choices, blank=True, default="",
+                             help_text="Si eliges uno, el hallazgo se dibuja siempre de ese color.")
     abrev = models.CharField("abreviatura", max_length=4, blank=True,
                              help_text="Hasta 4 letras, se escribe junto al diente (p. ej. TC, Imp).")
     activo = models.BooleanField(default=True, help_text="Desmarca para dejar de ofrecerlo.")
@@ -651,6 +664,10 @@ class HallazgoOdontograma(Auditado):
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Los hallazgos no se borran: se desactivan.")
+
+    @property
+    def nombre_color(self):
+        return self.get_color_display().split(":")[0] if self.color else "Según el tipo"
 
     def en_uso(self):
         return (RegistroOdontograma.objects.filter(hallazgo=self.nombre).exists()

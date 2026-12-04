@@ -20,7 +20,7 @@ class AnexoForm(FichaDinamicaForm):
         self.config = config
         inicial = inicial or {}
         self.fields["fecha"] = forms.DateField(
-            label="Fecha", initial=timezone.localdate, widget=forms.DateInput(attrs={"type": "date"}),
+            label="Fecha", initial=timezone.localdate, widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         )
         if config.diente != "no":
             opciones = sorted(dientes or fdi.DIENTES_VALIDOS)

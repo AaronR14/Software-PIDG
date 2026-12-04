@@ -11,7 +11,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("clinica", "0010_anexos_en_la_ficha"),
+        ("clinica", "0011_color_hallazgo"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
