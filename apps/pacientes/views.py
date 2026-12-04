@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from apps.caja.models import Pago
+from apps.cuentas.models import registrar_acceso
 from apps.cuentas.permisos import cualquier_rol
 
 from .consultas import anotar_saldo, buscar
@@ -70,11 +71,14 @@ def editar(request, pk):
 @cualquier_rol
 def detalle(request, pk):
     paciente = get_object_or_404(anotar_saldo(Paciente.objects.all()), pk=pk)
+    ve_clinico = _ve_clinico(request.user)
+    if ve_clinico:
+        registrar_acceso(request, paciente, "antecedentes")
     ahora = timezone.now()
     citas = paciente.citas.select_related("profesional")
     return render(request, "pacientes/detalle.html", {
         "paciente": paciente,
-        "ve_clinico": _ve_clinico(request.user),
+        "ve_clinico": ve_clinico,
         "proximas": citas.filter(inicio__gte=ahora).order_by("inicio")[:10],
         "pasadas": citas.filter(inicio__lt=ahora).order_by("-inicio")[:10],
         "pagos": Pago.objects.vigentes().filter(paciente=paciente).order_by("-fecha")[:10],

@@ -105,8 +105,13 @@ class AltaPacientesTests(Base):
         self.assertEqual(self.ana.telefono, "0414")
 
     def test_odontologo_ve_antecedentes(self):
+        from apps.cuentas.models import RegistroAcceso
+
+        self.client.get(reverse("pacientes:detalle", args=[self.ana.pk]))
+        self.assertFalse(RegistroAcceso.objects.exists())  # recepción no ve antecedentes: no se registra
         self.client.force_login(self.odo)
         self.assertContains(self.client.get(reverse("pacientes:detalle", args=[self.ana.pk])), "Penicilina")
+        self.assertTrue(RegistroAcceso.objects.filter(usuario=self.odo, paciente=self.ana).exists())
         self.assertContains(self.client.get(reverse("pacientes:editar", args=[self.ana.pk])), "alergias")
 
     def test_alta_con_cedula_vacia(self):
