@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}{% if cita %}Editar cita{% else %}Nueva cita{% endif %} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<h1>{% if cita %}Cita de {{ cita.paciente.nombre_completo }}{% else %}Nueva cita{% endif %}</h1>
+<form method="post" class="tarjeta formulario">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="aviso error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+  {% for campo in form.visible_fields %}{% include "pacientes/_campo.html" %}{% endfor %}
+  {% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+  <p class="nota">¿El paciente no aparece? <a href="{% url 'pacientes:nuevo' %}">Regístralo primero</a>.</p>
+  <div class="acciones">
+    <button type="submit">Guardar</button>
+    <a href="{% url 'agenda:semana' %}{% if cita %}?fecha={{ cita.inicio|date:'Y-m-d' }}{% endif %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

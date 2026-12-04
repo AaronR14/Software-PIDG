@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}{% if paciente %}Editar paciente{% else %}Nuevo paciente{% endif %} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<h1>{% if paciente %}Editar a {{ paciente.nombre_completo }}{% else %}Nuevo paciente{% endif %}</h1>
+<form method="post" class="tarjeta formulario">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <fieldset>
+    <legend>Datos personales</legend>
+    {% for campo in form.campos_basicos %}{% include "pacientes/_campo.html" %}{% endfor %}
+  </fieldset>
+  {% if form.campos_clinicos %}
+  <fieldset>
+    <legend>Antecedentes (solo odontólogo)</legend>
+    {% for campo in form.campos_clinicos %}{% include "pacientes/_campo.html" %}{% endfor %}
+  </fieldset>
+  {% endif %}
+  <div class="acciones">
+    <button type="submit">Guardar</button>
+    <a href="{% if paciente %}{% url 'pacientes:detalle' paciente.pk %}{% else %}{% url 'pacientes:lista' %}{% endif %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

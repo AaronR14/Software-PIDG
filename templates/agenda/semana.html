@@ -1,6 +1,37 @@
 {% extends "base.html" %}
+{% block titulo %}Agenda · {{ CONSULTORIO_NOMBRE }}{% endblock %}
 {% block contenido %}
-<h1>Agenda · semana del {{ lunes|date:"j \d\e F" }}</h1>
-<p class="marcador">Pendiente: vista semanal, estados y recordatorio por WhatsApp.</p>
-<ul>{% for c in citas %}<li>{{ c.inicio|date:"D j H:i" }} · {{ c.paciente }} · {{ c.get_estado_display }}</li>{% empty %}<li>Sin citas esta semana.</li>{% endfor %}</ul>
+<div class="encabezado">
+  <h1>{% if profesional %}{{ profesional }} · {% endif %}Semana del {{ lunes|date:"j \d\e F" }} al {{ domingo|date:"j \d\e F" }}</h1>
+  <a class="boton" href="{% url 'agenda:nueva' %}{% if profesional %}?profesional={{ profesional.pk }}{% endif %}">Nueva cita</a>
+</div>
+<nav class="navegador">
+  <form method="get" class="ir-a filtro-odontologo">
+  <input type="hidden" name="fecha" value="{{ lunes|date:'Y-m-d' }}">
+  <label for="profesional">Odontólogo</label>
+  <select name="profesional" id="profesional" onchange="this.form.submit()">
+    <option value="todos">Todos</option>
+    {% for o in odontologos %}<option value="{{ o.pk }}"{% if profesional and o.pk == profesional.pk %} selected{% endif %}>{{ o }}</option>{% endfor %}
+  </select>
+  <noscript><button type="submit" class="mini">Ver</button></noscript>
+</form>
+  <a href="?fecha={{ anterior|date:'Y-m-d' }}{{ param_profesional }}">« Semana anterior</a>
+  <a href="?fecha={{ hoy|date:'Y-m-d' }}{{ param_profesional }}">Esta semana</a>
+  <a href="?fecha={{ siguiente|date:'Y-m-d' }}{{ param_profesional }}">Semana siguiente »</a>
+  <form method="get" class="ir-a"><input type="hidden" name="profesional" value="{% if profesional %}{{ profesional.pk }}{% else %}todos{% endif %}"><input type="date" name="fecha" value="{{ lunes|date:'Y-m-d' }}" aria-label="Ir a la fecha"><button type="submit" class="mini">Ir</button></form>
+  <span class="nota">{{ total }} cita{{ total|pluralize }}</span>
+</nav>
+
+<div class="semana" style="--dias: {{ dias|length }}">
+  {% for d in dias %}
+  <section class="dia{% if d.es_hoy %} hoy{% endif %}">
+    <header>
+      <a href="{% url 'agenda:dia' %}?fecha={{ d.fecha|date:'Y-m-d' }}{{ param_profesional }}">{{ d.fecha|date:"l" }} <strong>{{ d.fecha|date:"j" }}</strong></a>
+      <a class="mas" href="{% url 'agenda:nueva' %}?fecha={{ d.fecha|date:'Y-m-d' }}{{ param_profesional }}" title="Nueva cita este día">+</a>
+    </header>
+    {% for c in d.citas %}{% include "agenda/_cita.html" %}{% empty %}<p class="vacio">Sin citas</p>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% include "agenda/_script.html" %}
 {% endblock %}
