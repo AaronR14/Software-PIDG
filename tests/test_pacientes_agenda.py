@@ -209,6 +209,22 @@ class AgendaTests(Base):
         self.assertContains(r, "Luis Gómez")
         self.assertContains(self.client.get(reverse("agenda:dia"), {"profesional": "todos"}), "Ana María Pérez")
 
+    def test_agenda_filtrada_avisa_citas_de_otros(self):
+        """Una cita agendada a nombre de un colega no se ve en la agenda propia: se avisa y se enlaza."""
+        otra = Usuario.objects.create_user("doc2", password="x-clave-larga-1", rol=Rol.ODONTOLOGO)
+        Cita.objects.create(paciente=self.luis, profesional=otra, inicio=a_las(0, 9), fin=a_las(0, 10))
+        Cita.objects.create(paciente=self.ana, profesional=otra, inicio=a_las(0, 11), fin=a_las(0, 12),
+                            estado=EstadoCita.CANCELADA)  # las canceladas no cuentan
+        self.client.force_login(self.odo)
+        for nombre in ("agenda:semana", "agenda:dia"):
+            r = self.client.get(reverse(nombre))
+            self.assertEqual(r.context["otras"], 1)
+            self.assertContains(r, "1 cita de otros odontólogos")
+            self.assertContains(r, "profesional=todos")
+            self.assertNotContains(r, "Luis Gómez")
+            # Viendo a todos no hace falta el aviso.
+            self.assertEqual(self.client.get(reverse(nombre), {"profesional": "todos"}).context["otras"], 0)
+
     def test_nueva_cita_de_odontologo_se_asigna_a_si_mismo(self):
         self.client.force_login(self.odo)
         r = self.client.get(reverse("agenda:nueva"))
