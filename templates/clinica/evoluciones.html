@@ -5,7 +5,16 @@
     {% csrf_token %}
     <h2>Nueva evolución</h2>
     {{ form.non_field_errors }}
-    {% for campo in form %}{% include "pacientes/_campo.html" %}{% endfor %}
+    {% for campo in form %}
+      {% if campo.name == "items" %}
+      <div class="campo{% if campo.errors %} con-error{% endif %}">
+        <span class="etiqueta">{{ campo.label }}</span>
+        <div class="lista-items">{% for c in campo %}<label>{{ c.tag }} <span>{{ c.choice_label }}</span></label>{% endfor %}</div>
+        <small>{{ campo.help_text }}</small>
+        {% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}
+      </div>
+      {% else %}{% include "pacientes/_campo.html" %}{% endif %}
+    {% endfor %}
     <div class="acciones"><button type="submit">Guardar evolución</button></div>
     <p class="nota">Las evoluciones no se editan: si hay un error, anula y escribe una nueva. Al anularla, los ítems del plan que marcó vuelven a pendientes. Rx y fotos de la sesión se suben en <a href="{% url 'clinica:archivos' paciente.pk %}">Rx y archivos</a>.</p>
   </form>

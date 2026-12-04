@@ -160,3 +160,6 @@ a.estado { text-decoration: none; color: var(--texto); }
 .descuento-general { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin: .5rem 0; }
 .descuento-general label { display: flex; flex-direction: column; font-size: .85rem; gap: .2rem; }
 .descuento-general input { width: 8rem; padding: .3rem; border: 1px solid var(--borde); border-radius: 6px; }
+.lista-items { display: grid; gap: .35rem; }
+.lista-items label { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; font-size: .9rem; }
+.lista-items input { margin-top: .2rem; }
