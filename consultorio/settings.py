@@ -133,6 +133,8 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # Idioma y zona horaria (supuesto: Venezuela; cámbialo con DJANGO_TIME_ZONE).
 LANGUAGE_CODE = "es"
+# Solo español: aunque el navegador o Windows estén en inglés, fechas y textos salen en español.
+LANGUAGES = [("es", "Español")]
 TIME_ZONE = os.environ.get("DJANGO_TIME_ZONE", "America/Caracas")
 USE_I18N = True
 USE_TZ = True
@@ -185,7 +187,9 @@ HTTPS = _env_bool("DJANGO_HTTPS", not DEBUG)
 
 if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
-    WHITENOISE_USE_FINDERS = not STATIC_ROOT.exists()
+    # Siempre se sirven los estilos de la carpeta static/ actual, aunque en la PC quede una
+    # copia vieja de collectstatic en staticfiles/ (ahí los de static/ tienen prioridad).
+    WHITENOISE_USE_FINDERS = True
 
 if HTTPS and not DEBUG:
     SESSION_COOKIE_SECURE = True

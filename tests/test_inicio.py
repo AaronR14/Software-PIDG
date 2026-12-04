@@ -43,3 +43,14 @@ class InicioYPestanasTests(TestCase):
     def test_inicio_pide_sesion(self):
         r = self.client.get(reverse("inicio"))
         self.assertEqual(r.status_code, 302)
+
+    def test_fechas_en_espanol_aunque_el_navegador_este_en_ingles(self):
+        self.client.force_login(self.rec)
+        r = self.client.get(reverse("agenda:dia") + "?fecha=2026-12-04", HTTP_ACCEPT_LANGUAGE="en-US,en;q=0.9")
+        self.assertContains(r, "viernes 4 de diciembre")
+        self.assertNotContains(r, "December")
+
+    def test_estilos_con_version(self):
+        self.client.force_login(self.rec)
+        r = self.client.get(reverse("inicio"))
+        self.assertRegex(r.content.decode(), r'css/app\.css\?v=[0-9a-f]{10}"')
