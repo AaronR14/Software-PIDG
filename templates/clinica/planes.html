@@ -4,11 +4,11 @@
   <form method="post" class="tarjeta formulario">
     {% csrf_token %}
     <h2>Nuevo plan</h2>
-    {% if not hay_prestaciones %}<p class="aviso error">No hay prestaciones cargadas. Carga la lista de precios con <code>manage.py cargar_prestaciones</code> o desde Administración.</p>{% endif %}
+    {% if not hay_prestaciones %}<p class="aviso error">No hay tratamientos cargados. Carga la lista de precios con <code>manage.py cargar_prestaciones</code> o desde Administración.</p>{% endif %}
     {{ form.non_field_errors }}
     {% for campo in form %}{% include "pacientes/_campo.html" %}{% endfor %}
     <div class="acciones"><button type="submit">Crear plan</button></div>
-    <p class="nota"><a href="{% url 'clinica:prestaciones' %}">Ver lista de prestaciones y precios</a></p>
+    <p class="nota"><a href="{% url 'clinica:prestaciones' %}">Ver lista de tratamientos y precios</a></p>
   </form>
 
   <section class="tarjeta">

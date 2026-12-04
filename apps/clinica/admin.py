@@ -1,8 +1,11 @@
 from django.contrib import admin
 
-from apps.cuentas.admin_utils import AnulableAdmin, AuditadoAdmin
+from apps.cuentas.admin_utils import CAMPOS_ANULACION, AnulableAdmin, AuditadoAdmin
 
-from .models import Anexo, Antecedentes, Archivo, Evolucion, ExamenClinico, ItemPlan, PlanTratamiento, Prestacion, RegistroOdontograma
+from .models import (
+    Anexo, Antecedentes, Archivo, Evolucion, ExamenClinico, ItemPlan, MaterialCasaDental, PlanTratamiento, Prestacion,
+    RegistroOdontograma,
+)
 
 
 @admin.register(Prestacion)
@@ -33,6 +36,16 @@ class PlanAdmin(AuditadoAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(MaterialCasaDental)
+class MaterialCasaDentalAdmin(AnulableAdmin):
+    list_display = ("fecha", "descripcion", "casa_dental", "monto", "odontologo", "item", "anulado")
+    list_filter = ("anulado", "odontologo")
+    date_hierarchy = "fecha"
+    search_fields = ("descripcion", "casa_dental", "item__plan__paciente__nombres", "item__plan__paciente__apellidos")
+    raw_id_fields = ("item",)
+    readonly_fields = CAMPOS_ANULACION + ("porcentaje_clinica",)
 
 
 @admin.register(Evolucion)

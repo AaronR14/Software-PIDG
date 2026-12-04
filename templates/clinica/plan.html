@@ -16,7 +16,7 @@
     {% if plan.editable %}
     <form method="post" class="tarjeta formulario">
       {% csrf_token %}
-      <h2>Agregar prestación</h2>
+      <h2>Agregar tratamiento</h2>
       {{ form.non_field_errors }}
       {% for campo in form %}
         {% if campo.name == "caras_marcadas" %}
@@ -45,6 +45,24 @@
     </script>
     {% endif %}
 
+    <section class="tarjeta" id="material">
+      <h2>Material de casa dental</h2>
+      {% if form_material.fields.item.queryset.exists %}
+      <p class="nota">Materiales especiales comprados para un tratamiento (coronas, implantes, injertos…). Se cobran al paciente con el tratamiento y en la liquidación se descuentan de lo cobrado por el odontólogo antes de repartir con la clínica.</p>
+      <details class="version"{% if request.GET.item %} open{% endif %}>
+        <summary>Agregar material</summary>
+        <form method="post" action="{% url 'clinica:material_agregar' paciente.pk plan.pk %}" class="formulario">
+          {% csrf_token %}
+          {% for campo in form_material %}{% include "pacientes/_campo.html" %}{% endfor %}
+          <datalist id="casas-dentales">{% for c in casas_dentales %}<option value="{{ c }}">{% endfor %}</datalist>
+          <button type="submit">Agregar material</button>
+        </form>
+      </details>
+      {% else %}
+      <p class="vacio">Agrega primero el tratamiento al plan.</p>
+      {% endif %}
+    </section>
+
     <section class="tarjeta">
       <h2>Estado del plan</h2>
       <form method="post" action="{% url 'clinica:plan_estado' paciente.pk plan.pk %}" class="acciones">
@@ -68,16 +86,16 @@
     </section>
   </div>
 
-  <section class="tarjeta">
+  <section class="tarjeta" id="tratamientos">
     <div class="encabezado">
-      <h2>Prestaciones</h2>
+      <h2>Tratamientos</h2>
       {% if n_pendientes %}<a class="boton" href="{% url 'clinica:evoluciones' paciente.pk %}">Registrar sesión</a>{% endif %}
     </div>
     {% for fase, items, subtotal in fases %}
     <h3>Fase {{ fase }}</h3>
     <div class="tabla-envoltura">
     <table class="tabla compacta">
-      <thead><tr><th>Prestación</th><th>Diente</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Desc.</th><th class="num">Total</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>Tratamiento</th><th>Diente</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Desc.</th><th class="num" title="Materiales de casa dental">Materiales</th><th class="num">Total</th><th>Estado</th><th></th></tr></thead>
       <tbody>
       {% for i in items %}
       <tr>
@@ -86,21 +104,30 @@
         <td class="num">{{ i.cantidad }}</td>
         <td class="num">{{ i.precio_unitario|floatformat:2 }}</td>
         <td class="num">{% if i.descuento %}{{ i.descuento|floatformat:2 }}{% else %}—{% endif %}</td>
+        <td class="num">{% if i.monto_materiales %}{{ i.monto_materiales|floatformat:2 }}{% else %}<a class="nota no-imprimir" href="?item={{ i.pk }}#material" title="Agregar material de casa dental">+ agregar</a>{% endif %}</td>
         <td class="num">{{ i.total|floatformat:2 }}</td>
         <td>{% if i.estado == "realizado" %}<span class="estado estado-atendida" title="{% if i.evolucion %}Sesión del {{ i.evolucion.fecha|date:'d/m/Y' }}{% endif %}">Realizado{% if i.evolucion %} {{ i.evolucion.fecha|date:"d/m" }}{% endif %}</span>{% else %}<a class="estado" href="{% url 'clinica:evoluciones' paciente.pk %}?item={{ i.pk }}" title="Registrar la sesión en que se hizo">Pendiente</a>{% endif %}</td>
         <td>{% if i.estado != "realizado" %}{% url 'clinica:item_anular' paciente.pk plan.pk i.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}</td>
       </tr>
+      {% for m in i.materiales.all %}{% if not m.anulado %}
+      <tr class="material">
+        <td colspan="5"><span class="etiqueta-material">Casa dental</span> {{ m.descripcion }} · {{ m.casa_dental }} <span class="nota">· {{ m.fecha|date:"d/m/Y" }} · {{ m.odontologo }}</span></td>
+        <td class="num">{{ m.monto|floatformat:2 }}</td><td colspan="2"></td>
+        <td>{% url 'clinica:material_anular' paciente.pk plan.pk m.pk as accion %}{% include "clinica/_anular.html" %}</td>
+      </tr>
+      {% endif %}{% endfor %}
       {% endfor %}
-      <tr><td colspan="5" class="num nota">Subtotal fase {{ fase }}</td><td class="num"><strong>{{ subtotal|floatformat:2 }}</strong></td><td colspan="2"></td></tr>
+      <tr><td colspan="6" class="num nota">Subtotal fase {{ fase }}</td><td class="num"><strong>{{ subtotal|floatformat:2 }}</strong></td><td colspan="2"></td></tr>
       </tbody>
     </table>
     </div>
     {% empty %}
-    <p class="vacio">Todavía no hay prestaciones en este plan.</p>
+    <p class="vacio">Todavía no hay tratamientos en este plan.</p>
     {% endfor %}
 
     {% if fases %}
     <dl class="datos totales">
+      {% if total_materiales %}<dt>Materiales de casa dental incluidos</dt><dd class="num">{{ total_materiales|floatformat:2 }}</dd>{% endif %}
       {% if plan.descuento_items %}<dt>Descuentos incluidos</dt><dd class="num">{{ plan.descuento_items|floatformat:2 }}</dd>{% endif %}
       {% if plan.descuento_total %}<dt>Descuento general</dt><dd class="num">- {{ plan.descuento_total|floatformat:2 }}</dd>{% endif %}
       <dt><strong>Total</strong></dt><dd class="num"><strong>{{ plan.total|floatformat:2 }} {{ CONSULTORIO_MONEDA }}</strong></dd>

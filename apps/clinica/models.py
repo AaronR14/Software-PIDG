@@ -38,7 +38,10 @@ def validar_caras(valor):
 
 
 class Prestacion(Auditado):
-    """Catálogo de prestaciones con su precio de lista (base de los presupuestos)."""
+    """Catálogo de tratamientos con su precio de lista (base de los presupuestos).
+
+    En la interfaz se llaman «tratamientos»; el modelo conserva el nombre original.
+    """
 
     codigo = models.CharField("código", max_length=20, unique=True, blank=True, null=True)
     nombre = models.CharField(max_length=150)
@@ -59,8 +62,8 @@ class Prestacion(Auditado):
     activo = models.BooleanField(default=True)
 
     class Meta:
-        verbose_name = "prestación"
-        verbose_name_plural = "prestaciones"
+        verbose_name = "tratamiento"
+        verbose_name_plural = "tratamientos (lista de precios)"
         ordering = ["categoria", "nombre"]
 
     def __str__(self):
@@ -326,10 +329,15 @@ class EstadoItem(models.TextChoices):
 
 
 class ItemPlan(Anulable):
-    """Una prestación dentro de un plan: por diente, caras o boca completa."""
+    """Un tratamiento dentro de un plan: por diente, caras o boca completa.
+
+    `monto_materiales` es la suma de los materiales de casa dental vigentes del
+    ítem (se mantiene al registrar o anular uno) y se cobra al paciente junto
+    con el tratamiento.
+    """
 
     plan = models.ForeignKey(PlanTratamiento, on_delete=models.PROTECT, related_name="items")
-    prestacion = models.ForeignKey(Prestacion, on_delete=models.PROTECT, related_name="items")
+    prestacion = models.ForeignKey(Prestacion, verbose_name="tratamiento", on_delete=models.PROTECT, related_name="items")
     fase = models.PositiveSmallIntegerField(default=1, help_text="Sección o fase del plan (1, 2, 3…).")
     diente = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[validar_diente], help_text="FDI. Vacío = boca completa."
@@ -338,6 +346,9 @@ class ItemPlan(Anulable):
     cantidad = models.PositiveSmallIntegerField(default=1)
     precio_unitario = models.DecimalField(blank=True, help_text="Vacío = precio de lista.", **DINERO)
     descuento = models.DecimalField(default=CERO, **DINERO)
+    monto_materiales = models.DecimalField(
+        "materiales de casa dental", default=CERO, editable=False, **DINERO
+    )
     estado = models.CharField(max_length=10, choices=EstadoItem.choices, default=EstadoItem.PENDIENTE)
     evolucion = models.ForeignKey(
         "Evolucion", on_delete=models.PROTECT, related_name="items_realizados", null=True, blank=True,
@@ -355,8 +366,17 @@ class ItemPlan(Anulable):
         return f"{self.prestacion}{donde}"
 
     @property
-    def total(self):
+    def total_tratamiento(self):
         return max(self.precio_unitario * self.cantidad - self.descuento, CERO)
+
+    @property
+    def total(self):
+        """Lo que se le cobra al paciente: el tratamiento más sus materiales de casa dental."""
+        return self.total_tratamiento + self.monto_materiales
+
+    def actualizar_materiales(self):
+        self.monto_materiales = self.materiales.vigentes().aggregate(s=models.Sum("monto"))["s"] or CERO
+        self.save(update_fields=["monto_materiales"])
 
     @property
     def bruto(self):
@@ -385,7 +405,7 @@ class ItemPlan(Anulable):
         super().anular(usuario, motivo)
 
     def marcar_realizado(self, evolucion, usuario):
-        """Lo marca hecho en `evolucion` y, si la prestación lo indica, actualiza el diente."""
+        """Lo marca hecho en `evolucion` y, si el tratamiento lo indica, actualiza el diente."""
         self.estado = EstadoItem.REALIZADO
         self.evolucion = evolucion
         self.save(update_fields=["estado", "evolucion"])
@@ -395,6 +415,51 @@ class ItemPlan(Anulable):
                 tipo=TipoRegistro.REALIZADO, hallazgo=self.prestacion.hallazgo_odontograma,
                 evolucion=evolucion, item_plan=self, creado_por=usuario,
             )
+
+
+class MaterialCasaDental(Anulable):
+    """Material especial comprado en una casa dental para un tratamiento del plan.
+
+    Se le cobra al paciente (suma al total del ítem) y en la liquidación se
+    descuenta de lo cobrado por el odontólogo antes de repartir con la clínica,
+    con el porcentaje que tenía el odontólogo al registrarlo.
+    """
+
+    item = models.ForeignKey(ItemPlan, on_delete=models.PROTECT, related_name="materiales")
+    descripcion = models.CharField("material", max_length=200)
+    casa_dental = models.CharField("casa dental", max_length=120)
+    monto = models.DecimalField(
+        "monto (USD)", max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
+    )
+    fecha = models.DateField("fecha de compra", default=timezone.localdate)
+    odontologo = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="odontólogo", on_delete=models.PROTECT,
+        related_name="materiales_casa_dental",
+        help_text="A quién se le descuenta en la liquidación (quien hace el tratamiento).",
+    )
+    porcentaje_clinica = models.DecimalField(
+        "porcentaje para la clínica", max_digits=5, decimal_places=2, null=True, blank=True, editable=False,
+    )
+
+    class Meta:
+        verbose_name = "material de casa dental"
+        verbose_name_plural = "materiales de casa dental"
+        ordering = ["fecha", "id"]
+
+    def __str__(self):
+        return f"{self.descripcion} ({self.casa_dental}) · {self.monto}"
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.porcentaje_clinica is None and self.odontologo_id:
+            self.porcentaje_clinica = self.odontologo.porcentaje_clinica
+        super().save(*args, **kwargs)
+        self.item.actualizar_materiales()
+
+    @transaction.atomic
+    def anular(self, usuario, motivo):
+        super().anular(usuario, motivo)
+        self.item.actualizar_materiales()
 
 
 # ------------------------------------------------------------- evoluciones

@@ -273,7 +273,7 @@ class LiquidacionTests(Base):
         Pago.objects.create(paciente=self.pac, monto=D("100"), odontologo=self.odo)
         r = self.client.get(reverse("caja:liquidacion"), {"formato": "csv"})
         texto = r.content.decode("utf-8")
-        self.assertIn("100,00;40,00;40,00;60,00", texto)
+        self.assertIn("100,00;;40,00;40,00;60,00", texto)
 
     def test_solo_administrador_edita_porcentajes(self):
         r = self.client.post(reverse("caja:porcentajes"), {f"pct_{self.odo.pk}": "10", f"pct_{self.odo2.pk}": "10"})

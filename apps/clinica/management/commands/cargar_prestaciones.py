@@ -25,16 +25,16 @@ SI = {"si", "sí", "s", "x", "1", "true", "verdadero"}
 
 
 class Command(BaseCommand):
-    help = "Carga o actualiza las prestaciones y sus precios desde un CSV."
+    help = "Carga o actualiza los tratamientos y sus precios desde un CSV."
 
     def add_arguments(self, parser):
         parser.add_argument("archivo", nargs="?", default=str(EJEMPLO))
-        parser.add_argument("--si-vacio", action="store_true", help="No hace nada si ya hay prestaciones.")
+        parser.add_argument("--si-vacio", action="store_true", help="No hace nada si ya hay tratamientos.")
 
     @transaction.atomic
     def handle(self, archivo, si_vacio=False, **opciones):
         if si_vacio and Prestacion.objects.exists():
-            self.stdout.write("Ya hay prestaciones: no se cargó nada.")
+            self.stdout.write("Ya hay tratamientos: no se cargó nada.")
             return
         ruta = Path(archivo)
         if not ruta.exists():
@@ -61,4 +61,4 @@ class Command(BaseCommand):
                 })
                 creadas += creada
                 actualizadas += not creada
-        self.stdout.write(self.style.SUCCESS(f"Prestaciones: {creadas} nuevas, {actualizadas} actualizadas."))
+        self.stdout.write(self.style.SUCCESS(f"Tratamientos: {creadas} nuevas, {actualizadas} actualizadas."))

@@ -20,8 +20,8 @@ from apps.cuentas.permisos import cualquier_rol, solo_administrador, solo_odonto
 from apps.pacientes.models import Paciente
 
 from . import odontograma, presupuesto
-from .forms import DescuentoPlanForm, ItemPlanForm, PlanForm, PrestacionForm
-from .models import EstadoItem, EstadoPlan, ItemPlan, PlanTratamiento, Prestacion
+from .forms import DescuentoPlanForm, ItemPlanForm, MaterialCasaDentalForm, PlanForm, PrestacionForm
+from .models import EstadoItem, EstadoPlan, ItemPlan, MaterialCasaDental, PlanTratamiento, Prestacion
 from .views import _anular, _contexto
 
 # Cambios de estado que se ofrecen como botones según el estado actual.
@@ -57,7 +57,7 @@ def planes(request, pk):
         plan.paciente = paciente
         plan.creado_por = request.user
         plan.save()
-        messages.success(request, "Plan creado. Agrega las prestaciones.")
+        messages.success(request, "Plan creado. Agrega los tratamientos.")
         return redirect("clinica:plan", paciente.pk, plan.pk)
     lista = paciente.planes.select_related("profesional").prefetch_related("items__prestacion")
     return render(request, "clinica/planes.html", _contexto(
@@ -77,7 +77,7 @@ def plan_detalle(request, pk, plan_id):
     })
     if request.method == "POST":
         if not plan.editable:
-            messages.error(request, "El plan está cerrado: reábrelo para agregar prestaciones.")
+            messages.error(request, "El plan está cerrado: reábrelo para agregar tratamientos.")
             return redirect("clinica:plan", pk, plan.pk)
         if form.is_valid():
             item = form.save(commit=False)
@@ -88,10 +88,13 @@ def plan_detalle(request, pk, plan_id):
             messages.success(request, f"Agregado: {item}.")
             return redirect(f"{reverse('clinica:plan', args=[pk, plan.pk])}?fase={item.fase}")
 
-    items = list(plan.items_vigentes().select_related("prestacion", "evolucion"))
+    items = list(plan.items_vigentes().select_related("prestacion", "evolucion").prefetch_related("materiales"))
+    form_material = _form_material(request, plan, items)
     return render(request, "clinica/plan.html", _contexto(
         request, paciente, "planes", "plan de tratamiento",
-        plan=plan, form=form, fases=plan.fases(items),
+        plan=plan, form=form, fases=plan.fases(items), form_material=form_material,
+        casas_dentales=MaterialCasaDental.objects.vigentes().order_by().values_list("casa_dental", flat=True).distinct(),
+        total_materiales=sum((i.monto_materiales for i in items), Decimal("0")),
         anulados=plan.items.anulados().select_related("prestacion", "anulado_por"),
         form_descuento=DescuentoPlanForm(plan=plan),
         form_plan=PlanForm(instance=plan, prefix="plan"),
@@ -102,6 +105,45 @@ def plan_detalle(request, pk, plan_id):
         svg=odontograma.svg(paciente.denticion_efectiva,
                             paciente.odontograma.vigentes().order_by("creado_en", "id"), interactivo=False),
     ))
+
+
+def _form_material(request, plan, items, data=None):
+    """Formulario de material de casa dental, con el tratamiento y el odontólogo ya sugeridos."""
+    item = next((i for i in items if str(i.pk) == request.GET.get("item")), None)
+    sugerido = None
+    if request.user.rol == Rol.ODONTOLOGO:
+        sugerido = request.user
+    if item and item.evolucion_id:
+        sugerido = item.evolucion.profesional
+    elif plan.profesional_id:
+        sugerido = plan.profesional
+    return MaterialCasaDentalForm(data, plan=plan, prefix="material",
+                                  initial={"item": item, "odontologo": sugerido})
+
+
+@solo_odontologo
+@require_POST
+def material_agregar(request, pk, plan_id):
+    plan = _plan(pk, plan_id)
+    form = MaterialCasaDentalForm(request.POST, plan=plan, prefix="material")
+    if form.is_valid():
+        material = form.save(commit=False)
+        material.creado_por = request.user
+        material.save()
+        messages.success(request, f"Material agregado a {material.item}: {material.monto:.2f}. "
+                                  "Ya se suma a lo que paga el paciente.")
+    else:
+        errores = [f"{form.fields[c].label if c in form.fields else ''}: {' '.join(e)}".lstrip(": ")
+                   for c, e in form.errors.items()]
+        messages.error(request, "No se agregó el material. " + " ".join(errores))
+    return redirect(reverse("clinica:plan", args=[pk, plan.pk]) + "#tratamientos")
+
+
+@solo_odontologo
+@require_POST
+def material_anular(request, pk, plan_id, material_id):
+    material = get_object_or_404(MaterialCasaDental, pk=material_id, item__plan_id=plan_id, item__plan__paciente_id=pk)
+    return _anular(request, material, reverse("clinica:plan", args=[pk, plan_id]) + "#tratamientos")
 
 
 @solo_odontologo
@@ -171,7 +213,7 @@ def presupuesto_pdf(request, pk, plan_id, formato):
 
 @cualquier_rol
 def prestaciones(request):
-    """Lista de precios. Todos la ven; solo el administrador la edita."""
+    """Lista de precios de tratamientos. Todos la ven; solo el administrador la edita."""
     puede_editar = request.user.is_superuser
     ver_inactivas = puede_editar and request.GET.get("inactivas") == "1"
     lista = Prestacion.objects.all() if ver_inactivas else Prestacion.objects.filter(activo=True)

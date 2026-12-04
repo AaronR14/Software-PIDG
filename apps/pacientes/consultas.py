@@ -33,10 +33,10 @@ def anotar_saldo(pacientes):
     from apps.caja.models import Pago
     from apps.clinica.models import EstadoItem, ItemPlan
 
-    total_item = Greatest(
+    total_item = ExpressionWrapper(Greatest(
         ExpressionWrapper(F("precio_unitario") * F("cantidad") - F("descuento"), output_field=DINERO),
         CERO,
-    )
+    ) + F("monto_materiales"), output_field=DINERO)
     realizado = _suma_por_paciente(
         ItemPlan.objects.vigentes().filter(estado=EstadoItem.REALIZADO), total_item, "plan__paciente"
     )
