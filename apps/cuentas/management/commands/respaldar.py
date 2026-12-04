@@ -5,7 +5,7 @@ from apps.cuentas.respaldo import ErrorRespaldo, hay_respaldo_de_hoy, respaldar
 
 
 class Command(BaseCommand):
-    help = "Respalda la base de datos y los archivos clínicos (programarlo a diario)."
+    help = "Respalda los datos (JSON comprimido) y los archivos clínicos."
 
     def add_arguments(self, parser):
         parser.add_argument("--si-falta", action="store_true", help="Solo si todavía no hay respaldo de hoy.")
@@ -16,7 +16,7 @@ class Command(BaseCommand):
             return
         try:
             r = respaldar(
-                settings.DATABASES["default"], settings.MEDIA_ROOT, settings.RESPALDOS_DIR,
+                settings.MEDIA_ROOT, settings.RESPALDOS_DIR,
                 extra=settings.RESPALDO_EXTRA, conservar=settings.RESPALDOS_CONSERVAR,
             )
         except ErrorRespaldo as e:
