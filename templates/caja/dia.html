@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Caja del {{ hoy|date:"j \d\e F" }}</h1>
+<p class="marcador">Pendiente: registrar pagos y lista de pacientes con deuda.</p>
+<ul>{% for m in por_medio %}<li>{{ m.medio }}: {{ m.total }} {{ CONSULTORIO_MONEDA }}</li>{% empty %}<li>Sin pagos hoy.</li>{% endfor %}</ul>
+{% endblock %}

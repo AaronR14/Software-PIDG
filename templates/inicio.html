@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Hola, {{ user.first_name|default:user.username }}</h1>
+<ul class="accesos">
+  <li><a href="{% url 'agenda:semana' %}">Agenda de la semana</a></li>
+  <li><a href="{% url 'pacientes:lista' %}">Pacientes</a></li>
+  <li><a href="{% url 'caja:dia' %}">Caja del día</a></li>
+</ul>
+{% endblock %}

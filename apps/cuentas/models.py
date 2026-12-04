@@ -1,0 +1,33 @@
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+
+class Rol(models.TextChoices):
+    ODONTOLOGO = "odontologo", "Odontólogo"
+    RECEPCION = "recepcion", "Recepción"
+
+
+class Usuario(AbstractUser):
+    """Usuario del sistema. El rol decide qué partes puede ver.
+
+    - Odontólogo: todo (ficha clínica, odontograma, planes, evoluciones, caja).
+    - Recepción: agenda, datos básicos de pacientes y pagos. No ve
+      antecedentes médicos ni nada clínico.
+    """
+
+    rol = models.CharField(max_length=20, choices=Rol.choices, default=Rol.RECEPCION)
+
+    class Meta:
+        verbose_name = "usuario"
+        verbose_name_plural = "usuarios"
+
+    @property
+    def es_odontologo(self):
+        return self.rol == Rol.ODONTOLOGO
+
+    @property
+    def es_recepcion(self):
+        return self.rol == Rol.RECEPCION
+
+    def __str__(self):
+        return self.get_full_name() or self.username

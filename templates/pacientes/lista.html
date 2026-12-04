@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Pacientes</h1>
+<p class="marcador">Pendiente: búsqueda por nombre, cédula o teléfono, alta y saldo.</p>
+<ul>{% for p in pacientes %}<li><a href="{% url 'pacientes:detalle' p.pk %}">{{ p }}</a></li>{% empty %}<li>Aún no hay pacientes.</li>{% endfor %}</ul>
+{% endblock %}

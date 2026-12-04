@@ -1,0 +1,30 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{{ CONSULTORIO_NOMBRE }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+{% if user.is_authenticated %}
+<header class="barra">
+  <a class="marca" href="{% url 'inicio' %}">{{ CONSULTORIO_NOMBRE }}</a>
+  <nav>
+    <a href="{% url 'agenda:semana' %}">Agenda</a>
+    <a href="{% url 'pacientes:lista' %}">Pacientes</a>
+    <a href="{% url 'caja:dia' %}">Caja</a>
+    {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administración</a>{% endif %}
+  </nav>
+  <div class="usuario">
+    {{ user }} · {{ user.get_rol_display }}
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="enlace">Salir</button></form>
+  </div>
+</header>
+{% endif %}
+<main>
+  {% for m in messages %}<p class="aviso {{ m.tags }}">{{ m }}</p>{% endfor %}
+  {% block contenido %}{% endblock %}
+</main>
+</body>
+</html>

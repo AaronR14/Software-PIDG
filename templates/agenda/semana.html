@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Agenda · semana del {{ lunes|date:"j \d\e F" }}</h1>
+<p class="marcador">Pendiente: vista semanal, estados y recordatorio por WhatsApp.</p>
+<ul>{% for c in citas %}<li>{{ c.inicio|date:"D j H:i" }} · {{ c.paciente }} · {{ c.get_estado_display }}</li>{% empty %}<li>Sin citas esta semana.</li>{% endfor %}</ul>
+{% endblock %}
