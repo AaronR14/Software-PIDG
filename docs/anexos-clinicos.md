@@ -1,22 +1,23 @@
 # Anexos clínicos por especialidad
 
-Cada sesión (evolución) puede llevar uno o más **anexos** con los datos propios de la especialidad:
+Los **anexos** son parte de la ficha del paciente y guardan los datos propios de cada especialidad:
 endodoncia, periodontograma, ortodoncia (diagnóstico y control), cirugía y rehabilitación. Solo los ven
 y llenan los odontólogos; recepción recibe 403, igual que el resto de la ficha.
 
 ## Cómo se usan
 
-- **Desde Evoluciones:** al escribir la evolución, elige «Anexo de especialidad» y al guardar se abre el
-  anexo. En cada evolución ya guardada hay un «+ Agregar anexo».
-- **Pestaña Anexos** de la ficha: lista todos los anexos del paciente con filtro por especialidad y un botón
-  «Nuevo anexo» que lo agrega a la última sesión.
-- **No se editan**, como las evoluciones: se anulan con motivo y se crea uno nuevo. Al anular una evolución
-  se anulan sus anexos.
-- **Se parte de lo anterior:** un anexo nuevo viene lleno con el último del mismo tipo (en endodoncia, del
-  mismo diente), menos lo que es propio de cada sesión (etapas, complicaciones, anestesia…). El
-  periodontograma nuevo solo copia qué dientes están ausentes o son implantes; el primero los toma del
-  odontograma.
-- **Diente sugerido:** si en la sesión se marcó un solo diente del plan, el anexo lo propone.
+- **Se llenan desde la ficha**, en la pestaña **Anexos** («Nuevo anexo»). Cada anexo tiene su fecha y,
+  si aplica, su diente. La evolución no sirve para crear anexos.
+- **Actualizar:** desde un anexo, «Actualizar» guarda una versión nueva que viene llena con la anterior
+  (menos lo que es propio de cada sesión: etapas, complicaciones, anestesia…). La anterior queda en el
+  historial («Otras versiones») y en la lista se marca cuál es la vigente. Un error se anula con motivo.
+- **En cada evolución se corrobora** que los anexos vigentes del paciente siguen al día: aparece
+  «Anexos de la ficha» con una casilla por anexo y no se puede guardar la evolución sin marcarlas. Si algo
+  cambió, «Actualizar» abre el anexo en otra pestaña; un anexo actualizado ese mismo día cuenta como
+  revisado. La evolución muestra luego qué anexos se corroboraron y cada anexo dice en cuántas sesiones
+  se corroboró.
+- El periodontograma nuevo solo copia qué dientes están ausentes o son implantes; el primero los toma
+  del odontograma.
 - Botón **Imprimir** en cada anexo.
 
 ## Periodontograma

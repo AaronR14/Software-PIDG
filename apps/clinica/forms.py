@@ -10,9 +10,9 @@ from django import forms
 from django.conf import settings
 from django.utils import timezone
 
-from . import campos_anexos, campos_ficha, fdi
+from . import campos_ficha, fdi
 from .models import (
-    Archivo, EstadoItem, EstadoPlan, Evolucion, ItemPlan, PlanTratamiento, Prestacion, RegistroOdontograma,
+    Anexo, Archivo, EstadoItem, EstadoPlan, Evolucion, ItemPlan, PlanTratamiento, Prestacion, RegistroOdontograma,
     TipoArchivo,
 )
 
@@ -109,10 +109,9 @@ def etiqueta_item(item):
 
 
 class EvolucionForm(forms.ModelForm):
-    anexo = forms.ChoiceField(
-        label="Anexo de especialidad", required=False,
-        choices=[("", "Ninguno")] + campos_anexos.CHOICES,
-        help_text="Al guardar se abre el anexo para llenarlo (endodoncia, periodontograma, ortodoncia…).",
+    revisar_anexos = forms.ModelMultipleChoiceField(
+        label="Anexos de la ficha", required=False, queryset=None, widget=forms.CheckboxSelectMultiple,
+        help_text="Marca cada anexo para confirmar que sigue al día. Si cambió algo, actualízalo.",
     )
     items = forms.ModelMultipleChoiceField(
         label="Ítems del plan realizados en esta sesión", required=False, queryset=ItemPlan.objects.none(),
@@ -134,10 +133,36 @@ class EvolucionForm(forms.ModelForm):
         self.fields["cita"].queryset = paciente.citas.order_by("-inicio")
         self.fields["cita"].required = False
         self.fields["cita"].label_from_instance = lambda c: timezone.localtime(c.inicio).strftime("%d/%m/%Y %H:%M") + (f" · {c.motivo}" if c.motivo else "")
+        self.paciente = paciente
+        self.anexos_vigentes = Anexo.vigentes_de(paciente)
+        self.fields["revisar_anexos"].queryset = paciente.anexos.vigentes()
+        if not self.anexos_vigentes:
+            del self.fields["revisar_anexos"]
         self.fields["items"].queryset = items_pendientes(paciente)
         self.fields["items"].label_from_instance = etiqueta_item
         if not self.fields["items"].queryset.exists():
             del self.fields["items"]
+
+
+    def clean(self):
+        datos = super().clean()
+        self.anexos_revisados = []
+        if "revisar_anexos" not in self.fields:
+            return datos
+        marcados = {a.pk for a in datos.get("revisar_anexos") or []}
+        fecha = datos.get("fecha")
+        dia = timezone.localtime(fecha).date() if fecha else timezone.localdate()
+        pendientes = []
+        # Se vuelve a leer: si en otra pestaña se actualizó un anexo hoy, ya cuenta como revisado.
+        for anexo in Anexo.vigentes_de(self.paciente):
+            if anexo.pk in marcados or anexo.fecha >= dia:
+                self.anexos_revisados.append(anexo)
+            else:
+                pendientes.append(anexo.titulo)
+        if pendientes:
+            self.add_error("revisar_anexos", "Corrobora que estos anexos siguen al día (o actualízalos): "
+                           + ", ".join(pendientes) + ".")
+        return datos
 
 
 class AnularForm(forms.Form):

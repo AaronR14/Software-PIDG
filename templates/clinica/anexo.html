@@ -6,11 +6,11 @@
     <h2>{{ anexo.titulo }} {% if anexo.anulado %}<span class="etiqueta-anulado">Anulado</span>{% endif %}</h2>
     <div class="acciones">
       <a class="boton secundario" href="{% url 'clinica:anexos' paciente.pk %}?especialidad={{ anexo.especialidad }}">Anexos de {{ anexo.especialidad }}</a>
-      {% if not anexo.anulado and not anexo.evolucion.anulado %}<a class="boton secundario" href="{% url 'clinica:anexo_nuevo' paciente.pk anexo.evolucion.pk anexo.tipo %}{% if anexo.diente %}?diente={{ anexo.diente }}{% endif %}">Nuevo a partir de este</a>{% endif %}
+      {% if not anexo.anulado %}<a class="boton" href="{% url 'clinica:anexo_nuevo' paciente.pk anexo.tipo %}{% if anexo.diente %}?diente={{ anexo.diente }}{% endif %}">Actualizar</a>{% endif %}
       <button type="button" onclick="window.print()">Imprimir</button>
     </div>
   </div>
-  <p class="nota">Sesión del {{ anexo.evolucion.fecha|date:"d/m/Y H:i" }} · {{ anexo.profesional }} · <a href="{% url 'clinica:evoluciones' paciente.pk %}">ver evolución</a></p>
+  <p class="nota">{{ anexo.fecha|date:"d/m/Y" }} · {{ anexo.profesional }}{% if anexo.reemplazado and not anexo.anulado %} · <strong>hay una versión más nueva</strong>{% endif %}{% if revisiones %} · corroborado al día en {{ revisiones|length }} sesión{{ revisiones|length|pluralize:"es" }}, la última el {{ revisiones.0.fecha|date:"d/m/Y" }}{% endif %}</p>
   {% if anexo.anulado %}<p class="aviso error">Anulado el {{ anexo.anulado_en|date:"d/m/Y H:i" }} por {{ anexo.anulado_por }}: {{ anexo.motivo_anulacion }}</p>{% endif %}
 
   {% if config.periodontograma %}
@@ -27,7 +27,7 @@
   {% if resumen.pronosticos %}<br>Pronóstico individual: {{ resumen.pronosticos|join:"; " }}.{% endif %}
   {% if resumen.furcas %}<br>Furcas: {{ resumen.furcas|join:", " }}.{% endif %}
   {% if resumen.supuracion %}<br>Sitios con supuración: {{ resumen.supuracion }}.{% endif %}
-  {% if previo %}<br>Comparado con el periodontograma del {{ previo.evolucion.fecha|date:"d/m/Y" }}.{% endif %}</p>
+  {% if previo %}<br>Comparado con el periodontograma del {{ previo.fecha|date:"d/m/Y" }}.{% endif %}</p>
   {% endif %}
   <div id="periodontograma" class="perio" data-editable="0"></div>
   {{ anexo.periodontograma|json_script:"perio-inicial" }}
@@ -46,6 +46,10 @@
   </div>
   {% endif %}
 
+  {% if historial %}
+  <h3>Otras versiones</h3>
+  <ul class="lista-simple">{% for h in historial %}<li><a href="{% url 'clinica:anexo' paciente.pk h.pk %}">{{ h.fecha|date:"d/m/Y" }}</a> · {{ h.profesional }}{% if h.anulado %} <span class="etiqueta-anulado">Anulado</span>{% endif %}</li>{% endfor %}</ul>
+  {% endif %}
   {% if not anexo.anulado %}{% url 'clinica:anexo_anular' paciente.pk anexo.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}
 </section>
 {% endblock %}
