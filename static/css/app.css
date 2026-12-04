@@ -349,3 +349,12 @@ svg.perio-grafico .guia3 { stroke: rgba(150, 170, 178, .4); }
 .opciones-columna { flex-direction: column; gap: .35rem; }
 .muestra { display: inline-block; width: .9rem; height: .9rem; border-radius: 3px; vertical-align: -2px; border: 1px solid rgba(0,0,0,.15); }
 .muestra-tipo { background: linear-gradient(90deg, #d92d20 33%, #1f5fbf 33% 66%, #1a7f37 66%); }
+
+/* ---- Materiales de casa dental (plan y liquidación) ---- */
+tr.material td { background: var(--menta-suave); font-size: .88rem; padding-top: .3rem; padding-bottom: .3rem; }
+tr.material td:first-child { padding-left: 1.4rem; }
+.etiqueta-material { font-size: .7rem; padding: .05rem .4rem; border-radius: 999px; background: var(--menta); color: var(--pizarra); font-weight: 700; margin-right: .3rem; white-space: nowrap; }
+.atajos-periodo { display: flex; flex-wrap: wrap; gap: .4rem; margin: -.4rem 0 1rem; }
+.atajos-periodo a { padding: .25rem .7rem; border-radius: 999px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--acento); text-decoration: none; font-size: .88rem; font-weight: 600; }
+.atajos-periodo a.actual { background: var(--menta); border-color: var(--menta); color: var(--pizarra); }
+td.resta { color: #9a3412; }

@@ -1,6 +1,6 @@
 """Cobros, recibos y caja del día. Recepción y odontólogos pueden cobrar."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib import messages
@@ -168,6 +168,8 @@ def cuenta(request, pk):
     for it in items:
         fecha = it.evolucion.fecha if it.evolucion_id else it.creado_en
         donde = f" · diente {it.diente}" if it.diente else ""
+        if it.monto_materiales:
+            donde += f" (incluye {dinero(it.monto_materiales)} de materiales de casa dental)"
         movimientos.append({"fecha": fecha, "tipo": "cargo", "concepto": f"{it.prestacion.nombre}{donde}",
                             "detalle": str(it.evolucion.profesional) if it.evolucion_id else "",
                             "cargo": it.total, "abono": None})
@@ -268,53 +270,79 @@ def _fecha(texto, defecto):
         return defecto
 
 
+def _atajos_periodo(hoy):
+    """Rangos frecuentes para la liquidación. La semana va de lunes a domingo."""
+    lunes = hoy - timedelta(days=hoy.weekday())
+    primero = hoy.replace(day=1)
+    fin_mes_pasado = primero - timedelta(days=1)
+    return [
+        ("Esta semana", lunes, hoy),
+        ("Semana pasada", lunes - timedelta(days=7), lunes - timedelta(days=1)),
+        ("Este mes", primero, hoy),
+        ("Mes pasado", fin_mes_pasado.replace(day=1), fin_mes_pasado),
+    ]
+
+
 @cualquier_rol
 def liquidacion(request):
-    """Administración ve a todos; cada odontólogo ve solo lo suyo."""
+    """Administración ve a todos; cada odontólogo ve solo lo suyo. Por defecto, la semana en curso."""
     hoy = timezone.localdate()
-    desde = _fecha(request.GET.get("desde"), hoy.replace(day=1))
+    atajos = _atajos_periodo(hoy)
+    desde = _fecha(request.GET.get("desde"), atajos[0][1])
     hasta = _fecha(request.GET.get("hasta"), hoy)
     if hasta < desde:
         desde, hasta = hasta, desde
     ve_todo = request.user.is_superuser or request.user.es_recepcion
     pagos = liquidacion_calc.pagos_del_periodo(desde, hasta)
+    materiales = liquidacion_calc.materiales_del_periodo(desde, hasta)
     if not ve_todo:
         pagos = pagos.filter(odontologo=request.user)
-    filas, sin_asignar, total = liquidacion_calc.liquidar(pagos)
+        materiales = materiales.filter(odontologo=request.user)
+    filas, sin_asignar, total = liquidacion_calc.liquidar(pagos, materiales)
 
     elegido = None
-    detalle = []
+    detalle, detalle_materiales = [], []
     odo_id = request.GET.get("odontologo")
     if odo_id and odo_id.isdigit():
         for p in pagos.filter(odontologo_id=int(odo_id)):
             pct, clinica, odo = liquidacion_calc.partes(p)
             detalle.append({"pago": p, "pct": pct, "clinica": clinica, "odontologo": odo})
             elegido = p.odontologo
+        for m in materiales.filter(odontologo_id=int(odo_id)):
+            pct, clinica, odo = liquidacion_calc.partes_material(m)
+            detalle_materiales.append({"material": m, "pct": pct, "clinica": clinica, "odontologo": odo})
+            elegido = m.odontologo
 
     if request.GET.get("formato") == "csv":
-        return _liquidacion_csv(pagos, desde, hasta)
+        return _liquidacion_csv(pagos, materiales, desde, hasta)
 
     return render(request, "caja/liquidacion.html", {
         "desde": desde, "hasta": hasta, "filas": filas, "sin_asignar": sin_asignar, "total": total,
-        "ve_todo": ve_todo, "elegido": elegido, "detalle": detalle,
+        "ve_todo": ve_todo, "elegido": elegido, "detalle": detalle, "detalle_materiales": detalle_materiales,
+        "atajos": [(n, d, h, d == desde and h == hasta) for n, d, h in atajos],
     })
 
 
-def _liquidacion_csv(pagos, desde, hasta):
+def _liquidacion_csv(pagos, materiales, desde, hasta):
     import csv
 
     resp = HttpResponse(content_type="text/csv; charset=utf-8")
     resp["Content-Disposition"] = f'attachment; filename="liquidacion-{desde}-a-{hasta}.csv"'
-    resp.write("﻿")  # para que Excel lea los acentos
+    resp.write("\ufeff")  # para que Excel lea los acentos
     w = csv.writer(resp, delimiter=";")
-    w.writerow(["Fecha", "Recibo", "Paciente", "Odontólogo", "Medio", "Cobrado USD", "% clínica",
-                "Clínica USD", "Odontólogo USD"])
+    w.writerow(["Fecha", "Tipo", "Recibo", "Paciente", "Odontólogo", "Detalle", "Cobrado USD", "Casa dental USD",
+                "% clínica", "Clínica USD", "Odontólogo USD"])
     coma = lambda v: "" if v is None else str(v).replace(".", ",")  # noqa: E731
     for p in pagos:
         pct, clinica, odo = liquidacion_calc.partes(p)
-        w.writerow([timezone.localtime(p.fecha).strftime("%d/%m/%Y %H:%M"), p.numero, str(p.paciente),
-                    str(p.odontologo or "Sin asignar"), p.get_medio_display(), coma(p.monto), coma(pct),
+        w.writerow([timezone.localtime(p.fecha).strftime("%d/%m/%Y %H:%M"), "Pago", p.numero, str(p.paciente),
+                    str(p.odontologo or "Sin asignar"), p.get_medio_display(), coma(p.monto), "", coma(pct),
                     coma(clinica), coma(odo)])
+    for m in materiales:
+        pct, clinica, odo = liquidacion_calc.partes_material(m)
+        w.writerow([m.fecha.strftime("%d/%m/%Y"), "Casa dental", "", str(m.item.plan.paciente), str(m.odontologo),
+                    f"{m.item.prestacion.nombre}: {m.descripcion} ({m.casa_dental})", "", coma(m.monto), coma(pct),
+                    coma(-clinica), coma(-odo)])
     return resp
 
 

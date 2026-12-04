@@ -32,7 +32,7 @@ Para corregir algo se **reabre** con motivo (queda en el historial) y se cierra 
 
 Cada odontólogo deja un porcentaje a la clínica. El administrador lo fija en Caja → Liquidación → «Porcentajes»
 (o en Administración → Usuarios). Cada pago guarda el porcentaje vigente al cobrar, así que cambiarlo después no
-altera lo ya cobrado. El reporte «Liquidación» muestra, para un período (por defecto el mes en curso), lo cobrado
+altera lo ya cobrado. El reporte «Liquidación» muestra, para un período (por defecto la semana en curso), lo cobrado
 por cada odontólogo, la parte de la clínica y lo que le toca, con el detalle de pagos y descarga para Excel (CSV).
 Los pagos sin odontólogo asignado no entran y se avisan aparte.
 
@@ -51,3 +51,12 @@ Los pagos sin odontólogo asignado no entran y se avisan aparte.
 - El recibo no es factura fiscal. La facturación fiscal requiere un proveedor autorizado.
 - Cualquier usuario puede anular un pago o reabrir la caja, siempre con motivo; queda quién y cuándo.
 - Un pago puede ir a un plan o a la cuenta en general. El saldo es por paciente, no por plan.
+
+## Materiales de casa dental
+
+Algunos tratamientos llevan materiales especiales comprados en casas dentales (coronas de laboratorio, implantes, injertos…). Se registran en el plan del paciente, en «Material de casa dental» (o con «+ agregar» en la columna Materiales del tratamiento): material, casa dental, monto, fecha de compra y odontólogo.
+
+- **Paciente:** el monto se suma al total del tratamiento, así que entra en el presupuesto, el estado de cuenta y el saldo.
+- **Liquidación:** el material se resta de lo cobrado por el odontólogo antes de repartir. Clínica y odontólogo se reparten el neto con el porcentaje del odontólogo al registrar el material. Entra en el período por su **fecha de compra**.
+- Un material mal cargado se anula con motivo; deja de cobrarse y de restarse.
+- La liquidación abre por defecto en **esta semana** (lunes a hoy) y tiene atajos de semana pasada, este mes y mes pasado.

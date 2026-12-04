@@ -12,7 +12,8 @@ from django.utils import timezone
 
 from . import campos_ficha, fdi
 from .models import (
-    Anexo, Archivo, EstadoItem, EstadoPlan, Evolucion, HallazgoOdontograma, ItemPlan, PlanTratamiento, Prestacion,
+    Anexo, Archivo, EstadoItem, EstadoPlan, Evolucion, HallazgoOdontograma, ItemPlan, MaterialCasaDental,
+    PlanTratamiento, Prestacion,
     leer_si_no,
     RegistroOdontograma,
     TipoArchivo,
@@ -300,7 +301,7 @@ class ItemPlanForm(forms.ModelForm):
     class Meta:
         model = ItemPlan
         fields = ["prestacion", "fase", "diente", "cantidad", "precio_unitario", "descuento"]
-        labels = {"prestacion": "Prestación", "precio_unitario": "Precio unitario", "descuento": "Descuento (monto)"}
+        labels = {"prestacion": "Tratamiento", "precio_unitario": "Precio unitario", "descuento": "Descuento (monto)"}
 
     def __init__(self, *args, dientes, **kwargs):
         super().__init__(*args, **kwargs)
@@ -324,7 +325,7 @@ class ItemPlanForm(forms.ModelForm):
         prestacion = datos.get("prestacion")
         caras = fdi.normalizar_caras("".join(datos.get("caras_marcadas") or []))
         if prestacion and prestacion.por_diente and not datos.get("diente"):
-            self.add_error("diente", "Esta prestación es por diente: indica cuál.")
+            self.add_error("diente", "Este tratamiento es por diente: indica cuál.")
         if prestacion and not prestacion.usa_caras:
             caras = ""
         if caras and not datos.get("diente"):
@@ -478,3 +479,30 @@ class HallazgoForm(forms.ModelForm):
         if datos.get("simbolo") == "texto" and not datos.get("abrev"):
             self.add_error("abrev", "Con «solo la abreviatura» hace falta escribirla.")
         return datos
+
+
+# ------------------------------------------------- materiales de casa dental
+
+
+class MaterialCasaDentalForm(forms.ModelForm):
+    """Material especial de casa dental para un tratamiento del plan (se cobra al paciente)."""
+
+    class Meta:
+        model = MaterialCasaDental
+        fields = ["item", "descripcion", "casa_dental", "monto", "fecha", "odontologo"]
+        labels = {"item": "Tratamiento", "descripcion": "Material", "monto": f"Monto ({settings.CONSULTORIO_MONEDA})"}
+        widgets = {
+            "fecha": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "descripcion": forms.TextInput(attrs={"placeholder": "p. ej. Corona de zirconio, implante…"}),
+            "casa_dental": forms.TextInput(attrs={"placeholder": "Dónde se compró", "list": "casas-dentales"}),
+        }
+
+    def __init__(self, *args, plan, **kwargs):
+        from apps.agenda.forms import odontologos
+
+        super().__init__(*args, **kwargs)
+        self.fields["item"].queryset = plan.items_vigentes().select_related("prestacion")
+        self.fields["item"].label_from_instance = lambda i: f"Fase {i.fase} · {i}"
+        self.fields["odontologo"].queryset = odontologos()
+        self.fields["odontologo"].help_text = "Quien hace el tratamiento: se le descuenta en su liquidación."
+        self.fields["monto"].help_text = "Lo que costó en la casa dental. Se suma al cobro del paciente."

@@ -109,20 +109,24 @@ def generar(plan, formato="detallado", comprimir=True):
 
     fases = plan.fases()
     if not fases:
-        historia.append(Paragraph("El plan no tiene prestaciones.", e["normal"]))
+        historia.append(Paragraph("El plan no tiene tratamientos.", e["normal"]))
     for fase, items, subtotal in fases:
         historia.append(Paragraph(f"Fase {fase}", e["fase"]))
         if con_montos:
-            filas = [["Prestación", "Diente", "Cant.", "Precio", "Descuento", "Total"]]
+            filas = [["Tratamiento", "Diente", "Cant.", "Precio", "Descuento", "Total"]]
             for i in items:
                 filas.append([Paragraph(_esc(i.prestacion.nombre), e["celda"]), _donde(i), str(i.cantidad),
                               dinero(i.precio_unitario), dinero(i.descuento) if i.descuento else "—",
-                              dinero(i.total)])
+                              dinero(i.total_tratamiento)])
+                if i.monto_materiales:
+                    for m in i.materiales.vigentes():
+                        filas.append([Paragraph(f"<font color='#6b7280'>Material: {_esc(m.descripcion)}</font>",
+                                                e["celda"]), "", "", "", "", dinero(m.monto)])
             filas.append(["", "", "", "", "Subtotal fase", dinero(subtotal)])
             t = _tabla(filas, [62 * mm, 26 * mm, 12 * mm, 26 * mm, 26 * mm, 28 * mm], numericas=(2, 3, 4, 5))
             t.setStyle(TableStyle([("FONT", (4, -1), (-1, -1), "Helvetica-Bold", 9), ("LINEBELOW", (0, -1), (-1, -1), 0, colors.white)]))
         else:
-            filas = [["Prestación", "Diente", "Cant."]]
+            filas = [["Tratamiento", "Diente", "Cant."]]
             for i in items:
                 filas.append([Paragraph(_esc(i.prestacion.nombre), e["celda"]), _donde(i), str(i.cantidad)])
             t = _tabla(filas, [120 * mm, 40 * mm, 20 * mm], numericas=(2,))
