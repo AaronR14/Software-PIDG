@@ -202,12 +202,14 @@ class AgendaTests(Base):
         r = self.client.get(url, {"profesional": otra.pk})
         self.assertNotContains(r, "Ana María Pérez")
         self.assertContains(r, "Luis Gómez")
-        # Un odontólogo ve su propia agenda por defecto y puede pedir la de todos.
+        # Un odontólogo también ve a todos por defecto y puede filtrar la suya.
         self.client.force_login(otra)
         r = self.client.get(reverse("agenda:dia"))
+        self.assertContains(r, "Ana María Pérez")
+        self.assertContains(r, "Luis Gómez")
+        r = self.client.get(reverse("agenda:dia"), {"profesional": otra.pk})
         self.assertNotContains(r, "Ana María Pérez")
         self.assertContains(r, "Luis Gómez")
-        self.assertContains(self.client.get(reverse("agenda:dia"), {"profesional": "todos"}), "Ana María Pérez")
 
     def test_agenda_filtrada_avisa_citas_de_otros(self):
         """Una cita agendada a nombre de un colega no se ve en la agenda propia: se avisa y se enlaza."""
@@ -217,13 +219,15 @@ class AgendaTests(Base):
                             estado=EstadoCita.CANCELADA)  # las canceladas no cuentan
         self.client.force_login(self.odo)
         for nombre in ("agenda:semana", "agenda:dia"):
-            r = self.client.get(reverse(nombre))
+            r = self.client.get(reverse(nombre), {"profesional": self.odo.pk})
             self.assertEqual(r.context["otras"], 1)
             self.assertContains(r, "1 cita de otros odontólogos")
             self.assertContains(r, "profesional=todos")
             self.assertNotContains(r, "Luis Gómez")
-            # Viendo a todos no hace falta el aviso.
-            self.assertEqual(self.client.get(reverse(nombre), {"profesional": "todos"}).context["otras"], 0)
+            # Viendo a todos (lo que sale por defecto) no hace falta el aviso.
+            r = self.client.get(reverse(nombre))
+            self.assertEqual(r.context["otras"], 0)
+            self.assertContains(r, "Luis Gómez")
 
     def test_nueva_cita_de_odontologo_se_asigna_a_si_mismo(self):
         self.client.force_login(self.odo)

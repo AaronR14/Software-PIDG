@@ -62,12 +62,10 @@ def _preparar(citas, ahora):
 def _filtro_profesional(request):
     """Odontólogo elegido en el filtro de la agenda, o None para ver a todos.
 
-    Sin parámetro, un odontólogo ve su propia agenda y recepción ve la de todos.
-    `?profesional=todos` muestra a todos.
+    Sin parámetro (o con `?profesional=todos`) se ve a todos los odontólogos,
+    también si quien entra es odontólogo: así ninguna cita queda oculta.
     """
-    valor = request.GET.get("profesional")
-    if valor is None:
-        return request.user if request.user.es_odontologo else None
+    valor = request.GET.get("profesional") or ""
     if valor.isdigit():
         return odontologos().filter(pk=valor).first()
     return None
