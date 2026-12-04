@@ -347,3 +347,5 @@ svg.perio-grafico .guia3 { stroke: rgba(150, 170, 178, .4); }
 .anexos-ficha .revision a.actualizar { font-size: .82rem; font-weight: 600; white-space: nowrap; }
 .anexos-ficha.con-error { border-left: 3px solid #d92d20; padding-left: .6rem; }
 .opciones-columna { flex-direction: column; gap: .35rem; }
+.muestra { display: inline-block; width: .9rem; height: .9rem; border-radius: 3px; vertical-align: -2px; border: 1px solid rgba(0,0,0,.15); }
+.muestra-tipo { background: linear-gradient(90deg, #d92d20 33%, #1f5fbf 33% 66%, #1a7f37 66%); }

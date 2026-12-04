@@ -445,8 +445,8 @@ class PrestacionForm(forms.ModelForm):
 class HallazgoForm(forms.ModelForm):
     class Meta:
         model = HallazgoOdontograma
-        fields = ["nombre", "simbolo", "abrev", "orden", "activo"]
-        widgets = {"simbolo": forms.RadioSelect}
+        fields = ["nombre", "simbolo", "color", "abrev", "orden", "activo"]
+        widgets = {"simbolo": forms.RadioSelect, "color": forms.RadioSelect}
         labels = {"orden": "Orden en la lista", "activo": "Activo (se ofrece al registrar)"}
 
     def __init__(self, *args, **kwargs):

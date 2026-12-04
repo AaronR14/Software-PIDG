@@ -66,11 +66,16 @@ def posicion_de_caras(diente):
 
 
 def _hallazgo(nombre, mapa):
-    """El hallazgo de la lista, o uno genérico (abreviatura) si se escribió a mano."""
+    """(símbolo, abreviatura, color propio) del hallazgo, o uno genérico si se escribió a mano."""
     h = mapa.get(nombre)
     if h:
-        return h.simbolo, h.abrev
-    return "texto", nombre[:3]
+        return h.simbolo, h.abrev, h.color
+    return "texto", nombre[:3], ""
+
+
+def color_de(registro, mapa):
+    """Color con que se dibuja un registro: el del hallazgo si tiene uno, si no el de su tipo."""
+    return _hallazgo(registro.hallazgo, mapa)[2] or COLORES.get(registro.tipo, "#6b7280")
 
 
 def resumen_por_diente(registros, mapa=None):
@@ -85,8 +90,8 @@ def resumen_por_diente(registros, mapa=None):
         mapa = HallazgoOdontograma.mapa()
     salida = defaultdict(lambda: {"caras": {}, "x": None, "circulo": None, "textos": []})
     for r in registros:
-        color = COLORES.get(r.tipo, "#6b7280")
-        simbolo, abrev = _hallazgo(r.hallazgo, mapa)
+        simbolo, abrev, propio = _hallazgo(r.hallazgo, mapa)
+        color = propio or COLORES.get(r.tipo, "#6b7280")
         d = salida[r.diente]
         if simbolo == "x":
             d["x"] = color

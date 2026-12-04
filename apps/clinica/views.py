@@ -158,6 +158,15 @@ def _dia(valor):
         return None
 
 
+def _con_color(registros):
+    from .models import HallazgoOdontograma
+
+    mapa = HallazgoOdontograma.mapa()
+    for r in registros:
+        r.color = odontograma.color_de(r, mapa)
+    return registros
+
+
 @solo_odontologo
 def ver_odontograma(request, pk):
     paciente = get_object_or_404(Paciente, pk=pk)
@@ -188,7 +197,7 @@ def ver_odontograma(request, pk):
     return render(request, "clinica/odontograma.html", _contexto(
         request, paciente, "odontograma", "odontograma",
         svg=odontograma.svg(denticion, visibles, interactivo=not dia),
-        registros=sorted(visibles, key=lambda r: (r.diente, r.creado_en)),
+        registros=_con_color(sorted(visibles, key=lambda r: (r.diente, r.creado_en))),
         anulados=todos.anulados().select_related("anulado_por").order_by("-anulado_en")[:30] if not dia else [],
         versiones=todos.versiones(),
         dia=dia,
