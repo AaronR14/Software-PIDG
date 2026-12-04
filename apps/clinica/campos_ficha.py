@@ -23,7 +23,8 @@ Tipos de campo:
 
 `alerta=True` hace que el dato aparezca en el aviso rojo de "Alerta médica"
 arriba de toda la ficha: en un "si_no" cuando la respuesta es Sí, en los demás
-cuando no está vacío.
+cuando no está vacío. Por eso lo que deba avisar conviene hacerlo "si_no":
+un texto como "ninguna" no dispararía la alerta por error.
 """
 
 from dataclasses import dataclass, field
@@ -37,6 +38,11 @@ class Campo:
     opciones: tuple = ()
     ayuda: str = ""
     alerta: bool = False
+    # Solo para "si_no": texto de ayuda dentro del detalle, si el detalle es
+    # obligatorio al responder Sí, y cómo se nombra en la alerta médica.
+    detalle: str = "Detalle"
+    detalle_obligatorio: bool = False
+    etiqueta_alerta: str = ""
 
 
 @dataclass(frozen=True)
@@ -79,8 +85,9 @@ ANTECEDENTES = [
         Campo("antecedentes_familiares", "Antecedentes familiares", "texto_largo"),
     ]),
     Seccion("Alergias", [
-        Campo("alergias", "Alergias", "texto_largo", alerta=True,
-              ayuda="Medicamentos (penicilina, AINE), anestésicos, látex, alimentos. Vacío = ninguna conocida."),
+        Campo("alergias", "¿Tiene alguna alergia?", SI_NO, alerta=True, etiqueta_alerta="Alergia",
+              detalle="¿A qué? Medicamentos, anestésicos, látex, alimentos…", detalle_obligatorio=True,
+              ayuda="La alerta médica sale solo si se marca Sí."),
         Campo("reaccion_anestesia", "Reacción previa a la anestesia local", SI_NO, alerta=True),
     ]),
     Seccion("Medicamentos", [
