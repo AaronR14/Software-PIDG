@@ -140,6 +140,8 @@ svg.odontograma .linea-media { stroke: #cbd5e1; stroke-dasharray: 4 4; }
 @media (max-width: 800px) { .rejilla-evol { grid-template-columns: 1fr; } }
 .evolucion { border-top: 1px solid var(--borde); padding: .6rem 0; }
 .evolucion p { margin: .35rem 0; }
+.formulario fieldset.proxima-cita { border-top: 1px solid var(--borde); padding-top: .75rem; }
+.proxima-cita legend { font-weight: 600; padding: 0; }
 .galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .75rem; }
 .galeria figure { margin: 0; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; background: #fff; }
 .galeria .vista { display: flex; align-items: center; justify-content: center; height: 130px; background: #0f172a; }

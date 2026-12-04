@@ -15,6 +15,17 @@
       </div>
       {% else %}{% include "pacientes/_campo.html" %}{% endif %}
     {% endfor %}
+    <fieldset class="proxima-cita" id="proxima-cita">
+      <legend>Próxima cita</legend>
+      {% if proximas %}<p class="nota">Ya tiene: {% for c in proximas %}{{ c.inicio|date:"D d/m H:i" }} con {{ c.profesional|default:"sin odontólogo" }}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
+      {% if proxima.non_field_errors %}<div class="aviso error">{% for e in proxima.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+      {% with campo=proxima.agendar %}{% include "pacientes/_campo.html" %}{% endwith %}
+      <div class="proxima-campos">
+        {% for campo in proxima.visible_fields %}{% if campo.name != "agendar" %}{% include "pacientes/_campo.html" %}{% endif %}{% endfor %}
+        {% for campo in proxima.hidden_fields %}{{ campo }}{% endfor %}
+        <p class="nota">Se guarda junto con la evolución y aparece en la agenda{% if google_calendar %} y en el Google Calendar del consultorio{% endif %}.</p>
+      </div>
+    </fieldset>
     <div class="acciones"><button type="submit">Guardar evolución</button></div>
     <p class="nota">Las evoluciones no se editan: si hay un error, anula y escribe una nueva. Al anularla, los ítems del plan que marcó vuelven a pendientes. Rx y fotos de la sesión se suben en <a href="{% url 'clinica:archivos' paciente.pk %}">Rx y archivos</a>.</p>
   </form>
@@ -42,4 +53,30 @@
     {% endfor %}
   </section>
 </div>
+{{ pendientes|json_script:"pendientes-plan" }}
+<script>
+(function () {
+  var caja = document.getElementById("id_proxima-agendar");
+  var campos = document.querySelector(".proxima-campos");
+  var motivo = document.getElementById("id_proxima-motivo");
+  if (!caja || !campos) return;
+  function mostrar() { campos.hidden = !caja.checked; }
+  caja.addEventListener("change", mostrar);
+  mostrar();
+  // El motivo sugerido sigue lo que queda pendiente del plan, hasta que el odontólogo lo escriba a mano.
+  var pendientes = JSON.parse(document.getElementById("pendientes-plan").textContent);
+  var tocado = false;
+  if (motivo) motivo.addEventListener("input", function () { tocado = true; });
+  document.querySelectorAll('input[name=items]').forEach(function (c) {
+    c.addEventListener("change", function () {
+      if (!motivo || tocado) return;
+      var hechos = Array.from(document.querySelectorAll('input[name=items]:checked')).map(function (x) { return Number(x.value); });
+      var quedan = pendientes.filter(function (p) { return hechos.indexOf(p.id) < 0; });
+      if (!quedan.length) { motivo.value = ""; return; }
+      var sig = quedan.filter(function (p) { return p.plan === quedan[0].plan && p.fase === quedan[0].fase; }).slice(0, 4);
+      motivo.value = sig.map(function (p) { return p.texto; }).join(", ").slice(0, 200);
+    });
+  });
+})();
+</script>
 {% endblock %}

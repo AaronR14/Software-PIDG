@@ -34,3 +34,9 @@ services:
         value: "1"
       - key: PYTHON_VERSION
         value: "3.13.1"
+      # Google Calendar (opcional, ver docs/google-calendar.md). La clave .json
+      # se sube como "Secret File" llamado google-calendar.json, nunca al repo.
+      - key: GOOGLE_CALENDAR_ID
+        sync: false
+      - key: GOOGLE_CALENDAR_CREDENCIALES
+        value: /etc/secrets/google-calendar.json

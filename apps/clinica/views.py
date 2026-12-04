@@ -15,13 +15,20 @@ from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
+
+from apps.agenda.forms import ProximaCitaForm, resumen_pendientes
+from apps.agenda.google_calendar import avisar_google
+from apps.agenda.google_calendar import configurado as google_configurado
+from apps.agenda.models import EstadoCita
 
 from apps.cuentas.models import registrar_acceso
 from apps.cuentas.permisos import solo_odontologo
 from apps.pacientes.models import Denticion, Paciente
 
 from . import campos_ficha, odontograma
+from .forms import items_pendientes
 from .forms import (
     AnularForm, ArchivoForm, EvolucionForm, ExamenFechaForm, FichaDinamicaForm, RegistroOdontogramaForm,
 )
@@ -212,7 +219,8 @@ def evoluciones(request, pk):
     if request.GET.get("item"):
         inicial["items"] = request.GET.getlist("item")
     form = EvolucionForm(request.POST or None, paciente=paciente, initial=inicial)
-    if request.method == "POST" and form.is_valid():
+    proxima = _form_proxima_cita(request, paciente)
+    if request.method == "POST" and form.is_valid() and (not proxima.is_bound or proxima.is_valid()):
         with transaction.atomic():
             evolucion = form.save(commit=False)
             evolucion.paciente = paciente
@@ -221,13 +229,50 @@ def evoluciones(request, pk):
             evolucion.save()
             items = form.cleaned_data.get("items") or []
             evolucion.marcar_items(items, request.user)
+            cita = _guardar_proxima_cita(request, proxima)
         n = len(items)
         messages.success(request, "Evolución registrada." + (f" {n} ítem{'s' if n != 1 else ''} del plan marcado{'s' if n != 1 else ''} como realizado{'s' if n != 1 else ''}." if n else ""))
+        if cita:
+            messages.success(request, f"Próxima cita agendada: {timezone.localtime(cita.inicio):%d/%m/%Y %H:%M} con {cita.profesional}.")
+            avisar_google(request, cita)
         return redirect("clinica:evoluciones", paciente.pk)
     lista = (paciente.evoluciones.select_related("profesional", "cita", "anulado_por", "plan")
              .prefetch_related("archivos", "items_realizados__prestacion"))
+    proximas = (paciente.citas.filter(inicio__gte=timezone.now())
+                .exclude(estado__in=[EstadoCita.CANCELADA, EstadoCita.NO_ASISTIO])
+                .select_related("profesional").order_by("inicio")[:3])
+    pendientes = [
+        {"id": i.pk, "texto": resumen_pendientes([i])[0], "plan": i.plan_id, "fase": i.fase}
+        for i in items_pendientes(paciente)
+    ]
     return render(request, "clinica/evoluciones.html",
-                  _contexto(request, paciente, "evoluciones", "evoluciones", form=form, evoluciones=lista))
+                  _contexto(request, paciente, "evoluciones", "evoluciones", form=form, evoluciones=lista,
+                            proxima=proxima, proximas=proximas, pendientes=pendientes,
+                            google_calendar=google_configurado()))
+
+
+def _form_proxima_cita(request, paciente):
+    """Formulario de la próxima cita: solo se valida si el odontólogo marcó «Agendar»."""
+    if request.method == "POST" and request.POST.get("proxima-agendar"):
+        form = ProximaCitaForm(request.POST, paciente=paciente)
+        ya_hechos = {int(v) for v in request.POST.getlist("items") if v.isdigit()}
+        motivo, plan = resumen_pendientes(i for i in items_pendientes(paciente) if i.pk not in ya_hechos)
+        form.instance.plan = plan
+        form.motivo_sugerido = motivo
+        return form
+    motivo, _ = resumen_pendientes(items_pendientes(paciente))
+    return ProximaCitaForm(paciente=paciente, initial={"profesional": request.user, "motivo": motivo})
+
+
+def _guardar_proxima_cita(request, form):
+    if not form.is_bound:
+        return None
+    cita = form.save(commit=False)
+    if not cita.motivo:
+        cita.motivo = form.motivo_sugerido
+    cita.creado_por = request.user
+    cita.save()
+    return cita
 
 
 @solo_odontologo
