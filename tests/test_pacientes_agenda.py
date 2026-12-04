@@ -9,7 +9,7 @@ from django.utils import timezone
 from apps.agenda.models import Cita, EstadoCita
 from apps.agenda.whatsapp import enlace_recordatorio, normalizar_telefono
 from apps.caja.models import Pago
-from apps.clinica.models import EstadoItem, ItemPlan, PlanTratamiento, Prestacion
+from apps.clinica.models import Antecedentes, EstadoItem, ItemPlan, PlanTratamiento, Prestacion
 from apps.cuentas.models import Rol, Usuario
 from apps.pacientes.consultas import anotar_saldo
 from apps.pacientes.models import Paciente
@@ -26,8 +26,8 @@ class Base(TestCase):
         self.rec = Usuario.objects.create_user("rec", password="x-clave-larga-1", rol=Rol.RECEPCION)
         self.ana = Paciente.objects.create(
             nombres="Ana María", apellidos="Pérez", cedula="V-12345678", telefono="0414-123 4567",
-            alergias="Penicilina",
         )
+        Antecedentes.objects.create(paciente=self.ana, datos={"alergias": "Penicilina"})
         self.luis = Paciente.objects.create(nombres="Luis", apellidos="Gómez", cedula="V-9876543",
                                             telefono="+58 412 7654321")
         self.client.force_login(self.rec)
@@ -93,16 +93,17 @@ class SaldoPacientesTests(Base):
 class AltaPacientesTests(Base):
     def test_recepcion_no_ve_ni_edita_antecedentes(self):
         r = self.client.get(reverse("pacientes:editar", args=[self.ana.pk]))
-        self.assertNotContains(r, "alergias")
+        self.assertNotContains(r, "denticion")
         self.assertNotContains(reverse("pacientes:detalle", args=[self.ana.pk]) and
                                self.client.get(reverse("pacientes:detalle", args=[self.ana.pk])), "Penicilina")
         self.client.post(reverse("pacientes:editar", args=[self.ana.pk]), {
             "nombres": "Ana María", "apellidos": "Pérez", "cedula": "V-12345678", "telefono": "0414",
-            "alergias": "Ninguna", "activo": "on",
+            "alergias": "Ninguna", "denticion": "temporal", "activo": "on",
         })
         self.ana.refresh_from_db()
-        self.assertEqual(self.ana.alergias, "Penicilina")
+        self.assertEqual(Antecedentes.vigentes_de(self.ana).datos["alergias"], "Penicilina")
         self.assertEqual(self.ana.telefono, "0414")
+        self.assertEqual(self.ana.denticion, "")
 
     def test_odontologo_ve_antecedentes(self):
         from apps.cuentas.models import RegistroAcceso
@@ -112,7 +113,7 @@ class AltaPacientesTests(Base):
         self.client.force_login(self.odo)
         self.assertContains(self.client.get(reverse("pacientes:detalle", args=[self.ana.pk])), "Penicilina")
         self.assertTrue(RegistroAcceso.objects.filter(usuario=self.odo, paciente=self.ana).exists())
-        self.assertContains(self.client.get(reverse("pacientes:editar", args=[self.ana.pk])), "alergias")
+        self.assertContains(self.client.get(reverse("pacientes:editar", args=[self.ana.pk])), "denticion")
 
     def test_alta_con_cedula_vacia(self):
         for nombre in ("Uno", "Dos"):

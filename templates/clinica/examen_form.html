@@ -1,0 +1,14 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<form method="post" class="tarjeta formulario ancho">
+  {% csrf_token %}
+  <h2>Nuevo examen clínico</h2>
+  {% if anterior %}<p class="nota">Los campos vienen llenos con el examen del {{ anterior.fecha|date:"d/m/Y" }}: cambia solo lo que encuentres distinto.</p>{% endif %}
+  {% for campo in form_fecha %}{% include "pacientes/_campo.html" %}{% endfor %}
+  {% include "clinica/_ficha_form.html" %}
+  <div class="acciones">
+    <button type="submit">Guardar examen</button>
+    <a href="{% url 'clinica:examenes' paciente.pk %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

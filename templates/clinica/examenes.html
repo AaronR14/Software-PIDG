@@ -1,0 +1,20 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<section class="tarjeta">
+  <div class="encabezado">
+    <h2>Examen clínico</h2>
+    <a class="boton" href="{% url 'clinica:examen_nuevo' paciente.pk %}">Nuevo examen</a>
+  </div>
+  <p class="nota">Extraoral, intraoral, oclusión y diagnóstico. Cada control queda como un examen con su fecha.</p>
+  {% for ex in examenes %}
+  <details class="version{% if ex.anulado %} anulado{% endif %}" {% if forloop.first and not ex.anulado %}open{% endif %}>
+    <summary>{{ ex.fecha|date:"d/m/Y" }} · {{ ex.profesional }}{% if ex.anulado %} · <span class="etiqueta-anulado">Anulado</span>{% endif %}</summary>
+    {% if ex.anulado %}<p class="nota">Anulado el {{ ex.anulado_en|date:"d/m/Y H:i" }} por {{ ex.anulado_por }}: {{ ex.motivo_anulacion }}</p>{% endif %}
+    {% include "clinica/_datos.html" with secciones=ex.secciones_con_valores %}
+    {% if not ex.anulado %}{% url 'clinica:examen_anular' paciente.pk ex.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}
+  </details>
+  {% empty %}
+  <p class="vacio">Sin exámenes registrados.</p>
+  {% endfor %}
+</section>
+{% endblock %}

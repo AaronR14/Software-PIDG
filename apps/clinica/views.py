@@ -1,19 +1,277 @@
-"""Ficha clínica. Solo odontólogo. MARCADOR: odontograma, planes y evoluciones vienen después."""
+"""Ficha clínica: resumen, antecedentes, examen, odontograma, evoluciones y archivos.
 
-from django.shortcuts import get_object_or_404, render
+Todo aquí es solo para odontólogos (`solo_odontologo`): recepción recibe 403.
+Cada apertura de una pestaña queda en el registro de accesos. Nada se borra:
+evoluciones, exámenes, marcas del odontograma y archivos se anulan con motivo,
+y los antecedentes guardan una versión nueva en cada cambio.
+"""
+
+import mimetypes
+from datetime import date
+
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from apps.cuentas.models import registrar_acceso
 from apps.cuentas.permisos import solo_odontologo
-from apps.pacientes.models import Paciente
+from apps.pacientes.models import Denticion, Paciente
+
+from . import campos_ficha, odontograma
+from .forms import (
+    AnularForm, ArchivoForm, EvolucionForm, ExamenFechaForm, FichaDinamicaForm, RegistroOdontogramaForm,
+)
+from .models import Antecedentes, Archivo, Evolucion, ExamenClinico, RegistroOdontograma
+
+
+def _contexto(request, paciente, pestana, vista_acceso=None, **extra):
+    """Contexto común de todas las pestañas (encabezado, alerta médica, navegación)."""
+    if vista_acceso and request.method == "GET":
+        registrar_acceso(request, paciente, vista_acceso)
+    antecedentes = Antecedentes.vigentes_de(paciente)
+    return {
+        "paciente": paciente,
+        "pestana": pestana,
+        "antecedentes": antecedentes,
+        "alertas": antecedentes.alertas() if antecedentes else [],
+        **extra,
+    }
+
+
+def _anular(request, obj, destino):
+    form = AnularForm(request.POST)
+    if form.is_valid():
+        try:
+            obj.anular(request.user, form.cleaned_data["motivo"])
+            messages.success(request, "Registro anulado. Sigue visible en el historial.")
+        except ValidationError as e:
+            messages.error(request, " ".join(e.messages))
+    else:
+        messages.error(request, "Indica el motivo de la anulación.")
+    return redirect(destino)
+
+
+# ----------------------------------------------------------------- resumen
 
 
 @solo_odontologo
 def ficha(request, pk):
     paciente = get_object_or_404(Paciente, pk=pk)
-    registrar_acceso(request, paciente, "ficha clínica")
-    return render(request, "clinica/ficha.html", {
-        "paciente": paciente,
-        "planes": paciente.planes.all(),
-        "evoluciones": paciente.evoluciones.vigentes()[:20],
-        "odontograma": paciente.odontograma.vigentes(),
+    ctx = _contexto(request, paciente, "resumen", "ficha clínica")
+    ctx.update({
+        "examen": paciente.examenes.vigentes().first(),
+        "evoluciones": paciente.evoluciones.vigentes().select_related("profesional")[:5],
+        "n_archivos": paciente.archivos.vigentes().count(),
+        "svg": odontograma.svg(paciente.denticion_efectiva,
+                               paciente.odontograma.vigentes().order_by("creado_en", "id"),
+                               interactivo=False),
     })
+    return render(request, "clinica/ficha.html", ctx)
+
+
+# ------------------------------------------------------------ antecedentes
+
+
+@solo_odontologo
+def antecedentes(request, pk):
+    paciente = get_object_or_404(Paciente, pk=pk)
+    actuales = Antecedentes.vigentes_de(paciente)
+    form = FichaDinamicaForm(
+        request.POST or None, secciones=campos_ficha.ANTECEDENTES, inicial=actuales.datos if actuales else {},
+    )
+    if request.method == "POST" and form.is_valid():
+        datos = form.datos()
+        if actuales and datos == actuales.datos:
+            messages.info(request, "No hubo cambios.")
+        else:
+            Antecedentes.objects.create(paciente=paciente, datos=datos, creado_por=request.user)
+            messages.success(request, "Antecedentes guardados. La versión anterior queda en el historial.")
+        return redirect("clinica:ficha", paciente.pk)
+    return render(request, "clinica/antecedentes_form.html",
+                  _contexto(request, paciente, "resumen", "antecedentes", form=form))
+
+
+@solo_odontologo
+def antecedentes_historial(request, pk):
+    paciente = get_object_or_404(Paciente, pk=pk)
+    versiones = paciente.antecedentes.select_related("creado_por").order_by("-creado_en", "-id")
+    return render(request, "clinica/antecedentes_historial.html",
+                  _contexto(request, paciente, "resumen", "historial de antecedentes", versiones=versiones))
+
+
+# ------------------------------------------------------------------ examen
+
+
+@solo_odontologo
+def examenes(request, pk):
+    paciente = get_object_or_404(Paciente, pk=pk)
+    lista = paciente.examenes.select_related("profesional", "anulado_por")
+    return render(request, "clinica/examenes.html",
+                  _contexto(request, paciente, "examen", "examen clínico", examenes=lista))
+
+
+@solo_odontologo
+def examen_nuevo(request, pk):
+    paciente = get_object_or_404(Paciente, pk=pk)
+    # Se parte del último examen para no reescribir lo que no cambió.
+    anterior = paciente.examenes.vigentes().first()
+    form = FichaDinamicaForm(request.POST or None, secciones=campos_ficha.EXAMEN,
+                             inicial=anterior.datos if anterior else {})
+    form_fecha = ExamenFechaForm(request.POST or None)
+    if request.method == "POST" and form.is_valid() and form_fecha.is_valid():
+        ExamenClinico.objects.create(
+            paciente=paciente, profesional=request.user, creado_por=request.user,
+            fecha=form_fecha.cleaned_data["fecha"], datos=form.datos(),
+        )
+        messages.success(request, "Examen guardado.")
+        return redirect("clinica:examenes", paciente.pk)
+    return render(request, "clinica/examen_form.html",
+                  _contexto(request, paciente, "examen", "examen clínico", form=form, form_fecha=form_fecha,
+                           anterior=anterior))
+
+
+@solo_odontologo
+@require_POST
+def examen_anular(request, pk, examen_id):
+    examen = get_object_or_404(ExamenClinico, pk=examen_id, paciente_id=pk)
+    return _anular(request, examen, reverse("clinica:examenes", args=[pk]))
+
+
+# ------------------------------------------------------------- odontograma
+
+
+def _dia(valor):
+    try:
+        return date.fromisoformat(valor) if valor else None
+    except ValueError:
+        return None
+
+
+@solo_odontologo
+def ver_odontograma(request, pk):
+    paciente = get_object_or_404(Paciente, pk=pk)
+    denticion = request.GET.get("denticion") or paciente.denticion_efectiva
+    if denticion not in Denticion.values:
+        denticion = paciente.denticion_efectiva
+    dientes = odontograma.dientes_de(denticion)
+
+    todos = RegistroOdontograma.objects.filter(paciente=paciente)
+    dia = _dia(request.GET.get("dia"))
+    if dia:
+        visibles = todos.version_al(dia)
+    else:
+        visibles = todos.vigentes()
+    visibles = visibles.select_related("creado_por", "evolucion").order_by("creado_en", "id")
+
+    form = RegistroOdontogramaForm(request.POST or None, dientes=dientes,
+                                   initial={"diente": request.GET.get("diente")})
+    if request.method == "POST" and not dia and form.is_valid():
+        registro = form.save(commit=False)
+        registro.paciente = paciente
+        registro.creado_por = request.user
+        registro.full_clean()
+        registro.save()
+        messages.success(request, f"Registrado en el diente {registro.diente}.")
+        return redirect(f"{reverse('clinica:odontograma', args=[pk])}?denticion={denticion}")
+
+    return render(request, "clinica/odontograma.html", _contexto(
+        request, paciente, "odontograma", "odontograma",
+        svg=odontograma.svg(denticion, visibles, interactivo=not dia),
+        registros=sorted(visibles, key=lambda r: (r.diente, r.creado_en)),
+        anulados=todos.anulados().select_related("anulado_por").order_by("-anulado_en")[:30] if not dia else [],
+        versiones=todos.versiones(),
+        dia=dia,
+        denticion=denticion,
+        denticiones=Denticion.choices,
+        form=form,
+        colores=odontograma.COLORES,
+    ))
+
+
+@solo_odontologo
+@require_POST
+def odontograma_anular(request, pk, registro_id):
+    registro = get_object_or_404(RegistroOdontograma, pk=registro_id, paciente_id=pk)
+    destino = reverse("clinica:odontograma", args=[pk])
+    if request.GET.get("denticion"):
+        destino += f"?denticion={request.GET['denticion']}"
+    return _anular(request, registro, destino)
+
+
+# ------------------------------------------------------------- evoluciones
+
+
+@solo_odontologo
+def evoluciones(request, pk):
+    paciente = get_object_or_404(Paciente, pk=pk)
+    form = EvolucionForm(request.POST or None, paciente=paciente)
+    if request.method == "POST" and form.is_valid():
+        evolucion = form.save(commit=False)
+        evolucion.paciente = paciente
+        evolucion.profesional = request.user
+        evolucion.creado_por = request.user
+        evolucion.save()
+        messages.success(request, "Evolución registrada.")
+        return redirect("clinica:evoluciones", paciente.pk)
+    lista = (paciente.evoluciones.select_related("profesional", "cita", "anulado_por")
+             .prefetch_related("archivos"))
+    return render(request, "clinica/evoluciones.html",
+                  _contexto(request, paciente, "evoluciones", "evoluciones", form=form, evoluciones=lista))
+
+
+@solo_odontologo
+@require_POST
+def evolucion_anular(request, pk, evolucion_id):
+    evolucion = get_object_or_404(Evolucion, pk=evolucion_id, paciente_id=pk)
+    return _anular(request, evolucion, reverse("clinica:evoluciones", args=[pk]))
+
+
+# ---------------------------------------------------------------- archivos
+
+
+@solo_odontologo
+def archivos(request, pk):
+    paciente = get_object_or_404(Paciente, pk=pk)
+    form = ArchivoForm(request.POST or None, request.FILES or None, paciente=paciente)
+    if request.method == "POST" and form.is_valid():
+        archivo = form.save(commit=False)
+        archivo.paciente = paciente
+        archivo.creado_por = request.user
+        archivo.save()
+        messages.success(request, "Archivo subido.")
+        return redirect("clinica:archivos", paciente.pk)
+    tipo = request.GET.get("tipo", "")
+    lista = paciente.archivos.select_related("creado_por", "evolucion", "anulado_por")
+    if tipo:
+        lista = lista.filter(tipo=tipo)
+    return render(request, "clinica/archivos.html",
+                  _contexto(request, paciente, "archivos", "archivos", form=form, archivos=lista, tipo=tipo))
+
+
+@solo_odontologo
+def archivo_ver(request, pk, archivo_id):
+    """Entrega el archivo solo a odontólogos. Los archivos nunca tienen URL pública."""
+    archivo = get_object_or_404(Archivo, pk=archivo_id, paciente_id=pk)
+    registrar_acceso(request, archivo.paciente, f"archivo {archivo.pk}")
+    try:
+        fichero = archivo.archivo.open("rb")
+    except FileNotFoundError:
+        raise Http404("El archivo no está en el servidor.")
+    nombre = archivo.archivo.name.rsplit("/", 1)[-1]
+    tipo, _ = mimetypes.guess_type(nombre)
+    en_linea = bool(tipo) and (tipo.startswith("image/") or tipo == "application/pdf")
+    respuesta = FileResponse(fichero, as_attachment=not en_linea, filename=nombre,
+                             content_type=tipo or "application/octet-stream")
+    respuesta["Cache-Control"] = "private, no-store"
+    respuesta["X-Content-Type-Options"] = "nosniff"
+    return respuesta
+
+
+@solo_odontologo
+@require_POST
+def archivo_anular(request, pk, archivo_id):
+    archivo = get_object_or_404(Archivo, pk=archivo_id, paciente_id=pk)
+    return _anular(request, archivo, reverse("clinica:archivos", args=[pk]))

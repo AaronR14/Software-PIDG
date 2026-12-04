@@ -23,11 +23,12 @@
       {% if paciente.notas %}<dt>Notas</dt><dd>{{ paciente.notas|linebreaksbr }}</dd>{% endif %}
     </dl>
     {% if ve_clinico %}
-    <h3>Antecedentes</h3>
+    <h3>Clínico</h3>
+    {% if alertas %}
+    <div class="alerta-medica"><strong>Alerta médica</strong><ul>{% for a in alertas %}<li>{{ a }}</li>{% endfor %}</ul></div>
+    {% endif %}
     <dl class="datos">
-      <dt>Médicos</dt><dd>{{ paciente.antecedentes_medicos|default:"—"|linebreaksbr }}</dd>
-      <dt>Alergias</dt><dd>{{ paciente.alergias|default:"—"|linebreaksbr }}</dd>
-      <dt>Medicamentos</dt><dd>{{ paciente.medicamentos|default:"—"|linebreaksbr }}</dd>
+      <dt>Antecedentes</dt><dd>{% if antecedentes %}actualizados el {{ antecedentes.creado_en|date:"d/m/Y" }}{% else %}sin registrar{% endif %} · <a href="{% url 'clinica:ficha' paciente.pk %}">ver ficha</a></dd>
       <dt>Dentición</dt><dd>{{ paciente.get_denticion_display|default:paciente.denticion_efectiva }}</dd>
     </dl>
     {% endif %}

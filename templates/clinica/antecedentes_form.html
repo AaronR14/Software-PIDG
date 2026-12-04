@@ -1,0 +1,13 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<form method="post" class="tarjeta formulario ancho">
+  {% csrf_token %}
+  <h2>Antecedentes</h2>
+  <p class="nota">Al guardar se crea una versión nueva; la anterior queda en el historial y no se pierde.</p>
+  {% include "clinica/_ficha_form.html" %}
+  <div class="acciones">
+    <button type="submit">Guardar antecedentes</button>
+    <a href="{% url 'clinica:ficha' paciente.pk %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Ficha · {{ paciente.nombre_completo }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>{{ paciente.nombre_completo }} <small class="nota">{% if paciente.edad is not None %}{{ paciente.edad }} años · {% endif %}{{ paciente.cedula|default:"sin cédula" }}</small></h1>
+  <div class="acciones"><a class="boton secundario" href="{% url 'pacientes:detalle' paciente.pk %}">Datos y citas</a></div>
+</div>
+{% if alertas %}
+<div class="alerta-medica" role="alert">
+  <strong>Alerta médica</strong>
+  <ul>{% for a in alertas %}<li>{{ a }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<nav class="pestanas">
+  <a href="{% url 'clinica:ficha' paciente.pk %}" {% if pestana == "resumen" %}class="activa"{% endif %}>Resumen y antecedentes</a>
+  <a href="{% url 'clinica:examenes' paciente.pk %}" {% if pestana == "examen" %}class="activa"{% endif %}>Examen clínico</a>
+  <a href="{% url 'clinica:odontograma' paciente.pk %}" {% if pestana == "odontograma" %}class="activa"{% endif %}>Odontograma</a>
+  <a href="{% url 'clinica:evoluciones' paciente.pk %}" {% if pestana == "evoluciones" %}class="activa"{% endif %}>Evoluciones</a>
+  <a href="{% url 'clinica:archivos' paciente.pk %}" {% if pestana == "archivos" %}class="activa"{% endif %}>Rx y archivos</a>
+</nav>
+{% block ficha %}{% endblock %}
+{% endblock %}

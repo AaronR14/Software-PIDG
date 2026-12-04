@@ -16,9 +16,10 @@ class Denticion(models.TextChoices):
 class Paciente(Auditado):
     """Datos del paciente.
 
-    Los campos de antecedentes médicos son solo para el odontólogo: los
-    formularios y vistas de recepción no deben mostrarlos (ver
-    `CAMPOS_CLINICOS`).
+    Aquí solo van datos personales y administrativos. Los antecedentes
+    médicos, alergias y medicamentos viven en la ficha clínica
+    (`clinica.Antecedentes`), que recepción no ve. `CAMPOS_CLINICOS` son los
+    pocos campos de este modelo que recepción tampoco debe ver.
     """
 
     nombres = models.CharField(max_length=100)
@@ -33,10 +34,7 @@ class Paciente(Auditado):
     direccion = models.CharField("dirección", max_length=255, blank=True)
     contacto_emergencia = models.CharField("contacto de emergencia", max_length=150, blank=True)
 
-    # Antecedentes (solo odontólogo)
-    antecedentes_medicos = models.TextField("antecedentes médicos", blank=True)
-    alergias = models.TextField(blank=True)
-    medicamentos = models.TextField("medicamentos actuales", blank=True)
+    # Solo odontólogo
     denticion = models.CharField(
         "dentición", max_length=12, choices=Denticion.choices, blank=True,
         help_text="Vacío: se decide por edad (mixta en menores de 13).",
@@ -45,7 +43,7 @@ class Paciente(Auditado):
     notas = models.TextField("notas administrativas", blank=True)
     activo = models.BooleanField(default=True)
 
-    CAMPOS_CLINICOS = ("antecedentes_medicos", "alergias", "medicamentos", "denticion")
+    CAMPOS_CLINICOS = ("denticion",)
 
     class Meta:
         ordering = ["apellidos", "nombres"]

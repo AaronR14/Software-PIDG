@@ -1,0 +1,49 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<div class="rejilla-evol">
+  <form method="post" enctype="multipart/form-data" class="tarjeta formulario">
+    {% csrf_token %}
+    <h2>Subir archivo</h2>
+    {{ form.non_field_errors }}
+    {% for campo in form %}{% include "pacientes/_campo.html" %}{% endfor %}
+    <div class="acciones"><button type="submit">Subir</button></div>
+    <p class="nota">Los archivos no tienen enlace público: solo los abre un odontólogo con sesión iniciada.</p>
+  </form>
+
+  <section class="tarjeta">
+    <div class="encabezado">
+      <h2>Rx y archivos</h2>
+      <nav class="acciones">
+        <a href="?" {% if not tipo %}class="activo"{% endif %}>Todos</a>
+        <a href="?tipo=rx" {% if tipo == "rx" %}class="activo"{% endif %}>Rx</a>
+        <a href="?tipo=foto" {% if tipo == "foto" %}class="activo"{% endif %}>Fotos</a>
+        <a href="?tipo=documento" {% if tipo == "documento" %}class="activo"{% endif %}>Documentos</a>
+      </nav>
+    </div>
+    <div class="galeria">
+      {% for a in archivos %}
+      <figure class="{% if a.anulado %}anulado{% endif %}">
+        <a href="{% url 'clinica:archivo_ver' paciente.pk a.pk %}" target="_blank" rel="noopener" class="vista">
+          {% with n=a.archivo.name|lower %}
+          {% if n|slice:"-4:" == ".jpg" or n|slice:"-5:" == ".jpeg" or n|slice:"-4:" == ".png" or n|slice:"-4:" == ".gif" or n|slice:"-5:" == ".webp" %}
+            <img src="{% url 'clinica:archivo_ver' paciente.pk a.pk %}" alt="{{ a }}" loading="lazy">
+          {% else %}
+            <span class="icono-archivo">{{ n|slice:"-4:"|upper }}</span>
+          {% endif %}
+          {% endwith %}
+        </a>
+        <figcaption>
+          <strong>{{ a.get_tipo_display }}</strong> · {{ a.creado_en|date:"d/m/Y" }}<br>
+          {{ a.descripcion|default:"" }}
+          {% if a.evolucion %}<br><small class="nota">Sesión del {{ a.evolucion.fecha|date:"d/m/Y" }}</small>{% endif %}
+          {% if a.anulado %}<br><span class="etiqueta-anulado">Anulado</span> <small class="nota">{{ a.motivo_anulacion }}</small>
+          {% else %}{% url 'clinica:archivo_anular' paciente.pk a.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}
+        </figcaption>
+      </figure>
+      {% empty %}
+      <p class="vacio">Sin archivos.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

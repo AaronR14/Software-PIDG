@@ -11,7 +11,7 @@
   </fieldset>
   {% if form.campos_clinicos %}
   <fieldset>
-    <legend>Antecedentes (solo odontólogo)</legend>
+    <legend>Datos clínicos (solo odontólogo)</legend>
     {% for campo in form.campos_clinicos %}{% include "pacientes/_campo.html" %}{% endfor %}
   </fieldset>
   {% endif %}

@@ -11,6 +11,8 @@ erDiagram
     PACIENTE ||--o{ REGISTRO_ODONTOGRAMA : tiene
     PACIENTE ||--o{ PAGO : hace
     PACIENTE ||--o{ ARCHIVO : tiene
+    PACIENTE ||--o{ ANTECEDENTES : "versiona"
+    PACIENTE ||--o{ EXAMEN_CLINICO : tiene
     PLAN_TRATAMIENTO ||--o{ ITEM_PLAN : incluye
     PLAN_TRATAMIENTO ||--o{ CITA : agrupa
     PLAN_TRATAMIENTO ||--o{ PAGO : recibe
@@ -23,7 +25,9 @@ erDiagram
 
 | Tabla | App | Qué guarda | Se anula en vez de borrarse |
 | --- | --- | --- | --- |
-| `Paciente` | pacientes | Datos personales; antecedentes, alergias y medicamentos (solo odontólogo) | Se desactiva (`activo`) |
+| `Paciente` | pacientes | Datos personales y administrativos; dentición (solo odontólogo) | Se desactiva (`activo`) |
+| `Antecedentes` | clinica | Anamnesis: motivo, antecedentes médicos, alergias, medicamentos, hábitos (JSON, ver `docs/ficha-clinica.md`) | Nunca se edita: cada cambio es una versión nueva |
+| `ExamenClinico` | clinica | Examen extra e intraoral, oclusión y diagnóstico de una fecha (JSON) | Sí |
 | `Cita` | agenda | Fecha, estado (agendada, confirmada, atendida, no asistió, cancelada), plan opcional | Se cancela |
 | `Prestacion` | clinica | Catálogo con precio de lista | Se desactiva |
 | `PlanTratamiento` | clinica | Primario o alternativo, estado, descuento total | Queda como "no aceptado" |

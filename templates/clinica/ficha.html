@@ -1,8 +1,61 @@
-{% extends "base.html" %}
-{% block contenido %}
-<h1>Ficha clínica · {{ paciente.nombre_completo }}</h1>
-<p class="marcador">Pendiente: antecedentes, odontograma, planes, evoluciones y archivos.</p>
-<h2>Antecedentes</h2>
-<p>{{ paciente.antecedentes_medicos|default:"Sin registrar."|linebreaksbr }}</p>
-<p>Dentición: {{ paciente.denticion_efectiva }}</p>
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<div class="rejilla-2">
+  <section class="tarjeta">
+    <div class="encabezado">
+      <h2>Antecedentes</h2>
+      <div class="acciones">
+        <a class="boton" href="{% url 'clinica:antecedentes' paciente.pk %}">{% if antecedentes %}Actualizar{% else %}Registrar{% endif %}</a>
+        {% if antecedentes %}<a href="{% url 'clinica:antecedentes_historial' paciente.pk %}">Historial</a>{% endif %}
+      </div>
+    </div>
+    {% if antecedentes %}
+      <p class="nota">Actualizados el {{ antecedentes.creado_en|date:"d/m/Y H:i" }}{% if antecedentes.creado_por %} por {{ antecedentes.creado_por }}{% endif %}.</p>
+      {% include "clinica/_datos.html" with secciones=antecedentes.secciones_con_valores %}
+    {% else %}
+      <p class="vacio">Todavía no se registraron antecedentes.</p>
+    {% endif %}
+  </section>
+
+  <div>
+    <section class="tarjeta">
+      <div class="encabezado">
+        <h2>Odontograma</h2>
+        <a href="{% url 'clinica:odontograma' paciente.pk %}">Abrir</a>
+      </div>
+      <a href="{% url 'clinica:odontograma' paciente.pk %}" class="miniatura">{{ svg }}</a>
+      <p class="nota">Dentición {{ paciente.denticion_efectiva }}.</p>
+    </section>
+
+    <section class="tarjeta">
+      <div class="encabezado">
+        <h2>Último examen</h2>
+        <a href="{% url 'clinica:examenes' paciente.pk %}">{% if examen %}Ver todos{% else %}Registrar{% endif %}</a>
+      </div>
+      {% if examen %}
+        <p class="nota">{{ examen.fecha|date:"d/m/Y" }} · {{ examen.profesional }}</p>
+        {% with d=examen.datos %}
+        <dl class="datos">
+          {% if d.diagnostico %}<dt>Diagnóstico</dt><dd>{{ d.diagnostico|linebreaksbr }}</dd>{% endif %}
+          {% if d.higiene %}<dt>Higiene</dt><dd>{{ d.higiene }}</dd>{% endif %}
+          {% if d.plan_sugerido %}<dt>Plan sugerido</dt><dd>{{ d.plan_sugerido|linebreaksbr }}</dd>{% endif %}
+        </dl>
+        {% endwith %}
+      {% else %}
+        <p class="vacio">Sin examen registrado.</p>
+      {% endif %}
+    </section>
+
+    <section class="tarjeta">
+      <div class="encabezado">
+        <h2>Últimas evoluciones</h2>
+        <a href="{% url 'clinica:evoluciones' paciente.pk %}">Ver y registrar</a>
+      </div>
+      <ul class="lista-simple">
+        {% for e in evoluciones %}<li><strong>{{ e.fecha|date:"d/m/Y" }}</strong> · {{ e.profesional }}: {{ e.texto|truncatechars:120 }}</li>{% empty %}<li class="vacio">Ninguna.</li>{% endfor %}
+      </ul>
+      <p class="nota"><a href="{% url 'clinica:archivos' paciente.pk %}">{{ n_archivos }} archivo{{ n_archivos|pluralize }} (Rx, fotos)</a></p>
+    </section>
+  </div>
+</div>
 {% endblock %}

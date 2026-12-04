@@ -1,0 +1,8 @@
+{% for titulo, filas in secciones %}
+<h3>{{ titulo }}</h3>
+<dl class="datos">
+  {% for etiqueta, texto in filas %}<dt>{{ etiqueta }}</dt><dd>{{ texto|linebreaksbr }}</dd>{% endfor %}
+</dl>
+{% empty %}
+<p class="vacio">Sin datos registrados.</p>
+{% endfor %}
