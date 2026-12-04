@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>{{ paciente.nombre_completo }}</h1>
+<p class="marcador">Pendiente: pestañas de datos, citas y pagos.</p>
+<dl>
+  <dt>Cédula</dt><dd>{{ paciente.cedula|default:"—" }}</dd>
+  <dt>Teléfono</dt><dd>{{ paciente.telefono|default:"—" }}</dd>
+</dl>
+{% if user.es_odontologo or user.is_superuser %}<p><a href="{% url 'clinica:ficha' paciente.pk %}">Ficha clínica</a></p>{% endif %}
+{% endblock %}

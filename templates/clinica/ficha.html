@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Ficha clínica · {{ paciente.nombre_completo }}</h1>
+<p class="marcador">Pendiente: antecedentes, odontograma, planes, evoluciones y archivos.</p>
+<h2>Antecedentes</h2>
+<p>{{ paciente.antecedentes_medicos|default:"Sin registrar."|linebreaksbr }}</p>
+<p>Dentición: {{ paciente.denticion_efectiva }}</p>
+{% endblock %}

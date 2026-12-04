@@ -1,0 +1,53 @@
+from django.contrib import admin
+
+from apps.cuentas.admin_utils import AnulableAdmin, AuditadoAdmin
+
+from .models import Archivo, Evolucion, ItemPlan, PlanTratamiento, Prestacion, RegistroOdontograma
+
+
+@admin.register(Prestacion)
+class PrestacionAdmin(AuditadoAdmin):
+    list_display = ("nombre", "categoria", "precio", "por_diente", "activo")
+    list_filter = ("categoria", "activo")
+    search_fields = ("nombre", "codigo")
+
+
+class ItemPlanInline(admin.TabularInline):
+    model = ItemPlan
+    extra = 0
+    fields = ("fase", "prestacion", "diente", "caras", "cantidad", "precio_unitario", "descuento", "estado", "anulado")
+    readonly_fields = ("anulado",)
+    can_delete = False
+
+
+@admin.register(PlanTratamiento)
+class PlanAdmin(AuditadoAdmin):
+    list_display = ("nombre", "paciente", "tipo", "estado", "creado_en")
+    list_filter = ("tipo", "estado")
+    search_fields = ("paciente__nombres", "paciente__apellidos", "nombre")
+    autocomplete_fields = ("paciente",)
+    inlines = [ItemPlanInline]
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Evolucion)
+class EvolucionAdmin(AnulableAdmin):
+    list_display = ("fecha", "paciente", "profesional", "anulado")
+    list_filter = ("anulado",)
+    autocomplete_fields = ("paciente",)
+
+
+@admin.register(RegistroOdontograma)
+class RegistroOdontogramaAdmin(AnulableAdmin):
+    list_display = ("paciente", "diente", "caras", "hallazgo", "tipo", "anulado")
+    list_filter = ("tipo", "anulado")
+    autocomplete_fields = ("paciente",)
+
+
+@admin.register(Archivo)
+class ArchivoAdmin(AnulableAdmin):
+    list_display = ("paciente", "tipo", "descripcion", "creado_en", "anulado")
+    list_filter = ("tipo", "anulado")
+    autocomplete_fields = ("paciente",)
