@@ -95,7 +95,7 @@
     <h3>Fase {{ fase }}</h3>
     <div class="tabla-envoltura">
     <table class="tabla compacta">
-      <thead><tr><th>Tratamiento</th><th>Diente</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Desc.</th><th class="num" title="Materiales de casa dental">Materiales</th><th class="num">Total</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>Tratamiento</th><th>Diente</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Desc.</th><th class="num" title="Materiales de casa dental">Materiales</th><th class="num">Total</th><th>Estado</th><th>Pago</th><th></th></tr></thead>
       <tbody>
       {% for i in items %}
       <tr>
@@ -107,17 +107,18 @@
         <td class="num">{% if i.monto_materiales %}{{ i.monto_materiales|floatformat:2 }}{% else %}<a class="nota no-imprimir" href="?item={{ i.pk }}#material" title="Agregar material de casa dental">+ agregar</a>{% endif %}</td>
         <td class="num">{{ i.total|floatformat:2 }}</td>
         <td>{% if i.estado == "realizado" %}<span class="estado estado-atendida" title="{% if i.evolucion %}Sesión del {{ i.evolucion.fecha|date:'d/m/Y' }}{% endif %}">Realizado{% if i.evolucion %} {{ i.evolucion.fecha|date:"d/m" }}{% endif %}</span>{% else %}<a class="estado" href="{% url 'clinica:evoluciones' paciente.pk %}?item={{ i.pk }}" title="Registrar la sesión en que se hizo">Pendiente</a>{% endif %}</td>
+        <td>{% include "caja/_estado_pago.html" %}</td>
         <td>{% if i.estado != "realizado" %}{% url 'clinica:item_anular' paciente.pk plan.pk i.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}</td>
       </tr>
       {% for m in i.materiales.all %}{% if not m.anulado %}
       <tr class="material">
         <td colspan="5"><span class="etiqueta-material">Casa dental</span> {{ m.descripcion }} · {{ m.casa_dental }} <span class="nota">· {{ m.fecha|date:"d/m/Y" }} · {{ m.odontologo }}</span></td>
-        <td class="num">{{ m.monto|floatformat:2 }}</td><td colspan="2"></td>
+        <td class="num">{{ m.monto|floatformat:2 }}</td><td colspan="2"></td><td>{% if i.materiales_pagados %}<span class="estado estado-atendida">Pagado</span>{% else %}<span class="estado">Sin pagar</span>{% endif %}</td><td></td>
         <td>{% url 'clinica:material_anular' paciente.pk plan.pk m.pk as accion %}{% include "clinica/_anular.html" %}</td>
       </tr>
       {% endif %}{% endfor %}
       {% endfor %}
-      <tr><td colspan="6" class="num nota">Subtotal fase {{ fase }}</td><td class="num"><strong>{{ subtotal|floatformat:2 }}</strong></td><td colspan="2"></td></tr>
+      <tr><td colspan="6" class="num nota">Subtotal fase {{ fase }}</td><td class="num"><strong>{{ subtotal|floatformat:2 }}</strong></td><td colspan="3"></td></tr>
       </tbody>
     </table>
     </div>

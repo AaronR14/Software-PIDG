@@ -2,7 +2,19 @@ from django.contrib import admin
 
 from apps.cuentas.admin_utils import CAMPOS_ANULACION, AnulableAdmin
 
-from .models import CierreCaja, Pago
+from .models import AplicacionPago, CierreCaja, Pago
+
+
+class AplicacionInline(admin.TabularInline):
+    model = AplicacionPago
+    fk_name = "pago"
+    extra = 0
+    fields = ("item", "monto", "junto_con", "creado_en", "creado_por")
+    readonly_fields = fields
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Pago)
@@ -12,6 +24,7 @@ class PagoAdmin(AnulableAdmin):
     date_hierarchy = "fecha"
     search_fields = ("paciente__nombres", "paciente__apellidos", "referencia")
     autocomplete_fields = ("paciente",)
+    inlines = [AplicacionInline]
 
     def save_model(self, request, obj, form, change):
         if change and "odontologo" in form.changed_data:

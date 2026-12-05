@@ -1,7 +1,7 @@
 """Cobros, recibos y caja del día. Recepción y odontólogos pueden cobrar."""
 
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -21,6 +21,7 @@ from apps.cuentas.permisos import cualquier_rol, solo_administrador
 from apps.pacientes.consultas import anotar_saldo
 from apps.pacientes.models import Paciente
 
+from . import aplicaciones
 from . import liquidacion as liquidacion_calc
 from . import recibo
 from .forms import CierreForm, PagoForm
@@ -188,44 +189,130 @@ def cuenta(request, pk):
         "movimientos": movimientos,
         "pagos": pagos.reverse(),
         "planes": paciente.planes.exclude(estado="no_aceptado"),
+        "tratamientos": aplicaciones.anotar(ItemPlan.objects.vigentes().filter(plan__paciente=paciente).exclude(
+            plan__estado="no_aceptado").select_related("prestacion", "plan", "evolucion").order_by(
+            "plan__creado_en", "fase", "orden", "id")),
+        "saldo_a_favor": aplicaciones.saldo_a_favor(paciente),
     })
+
+
+def _seleccion(request, cobrables):
+    """Lee los tratamientos marcados y cuánto se aplica a cada uno. Devuelve ({item: monto}, errores)."""
+    por_id = {i.pk: i for i in cobrables}
+    seleccion, errores = {}, []
+    for clave in request.POST:
+        if not clave.startswith("item_"):
+            continue
+        item = por_id.get(int(clave[5:])) if clave[5:].isdigit() else None
+        if item is None:
+            errores.append("Uno de los tratamientos elegidos no es de este paciente o ya está pagado.")
+            continue
+        texto = (request.POST.get(f"aplicar_{item.pk}") or "").strip().replace(",", ".")
+        try:
+            monto = Decimal(texto).quantize(Decimal("0.01")) if texto else item.por_pagar
+        except InvalidOperation:
+            errores.append(f"{item}: escribe un monto válido.")
+            continue
+        if monto <= 0:
+            errores.append(f"{item}: el monto a pagar debe ser mayor que cero.")
+        elif monto > item.por_pagar:
+            errores.append(f"{item}: le faltan {dinero(item.por_pagar)}; no se le puede aplicar más. "
+                           "Lo que sobre del pago queda como saldo a favor.")
+        else:
+            seleccion[item] = monto
+    return seleccion, errores
+
+
+def _registrar_cobro(request, paciente, form, seleccion, usar_saldo, saldo):
+    """Guarda el pago (si entró dinero) y reparte lo elegido. Devuelve el pago o None si solo se usó saldo."""
+    pago = None
+    if form is not None:
+        pago = form.save(commit=False)
+        pago.paciente = paciente
+        pago.creado_por = request.user
+        planes = {i.plan_id for i in seleccion}
+        pago.plan_id = planes.pop() if len(planes) == 1 else None
+        cita_id = request.POST.get("cita")
+        if cita_id:
+            pago.cita = paciente.citas.filter(pk=cita_id).first()
+    with transaction.atomic():
+        if pago is not None:
+            pago.save()
+        aplicaciones.aplicar(paciente, seleccion, request.user, pago=pago, usar_saldo=usar_saldo)
+    return pago
 
 
 @cualquier_rol
 def cobrar(request, pk):
     paciente = get_object_or_404(anotar_saldo(Paciente.objects.all()), pk=pk)
+    cobrables = aplicaciones.items_cobrables(paciente)
+    saldo = aplicaciones.saldo_a_favor(paciente)
+    errores, marcados, aplicar_a = [], set(), {}
     if request.method == "POST":
+        seleccion, errores = _seleccion(request, cobrables)
+        marcados = {i.pk for i in seleccion}
+        aplicar_a = {i.pk: m for i, m in seleccion.items()}
+        usar_saldo = bool(request.POST.get("usar_saldo")) and saldo > 0
+        sin_dinero = not (request.POST.get("monto") or "").strip() and not (request.POST.get("monto_bs") or "").strip()
+        solo_saldo = usar_saldo and sin_dinero and seleccion
         form = PagoForm(request.POST, paciente=paciente)
-        if form.is_valid():
-            pago = form.save(commit=False)
-            pago.paciente = paciente
-            pago.creado_por = request.user
-            cita_id = request.POST.get("cita")
-            if cita_id:
-                pago.cita = paciente.citas.filter(pk=cita_id).first()
-            try:
-                pago.save()
-            except ValidationError as e:
-                form.add_error(None, e)
-            else:
-                messages.success(request, f"Pago registrado: recibo {pago.numero}.")
-                return redirect("caja:pago", pago.pk)
+        if solo_saldo:
+            elegido = sum(seleccion.values(), Decimal("0"))
+            if elegido > saldo:
+                errores.append(f"El saldo a favor ({dinero(saldo)}) no alcanza para lo elegido ({dinero(elegido)}). "
+                               "Escribe cuánto entrega el paciente.")
+            if not errores:
+                _registrar_cobro(request, paciente, None, seleccion, True, saldo)
+                messages.success(request, f"Se usaron {dinero(elegido)} del saldo a favor.")
+                return redirect("caja:cuenta", paciente.pk)
+        elif form.is_valid():
+            form.instance.paciente = paciente
+            monto = form.instance.monto or Decimal("0")
+            elegido = sum(seleccion.values(), Decimal("0"))
+            alcanza = monto + (saldo if usar_saldo else Decimal("0"))
+            if elegido > alcanza:
+                errores.append(
+                    f"El pago ({dinero(monto)}{' más ' + dinero(saldo) + ' de saldo a favor' if usar_saldo else ''}) "
+                    f"no alcanza para lo elegido ({dinero(elegido)}). Si es un abono, baja el monto a pagar "
+                    "del tratamiento: quedará abonado, no pagado.")
+            if not errores:
+                try:
+                    pago = _registrar_cobro(request, paciente, form, seleccion, usar_saldo, saldo)
+                except ValidationError as e:
+                    form.add_error(None, e)
+                else:
+                    sobra = aplicaciones.sin_aplicar(pago)
+                    texto = f"Pago registrado: recibo {pago.numero}."
+                    if sobra > 0:
+                        texto += f" {dinero(sobra)} quedan como saldo a favor del paciente."
+                    messages.success(request, texto)
+                    return redirect("caja:pago", pago.pk)
     else:
+        hoy = timezone.localdate()
+        marcados = {i.pk for i in cobrables if i.evolucion_id and timezone.localdate(i.evolucion.fecha) == hoy}
         sugerido = request.GET.get("monto")
+        if not sugerido and marcados:
+            sugerido = sum((i.por_pagar for i in cobrables if i.pk in marcados), Decimal("0"))
         if not sugerido and paciente.saldo_db > 0:
             sugerido = paciente.saldo_db
         form = PagoForm(paciente=paciente, initial={
             "odontologo": _odontologo_sugerido(paciente, request.user),
-            "plan": _plan_sugerido(paciente),
             "monto": sugerido,
             "tasa": _ultima_tasa(),
         })
+    for i in cobrables:
+        i.marcado = i.pk in marcados
+        i.aplicar = aplicar_a.get(i.pk, i.por_pagar)
     return render(request, "caja/cobrar.html", {
         "paciente": paciente,
         "form": form,
+        "cobrables": cobrables,
+        "saldo_a_favor": saldo,
+        "usar_saldo": request.POST.get("usar_saldo") if request.method == "POST" else saldo > 0,
+        "errores": errores,
         "medios_en_bs": [m.value for m in MEDIOS_EN_BS],
         "cerrada": CierreCaja.objects.vigentes().filter(fecha=timezone.localdate()).exists(),
-        "cita": request.GET.get("cita", ""),
+        "cita": request.POST.get("cita") or request.GET.get("cita", ""),
     })
 
 
@@ -233,7 +320,10 @@ def cobrar(request, pk):
 def pago(request, pk):
     pago = get_object_or_404(Pago.objects.select_related("paciente", "odontologo", "creado_por", "plan"), pk=pk)
     paciente = anotar_saldo(Paciente.objects.filter(pk=pago.paciente_id)).get()
-    return render(request, "caja/pago.html", {"pago": pago, "paciente": paciente})
+    return render(request, "caja/pago.html", {
+        "pago": pago, "paciente": paciente, "pagados": aplicaciones.aplicaciones_de_recibo(pago),
+        "sin_aplicar": aplicaciones.sin_aplicar(pago), "saldo_a_favor": aplicaciones.saldo_a_favor(paciente),
+    })
 
 
 @cualquier_rol

@@ -46,7 +46,17 @@ def generar(pago, comprimir=True):
     ]
     if pago.monto_bs:
         filas.append(("Pagado en bolívares", f"{bolivares(pago.monto_bs)} a {tasa(pago.tasa)}"))
-    filas.append(("Concepto", f"Abono al plan «{pago.plan.nombre}»" if pago.plan_id else "Abono a la cuenta del paciente"))
+    from . import aplicaciones
+
+    pagados = aplicaciones.aplicaciones_de_recibo(pago)
+    sobra = aplicaciones.sin_aplicar(pago)
+    if pagados:
+        filas.append(("Concepto", "Pago de tratamientos (detalle abajo)"))
+    else:
+        filas.append(("Concepto", f"Abono al plan «{pago.plan.nombre}»" if pago.plan_id else
+                      "Abono a la cuenta del paciente (saldo a favor)"))
+    if pagados and sobra > 0 and not pago.anulado:
+        filas.append(("Queda a favor", f"{dinero(sobra)} de este pago, para próximos tratamientos"))
     if pago.odontologo_id:
         filas.append(("Odontólogo", str(pago.odontologo)))
     if pago.notas:
@@ -60,7 +70,32 @@ def generar(pago, comprimir=True):
     t.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.5, BORDE), ("LINEBELOW", (0, 0), (-1, -2), 0.3, BORDE),
                            ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
                            ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
-    historia += [t, Spacer(1, 12 * mm)]
+    historia += [t]
+    if pagados:
+        cab = ["Tratamiento", "Diente", "Total", "Pagado ahora", "Estado"]
+        datos = [[Paragraph(f"<b>{c}</b>", e["celda"]) for c in cab]]
+        for f in pagados:
+            i = f["item"]
+            nombre = _esc(i.prestacion.nombre)
+            if i.monto_materiales:
+                nombre += (f"<br/><font size='7' color='#6b7280'>incluye {dinero(i.monto_materiales)} de casa dental"
+                           f"{' · pagado' if i.materiales_pagados else ''}</font>")
+            ahora = dinero(f["aplicado"])
+            if f["saldo"]:
+                ahora += f"<br/><font size='7' color='#6b7280'>{dinero(f['saldo'])} de saldo a favor</font>"
+            estado = {"pagado": "Pagado", "abonado": f"Abonado · faltan {dinero(i.por_pagar)}"}.get(
+                i.estado_pago, "Sin pagar")
+            datos.append([Paragraph(nombre, e["celda"]),
+                          Paragraph(f"{i.diente}{i.caras}" if i.diente else "Boca", e["celda"]),
+                          Paragraph(dinero(i.total), e["celda"]), Paragraph(ahora, e["celda"]),
+                          Paragraph(estado, e["celda"])])
+        tt = Table(datos, colWidths=[70 * mm, 18 * mm, 26 * mm, 30 * mm, 36 * mm], repeatRows=1)
+        tt.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.5, BORDE), ("LINEBELOW", (0, 0), (-1, -2), 0.3, BORDE),
+                                ("BACKGROUND", (0, 0), (-1, 0), colors.Color(0.95, 0.96, 0.97)),
+                                ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+                                ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
+        historia += [Spacer(1, 3 * mm), Paragraph("Tratamientos que paga este recibo", e["celda"]), tt]
+    historia += [Spacer(1, 12 * mm)]
 
     firmas = Table([["_" * 34, ""], [f"Recibido por: {pago.creado_por or ''}", ""]], colWidths=[90 * mm, 90 * mm])
     firmas.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER"), ("FONT", (0, 1), (-1, 1), "Helvetica", 8.5),

@@ -89,6 +89,9 @@ def plan_detalle(request, pk, plan_id):
             return redirect(f"{reverse('clinica:plan', args=[pk, plan.pk])}?fase={item.fase}")
 
     items = list(plan.items_vigentes().select_related("prestacion", "evolucion").prefetch_related("materiales"))
+    from apps.caja.aplicaciones import anotar
+
+    anotar(items)
     form_material = _form_material(request, plan, items)
     return render(request, "clinica/plan.html", _contexto(
         request, paciente, "planes", "plan de tratamiento",

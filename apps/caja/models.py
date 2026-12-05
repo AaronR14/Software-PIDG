@@ -163,3 +163,38 @@ class CierreCaja(Anulable):
     @property
     def diferencia_bs(self):
         return self.efectivo_bs_contado - Decimal(self.resumen.get("efectivo_bs_esperado", "0"))
+
+
+class AplicacionPago(models.Model):
+    """Parte de un pago que paga un tratamiento del plan.
+
+    Un pago puede repartirse entre varios tratamientos. Lo que no se aplica a
+    ninguno queda como saldo a favor del paciente y se puede aplicar después
+    («Usar saldo a favor»): en ese caso la aplicación sale del pago viejo y
+    `junto_con` guarda el cobro en que se aplicó, para mostrarlo en su recibo.
+
+    Si el pago se anula, sus aplicaciones dejan de contar. Si el tratamiento se
+    anula, lo aplicado vuelve al saldo a favor.
+    """
+
+    pago = models.ForeignKey(Pago, on_delete=models.PROTECT, related_name="aplicaciones")
+    item = models.ForeignKey("clinica.ItemPlan", verbose_name="tratamiento", on_delete=models.PROTECT,
+                             related_name="aplicaciones")
+    monto = models.DecimalField(
+        "monto (USD)", max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
+    )
+    junto_con = models.ForeignKey(
+        Pago, on_delete=models.PROTECT, related_name="saldo_aplicado", null=True, blank=True,
+        help_text="Cobro en el que se usó este saldo a favor (si salió de un pago anterior).",
+    )
+    creado_en = models.DateTimeField(default=timezone.now, editable=False)
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+",
+                                   null=True, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = "pago de tratamiento"
+        verbose_name_plural = "pagos de tratamientos"
+        ordering = ["creado_en", "id"]
+
+    def __str__(self):
+        return f"{self.item} · {self.monto}"
