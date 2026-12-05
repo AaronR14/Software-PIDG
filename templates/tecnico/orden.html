@@ -1,0 +1,36 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<div class="encabezado">
+  <h2>Orden al técnico dental N.º {{ o.numero }} {% if o.anulado %}<span class="etiqueta-anulado">Anulada</span>{% endif %}</h2>
+  <div class="acciones">
+    <a class="boton" href="{% url 'tecnico:orden_pdf' paciente.pk o.pk %}" target="_blank" rel="noopener">Imprimir orden (PDF)</a>
+    <a class="boton secundario" href="{% url 'tecnico:ordenes_paciente' paciente.pk %}">Volver</a>
+  </div>
+</div>
+<p class="nota">{{ o.odontologo.nombre_profesional }} · orden del {{ o.fecha_orden|date:"d/m/Y" }} · emitida el {{ o.creado_en|fecha_hora }}{% if o.item_plan %} · tratamiento del plan: <a href="{% url 'clinica:plan' paciente.pk o.item_plan.plan_id %}#tratamientos">{{ o.item_plan }}</a>{% endif %}</p>
+<div class="rejilla-2">
+  <section class="tarjeta">
+    <h3>Trabajo</h3>
+    <dl class="datos">
+      <dt>Trabajo</dt><dd><strong>{{ o.trabajo }}</strong></dd>
+      <dt>Dientes</dt><dd>{{ o.dientes|default:"No aplica" }}</dd>
+      <dt>Material</dt><dd>{{ o.material|default:"—" }}</dd>
+      <dt>Color</dt><dd>{{ o.color|default:"—" }}</dd>
+      <dt>Se envía</dt><dd>{{ o.nombres_adjuntos|join:", "|default:"—" }}</dd>
+      <dt>Instrucciones</dt><dd>{{ o.instrucciones|linebreaksbr|default:"—" }}</dd>
+    </dl>
+  </section>
+  <section class="tarjeta">
+    <h3>Técnico dental</h3>
+    <dl class="datos">
+      <dt>Técnico</dt><dd>{{ o.tecnico }}</dd>
+      <dt>Contacto</dt><dd>{{ o.tecnico.contacto|default:"—" }}{% if o.tecnico.telefono %} · {{ o.tecnico.telefono }}{% endif %}</dd>
+      <dt>Devolver el</dt><dd>{% include "tecnico/_entrega.html" %}</dd>
+    </dl>
+  </section>
+</div>
+<section class="tarjeta">
+  {% if o.anulado %}<p class="nota">Anulada el {{ o.anulado_en|fecha_hora }} por {{ o.anulado_por }}: {{ o.motivo_anulacion }}. <a href="{% url 'tecnico:orden_nueva' paciente.pk %}?copiar={{ o.pk }}">Hacer otra igual para corregirla</a></p>
+  {% else %}<p class="nota">¿Tiene un error? Anúlala y luego usa «Hacer otra igual» para corregirla.</p>{% url 'tecnico:orden_anular' paciente.pk o.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}
+</section>
+{% endblock %}

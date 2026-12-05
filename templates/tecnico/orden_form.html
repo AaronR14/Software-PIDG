@@ -1,8 +1,8 @@
 {% extends "clinica/_base.html" %}
 {% block ficha %}
 <div class="encabezado">
-  <h2>Nueva orden de laboratorio</h2>
-  <div class="acciones"><a class="boton secundario" href="{% url 'laboratorio:ordenes_paciente' paciente.pk %}">Volver</a></div>
+  <h2>Nueva orden al técnico dental</h2>
+  <div class="acciones"><a class="boton secundario" href="{% url 'tecnico:ordenes_paciente' paciente.pk %}">Volver</a></div>
 </div>
 <form method="post" class="formulario orden-lab">
   {% csrf_token %}
@@ -10,10 +10,10 @@
   <section class="tarjeta">
     <h3>Trabajo</h3>
     <div class="dos-campos">
-      {% with campo=form.laboratorio %}{% include "pacientes/_campo.html" %}{% endwith %}
+      {% with campo=form.tecnico %}{% include "pacientes/_campo.html" %}{% endwith %}
       {% with campo=form.odontologo %}{% include "pacientes/_campo.html" %}{% endwith %}
     </div>
-    <p class="nota"><a href="{% url 'laboratorio:laboratorio_nuevo' %}?volver={{ request.get_full_path|urlencode }}">+ Agregar otro laboratorio</a></p>
+    <p class="nota"><a href="{% url 'tecnico:tecnico_nuevo' %}?volver={{ request.get_full_path|urlencode }}">+ Agregar otro técnico dental</a></p>
     {% with campo=form.item_plan %}{% include "pacientes/_campo.html" %}{% endwith %}
     {% with campo=form.trabajo %}{% include "pacientes/_campo.html" %}{% endwith %}
     <div class="tres-campos">
@@ -41,12 +41,12 @@
 </form>
 <datalist id="lista-trabajos">{% for t in trabajos %}<option value="{{ t }}">{% endfor %}</datalist>
 <datalist id="lista-materiales">{% for m in materiales %}<option value="{{ m }}">{% endfor %}</datalist>
-{{ dias_lab|json_script:"dias-laboratorio" }}
+{{ dias_lab|json_script:"dias-tecnico" }}
 <script>
 (function () {
-  // Al elegir el laboratorio, propone la fecha de entrega según los días que suele tardar.
-  var dias = JSON.parse(document.getElementById("dias-laboratorio").textContent);
-  var lab = document.getElementById("id_laboratorio");
+  // Al elegir el técnico, propone la fecha de entrega según los días que suele tardar.
+  var dias = JSON.parse(document.getElementById("dias-tecnico").textContent);
+  var lab = document.getElementById("id_tecnico");
   var entrega = document.getElementById("id_entrega_fecha");
   var orden = document.getElementById("id_fecha_orden");
   var aviso = document.getElementById("aviso-dias");
@@ -59,7 +59,7 @@
     var iso = base.getFullYear() + "-" + ("0" + (base.getMonth() + 1)).slice(-2) + "-" + ("0" + base.getDate()).slice(-2);
     entrega.value = iso;
     entrega.dispatchEvent(new Event("change", {bubbles: true}));
-    aviso.textContent = "Fecha de entrega propuesta: este laboratorio suele tardar " + n + " días. Puedes cambiarla.";
+    aviso.textContent = "Fecha de entrega propuesta: este técnico suele tardar " + n + " días. Puedes cambiarla.";
     aviso.hidden = false;
   });
 })();

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}{% if obj %}{{ obj.nombre }}{% else %}Nuevo técnico dental{% endif %} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>{% if obj %}{{ obj.nombre }}{% else %}Nuevo técnico dental{% endif %}</h1>
+  <div class="acciones"><a class="boton secundario" href="{{ request.GET.volver|default:'' }}{% if not request.GET.volver %}{% url 'tecnico:tecnicos' %}{% endif %}">Volver</a></div>
+</div>
+<form method="post" class="tarjeta formulario">
+  {% csrf_token %}
+  {% for campo in form %}{% include "pacientes/_campo.html" %}{% endfor %}
+  <div class="acciones"><button type="submit">Guardar</button></div>
+</form>
+{% endblock %}

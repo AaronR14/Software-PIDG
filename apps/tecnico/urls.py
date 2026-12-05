@@ -2,7 +2,7 @@ from django.urls import path
 
 from . import views
 
-app_name = "laboratorio"
+app_name = "tecnico"
 
 urlpatterns = [
     path("paciente/<int:pk>/", views.ordenes_paciente, name="ordenes_paciente"),
@@ -10,7 +10,7 @@ urlpatterns = [
     path("paciente/<int:pk>/<int:orden_id>/", views.orden_ver, name="orden"),
     path("paciente/<int:pk>/<int:orden_id>/orden.pdf", views.orden_pdf, name="orden_pdf"),
     path("paciente/<int:pk>/<int:orden_id>/anular/", views.orden_anular, name="orden_anular"),
-    path("laboratorios/", views.laboratorios, name="laboratorios"),
-    path("laboratorios/nuevo/", views.laboratorio_editar, name="laboratorio_nuevo"),
-    path("laboratorios/<int:lab_id>/", views.laboratorio_editar, name="laboratorio_editar"),
+    path("tecnicos/", views.tecnicos, name="tecnicos"),
+    path("tecnicos/nuevo/", views.tecnico_editar, name="tecnico_nuevo"),
+    path("tecnicos/<int:lab_id>/", views.tecnico_editar, name="tecnico_editar"),
 ]

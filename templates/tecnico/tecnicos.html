@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}Técnicos dentales · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Técnicos dentales</h1>
+  <div class="acciones">
+    <a class="boton" href="{% url 'tecnico:tecnico_nuevo' %}">Agregar técnico dental</a>
+  </div>
+</div>
+<section class="tarjeta">
+  <div class="tabla-envoltura sin-borde">
+  <table class="tabla">
+    <thead><tr><th>Técnico dental</th><th>Contacto</th><th>Teléfono</th><th class="num">Suele tardar</th><th>Notas</th></tr></thead>
+    <tbody>
+    {% for l in tecnicos %}
+    <tr class="{% if not l.activo %}anulado{% endif %}" data-href="{% url 'tecnico:tecnico_editar' l.pk %}">
+      <td><a href="{% url 'tecnico:tecnico_editar' l.pk %}">{{ l.nombre }}</a>{% if not l.activo %} <span class="nota">(inactivo)</span>{% endif %}</td>
+      <td>{{ l.contacto|default:"—" }}</td><td>{{ l.telefono|default:"—" }}</td>
+      <td class="num">{% if l.dias_habituales %}{{ l.dias_habituales }} día{{ l.dias_habituales|pluralize }}{% else %}—{% endif %}</td>
+      <td>{{ l.notas|truncatechars:80|default:"—" }}</td>
+    </tr>
+    {% empty %}<tr><td colspan="5" class="vacio">Todavía no hay técnicos dentales. Agrega los que usa el consultorio.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

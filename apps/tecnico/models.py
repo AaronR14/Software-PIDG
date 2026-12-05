@@ -1,10 +1,10 @@
-"""Órdenes de trabajo para el laboratorio dental (coronas, prótesis, placas…).
+"""Órdenes de trabajo para el técnico dental (coronas, prótesis, placas…).
 
 Funcionan como un récipe: se crean desde la ficha del paciente (o desde un
 tratamiento del plan), se imprimen en PDF para que viajen con el trabajo y
 listo. No se editan: si tienen un error se anulan con motivo y se hace otra.
 
-El pago al laboratorio no pasa por el consultorio: lo arregla el paciente
+El pago al técnico dental no pasa por el consultorio: lo arregla el paciente
 aparte, por eso la orden no lleva costo ni entra en caja ni en la liquidación.
 """
 
@@ -17,10 +17,10 @@ from apps.clinica import fdi
 from apps.cuentas.mixins import Anulable, Auditado
 
 
-class Laboratorio(Auditado):
-    """Laboratorio dental con el que trabaja el consultorio. La lista la edita cualquier usuario."""
+class Tecnico(Auditado):
+    """Técnico dental con el que trabaja el consultorio. La lista la editan los odontólogos."""
 
-    nombre = models.CharField(max_length=120, unique=True)
+    nombre = models.CharField(max_length=120, unique=True, help_text="Del técnico o de su taller.")
     contacto = models.CharField("persona de contacto", max_length=120, blank=True)
     telefono = models.CharField("teléfono", max_length=40, blank=True)
     correo = models.EmailField(blank=True)
@@ -29,12 +29,12 @@ class Laboratorio(Auditado):
         "días que suele tardar", null=True, blank=True,
         help_text="Para proponer la fecha de entrega al crear una orden.",
     )
-    notas = models.TextField(blank=True, help_text="Horario de retiro, cuentas para pagar, etc.")
+    notas = models.TextField(blank=True, help_text="Horario de retiro, dirección de envío, etc.")
     activo = models.BooleanField(default=True, help_text="Desmarca para dejar de ofrecerlo.")
 
     class Meta:
-        verbose_name = "laboratorio"
-        verbose_name_plural = "laboratorios"
+        verbose_name = "técnico dental"
+        verbose_name_plural = "técnicos dentales"
         ordering = ["nombre"]
 
     def __str__(self):
@@ -86,18 +86,18 @@ def lista_dientes(texto):
 CAMPOS_ANULACION = {"anulado", "motivo_anulacion", "anulado_por", "anulado_en"}
 
 
-class OrdenLaboratorio(Anulable):
+class OrdenTecnico(Anulable):
     """Orden emitida. Inmutable salvo para anularla, como un récipe."""
 
-    paciente = models.ForeignKey("pacientes.Paciente", on_delete=models.PROTECT, related_name="ordenes_laboratorio")
+    paciente = models.ForeignKey("pacientes.Paciente", on_delete=models.PROTECT, related_name="ordenes_tecnico")
     odontologo = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name="odontólogo", on_delete=models.PROTECT,
-        related_name="ordenes_laboratorio", help_text="Quien hace el tratamiento y firma la orden.",
+        related_name="ordenes_tecnico", help_text="Quien hace el tratamiento y firma la orden.",
     )
-    laboratorio = models.ForeignKey(Laboratorio, on_delete=models.PROTECT, related_name="ordenes")
+    tecnico = models.ForeignKey(Tecnico, verbose_name="técnico dental", on_delete=models.PROTECT, related_name="ordenes")
     item_plan = models.ForeignKey(
         "clinica.ItemPlan", verbose_name="tratamiento del plan", on_delete=models.PROTECT,
-        related_name="ordenes_laboratorio", null=True, blank=True,
+        related_name="ordenes_tecnico", null=True, blank=True,
     )
     trabajo = models.CharField(max_length=150, help_text="Ej.: Corona de zirconio.")
     dientes = models.CharField(max_length=120, blank=True, help_text="FDI separados por coma. Vacío = no aplica.")
@@ -111,8 +111,8 @@ class OrdenLaboratorio(Anulable):
     entrega_hora = models.TimeField("a las", null=True, blank=True)
 
     class Meta:
-        verbose_name = "orden de laboratorio"
-        verbose_name_plural = "órdenes de laboratorio"
+        verbose_name = "orden al técnico dental"
+        verbose_name_plural = "órdenes al técnico dental"
         ordering = ["-fecha_orden", "-id"]
 
     def __str__(self):

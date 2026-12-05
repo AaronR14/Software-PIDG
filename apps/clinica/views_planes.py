@@ -89,7 +89,7 @@ def plan_detalle(request, pk, plan_id):
             return redirect(f"{reverse('clinica:plan', args=[pk, plan.pk])}?fase={item.fase}")
 
     items = list(plan.items_vigentes().select_related("prestacion", "evolucion")
-                 .prefetch_related("materiales", "ordenes_laboratorio__laboratorio"))
+                 .prefetch_related("materiales", "ordenes_tecnico__tecnico"))
     from apps.caja.aplicaciones import anotar
 
     anotar(items)

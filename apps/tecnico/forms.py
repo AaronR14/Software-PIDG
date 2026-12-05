@@ -2,7 +2,7 @@ from django import forms
 
 from apps.cuentas.models import Rol, Usuario
 
-from .models import ADJUNTOS, Laboratorio, OrdenLaboratorio
+from .models import ADJUNTOS, Tecnico, OrdenTecnico
 
 FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 HORA = forms.TimeInput(attrs={"type": "time", "step": 900}, format="%H:%M")
@@ -13,8 +13,8 @@ class OrdenForm(forms.ModelForm):
                                          widget=forms.CheckboxSelectMultiple)
 
     class Meta:
-        model = OrdenLaboratorio
-        fields = ["laboratorio", "odontologo", "item_plan", "trabajo", "dientes", "material", "color", "adjuntos",
+        model = OrdenTecnico
+        fields = ["tecnico", "odontologo", "item_plan", "trabajo", "dientes", "material", "color", "adjuntos",
                   "instrucciones", "fecha_orden", "entrega_fecha", "entrega_hora"]
         widgets = {
             "trabajo": forms.TextInput(attrs={"list": "lista-trabajos", "autocomplete": "off"}),
@@ -22,17 +22,17 @@ class OrdenForm(forms.ModelForm):
             "dientes": forms.TextInput(attrs={"placeholder": "Ej.: 16 o 11, 21", "inputmode": "numeric"}),
             "color": forms.TextInput(attrs={"placeholder": "Ej.: A2"}),
             "instrucciones": forms.Textarea(attrs={"rows": 4, "placeholder": "Forma, anatomía, márgenes, "
-                                                   "translucidez, ajustes… lo que el laboratorio debe saber."}),
+                                                   "translucidez, ajustes… lo que el técnico debe saber."}),
             "fecha_orden": FECHA, "entrega_fecha": FECHA, "entrega_hora": HORA,
         }
 
     def __init__(self, *args, paciente=None, **kwargs):
         super().__init__(*args, **kwargs)
-        activos = Laboratorio.objects.filter(activo=True)
+        activos = Tecnico.objects.filter(activo=True)
         if self.instance.pk:
-            activos = Laboratorio.objects.filter(pk=self.instance.laboratorio_id) | activos
-        self.fields["laboratorio"].queryset = activos.distinct()
-        self.fields["laboratorio"].empty_label = "Elige el laboratorio"
+            activos = Tecnico.objects.filter(pk=self.instance.laboratorio_id) | activos
+        self.fields["tecnico"].queryset = activos.distinct()
+        self.fields["tecnico"].empty_label = "Elige el técnico dental"
         self.fields["odontologo"].queryset = Usuario.objects.filter(rol=Rol.ODONTOLOGO, is_active=True)
         from apps.clinica.models import ItemPlan
 
@@ -46,8 +46,8 @@ class OrdenForm(forms.ModelForm):
         self.fields["item_plan"].help_text = "Para ver la orden junto al tratamiento en el plan."
 
 
-class LaboratorioForm(forms.ModelForm):
+class TecnicoForm(forms.ModelForm):
     class Meta:
-        model = Laboratorio
+        model = Tecnico
         fields = ["nombre", "contacto", "telefono", "correo", "direccion", "dias_habituales", "notas", "activo"]
         widgets = {"notas": forms.Textarea(attrs={"rows": 3})}

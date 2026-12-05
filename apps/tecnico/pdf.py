@@ -1,6 +1,6 @@
-"""Orden de laboratorio en PDF (media carta), con la marca de Palacios Iucci Dental Group.
+"""Orden al técnico dental en PDF (media carta), con la marca de Palacios Iucci Dental Group.
 
-Viaja con el trabajo: datos del laboratorio, odontólogo y paciente; trabajo,
+Viaja con el trabajo: datos del técnico, odontólogo y paciente; trabajo,
 material, color, dientes (con un esquema de la boca), lo que se envía,
 instrucciones y la fecha y hora en que debe volver. No lleva montos.
 """
@@ -96,7 +96,7 @@ def generar(orden):
     salida = BytesIO()
     ancho, alto = MEDIA_CARTA
     c = canvas.Canvas(salida, pagesize=MEDIA_CARTA)
-    c.setTitle(f"Orden de laboratorio {orden.numero} · {orden.paciente.nombre_completo}")
+    c.setTitle(f"Orden al técnico dental {orden.numero} · {orden.paciente.nombre_completo}")
     c.setAuthor(settings.CONSULTORIO_NOMBRE)
     izq, der = MARGEN, ancho - MARGEN
     util = der - izq
@@ -128,19 +128,19 @@ def generar(orden):
     c.setFillColor(PIZARRA)
     c.setFont("Poppins", 11)
     c._code.append("1.2 Tc")
-    c.drawString(izq, y, "ORDEN DE LABORATORIO")
+    c.drawString(izq, y, "ORDEN AL TÉCNICO DENTAL")
     c._code.append("0 Tc")
     c.setFont("Nunito", 8.5)
     c.setFillColor(GRIS)
     c.drawRightString(der, y, f"N.º {orden.numero}   ·   Fecha: {orden.fecha_orden:%d/%m/%Y}")
 
-    # Laboratorio y odontólogo
+    # Técnico y odontólogo
     y -= 4 * mm
     medio = util / 2 - 1.5 * mm
     alto_caja = 15 * mm
-    lab, odo = orden.laboratorio, orden.odontologo
+    lab, odo = orden.tecnico, orden.odontologo
     for i, (titulo, nombre, lineas) in enumerate((
-        ("Laboratorio", lab.nombre, [lab.contacto, lab.telefono]),
+        ("Técnico dental", lab.nombre, [lab.contacto, lab.telefono]),
         ("Odontólogo", odo.nombre_profesional, [" · ".join(x for x in (f"COV {odo.cov}" if odo.cov else "",
                                                                    odo.especialidad) if x)]),
     )):
@@ -257,11 +257,11 @@ def generar(orden):
     c.setFont("Nunito", 7)
     c.setFillColor(GRIS)
     c.drawCentredString(centro, base_firma - 6.8 * mm, f"COV {odo.cov}" if odo.cov else "Firma y sello")
-    # Recibido por el laboratorio
+    # Recibido por el técnico
     izq_rec = izq + 2 * mm
     c.setStrokeColor(colors.HexColor("#c4cad3"))
     c.line(izq_rec, base_firma, izq_rec + 48 * mm, base_firma)
-    c.drawString(izq_rec, base_firma - 3.6 * mm, "Recibido por el laboratorio (fecha)")
+    c.drawString(izq_rec, base_firma - 3.6 * mm, "Recibido por el técnico (fecha)")
 
     # Pie
     c.setStrokeColor(MENTA)
@@ -290,4 +290,4 @@ def generar(orden):
 def nombre_archivo(orden):
     from django.utils.text import slugify
 
-    return f"orden-laboratorio-{orden.numero}-{slugify(orden.paciente.nombre_completo)}.pdf"
+    return f"orden-tecnico-{orden.numero}-{slugify(orden.paciente.nombre_completo)}.pdf"
