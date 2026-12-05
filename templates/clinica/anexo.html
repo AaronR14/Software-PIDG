@@ -31,7 +31,7 @@
   {% endif %}
   <div id="periodontograma" class="perio" data-editable="0"></div>
   {{ anexo.periodontograma|json_script:"perio-inicial" }}
-  <script src="{% static 'js/periodontograma.js' %}"></script>
+  <script src="{% static 'js/periodontograma.js' %}?v={{ VERSION_ESTILOS }}"></script>
   {% endif %}
 
   {% with secciones=anexo.secciones_con_valores %}{% if secciones or not config.periodontograma %}{% include "clinica/_datos.html" %}{% endif %}{% endwith %}

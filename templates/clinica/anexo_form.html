@@ -56,7 +56,7 @@
   </div>
   <p class="nota">Lo anterior no se pierde: cada actualización queda en el historial del anexo.</p>
 </form>
-{% if config.periodontograma %}<script src="{% static 'js/periodontograma.js' %}"></script>{% endif %}
+{% if config.periodontograma %}<script src="{% static 'js/periodontograma.js' %}?v={{ VERSION_ESTILOS }}"></script>{% endif %}
 <script>
 (function () {
   var enlace = document.getElementById("recargar-diente");
