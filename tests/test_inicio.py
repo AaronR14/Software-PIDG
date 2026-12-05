@@ -55,6 +55,20 @@ class InicioYPestanasTests(TestCase):
         r = self.client.get(reverse("inicio"))
         self.assertRegex(r.content.decode(), r'css/app\.css\?v=[0-9a-f]{10}"')
 
+    def test_todos_los_scripts_y_estilos_llevan_version(self):
+        """Sin ?v= el navegador sigue usando el archivo viejo tras una actualización."""
+        import re
+        from pathlib import Path
+
+        from django.conf import settings
+
+        sin_version = []
+        for plantilla in Path(settings.BASE_DIR, "templates").rglob("*.html"):
+            for ref in re.findall(r"""\{% static '([^']+\.(?:js|css))' %\}([^"'\s>]*)""", plantilla.read_text(encoding="utf-8")):
+                if not ref[1].startswith("?v="):
+                    sin_version.append(f"{plantilla.name}: {ref[0]}")
+        self.assertEqual(sin_version, [])
+
 
 class FilasClicablesTests(TestCase):
     def test_fila_de_paciente_abre_su_ficha(self):
