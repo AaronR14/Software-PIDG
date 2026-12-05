@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     "apps.firmas",
     "apps.recetas",
     "apps.tecnico",
+    "apps.examenes",
     "apps.controles",
 ]
 

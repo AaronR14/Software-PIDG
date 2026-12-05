@@ -44,6 +44,7 @@ Pruebas: `python manage.py test tests`
 | `apps/clinica/` | Prestación, plan, ítem, evolución, odontograma, archivo |
 | `apps/caja/` | Pago, recibo y cierre de caja |
 | `apps/tecnico/` | Técnicos dentales y órdenes de trabajo en PDF |
+| `apps/examenes/` | Órdenes de exámenes de laboratorio clínico en PDF |
 | `apps/controles/` | Controles (recall) y registro de llamadas |
 | `apps/firmas/` | Consentimientos informados, firmas de pacientes (PC o teléfono con QR) |
 | `templates/` | Plantillas HTML |
@@ -54,6 +55,7 @@ Pruebas: `python manage.py test tests`
 | `docs/google-calendar.md` | Agendar la próxima cita desde la evolución y copia de las citas en Google Calendar |
 | `docs/firmas.md` | Firmas de pacientes en la PC o con el teléfono, consentimientos y red para el QR |
 | `docs/correo-citas.md` | Correo al paciente con su cita (botones de Google/Outlook y .ics) y cómo configurar el Gmail del consultorio |
+| `docs/examenes.md` | Órdenes de exámenes de laboratorio (sangre, orina), como un récipe |
 | `docs/tecnico-dental.md` | Órdenes al técnico dental en PDF, como un récipe (el pago al técnico dental va aparte) |
 | `docs/controles.md` | Controles (recall): a quién llamar para control o limpieza, anotar llamadas y agendar |
 | `docs/caja.md` | Cobros, medios de pago, recibo, caja del día, cierre y supuestos |

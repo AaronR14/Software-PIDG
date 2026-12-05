@@ -48,7 +48,8 @@ _ZONA_POR_RUTA = {
     "firmas:plantilla_editar": "precios",
 }
 _ZONA_POR_APP = {"agenda": "semana", "pacientes": "pacientes", "clinica": "pacientes", "caja": "caja", "firmas": "pacientes",
-                 "controles": "controles", "tecnico": "pacientes"}
+                 "controles": "controles", "tecnico": "pacientes",
+                 "examenes": "pacientes"}
 
 
 def zona_actual(request):

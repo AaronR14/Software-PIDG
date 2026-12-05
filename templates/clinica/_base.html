@@ -20,6 +20,7 @@
   <a href="{% url 'clinica:anexos' paciente.pk %}" {% if pestana == "anexos" %}class="activa"{% endif %}>Anexos</a>
   <a href="{% url 'recetas:recipes' paciente.pk %}" {% if pestana == "recipes" %}class="activa"{% endif %}>Récipes</a>
   <a href="{% url 'tecnico:ordenes_paciente' paciente.pk %}" {% if pestana == "tecnico" %}class="activa"{% endif %}>Técnico dental</a>
+  <a href="{% url 'examenes:ordenes' paciente.pk %}" {% if pestana == "examenes" %}class="activa"{% endif %}>Exámenes de laboratorio</a>
   <a href="{% url 'firmas:consentimientos' paciente.pk %}" {% if pestana == "consentimientos" %}class="activa"{% endif %}>Consentimientos</a>
   <a href="{% url 'clinica:archivos' paciente.pk %}" {% if pestana == "archivos" %}class="activa"{% endif %}>Rx y archivos</a>
 </nav>

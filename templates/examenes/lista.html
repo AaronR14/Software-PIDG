@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Exámenes de laboratorio · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Exámenes de laboratorio</h1>
+  <div class="acciones"><a class="boton" href="{% url 'examenes:examen_nuevo' %}">Agregar examen</a></div>
+</div>
+<p class="nota">Lista que se ofrece al hacer una orden. Los marcados como preoperatorio se seleccionan con el botón «Marcar preoperatorio». Las órdenes ya emitidas no cambian.</p>
+<section class="tarjeta">
+  <div class="tabla-envoltura">
+  <table class="tabla">
+    <thead><tr><th>Examen</th><th>Categoría</th><th>Preoperatorio</th><th class="num">Usos</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for e in examenes %}
+    <tr data-href="{% url 'examenes:examen_editar' e.pk %}"{% if not e.activo %} class="anulado"{% endif %}>
+      <td><a href="{% url 'examenes:examen_editar' e.pk %}">{{ e.nombre }}</a></td><td>{{ e.get_categoria_display }}</td>
+      <td>{% if e.preoperatorio %}Sí{% else %}—{% endif %}</td><td class="num">{{ e.usos }}</td>
+      <td>{% if e.activo %}<span class="estado estado-atendida">Activo</span>{% else %}<span class="estado">Inactivo</span>{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="5" class="vacio">Sin exámenes.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}
