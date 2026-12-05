@@ -322,7 +322,7 @@ class DenticionPorEdadTests(Base):
 class HallazgosEditablesTests(Base):
     def test_la_lista_inicial_se_cargo(self):
         from apps.clinica.models import HallazgoOdontograma
-        self.assertEqual(HallazgoOdontograma.objects.count(), 23)
+        self.assertEqual(HallazgoOdontograma.objects.count(), 24)
         self.assertEqual(HallazgoOdontograma.objects.get(nombre="Corona").simbolo, "circulo")
 
     def test_agregar_hallazgo_y_usarlo_en_el_odontograma(self):
@@ -434,3 +434,26 @@ class ColorHallazgoTests(Base):
         r = self.client.post(reverse("clinica:hallazgo_nuevo"),
                              {"nombre": "Raro", "simbolo": "caras", "color": "#ff00ff", "orden": "1", "activo": "on"})
         self.assertEqual(r.status_code, 200)
+
+
+class MalEstadoTests(Base):
+    def test_azul_con_borde_rojo_en_caras_y_diente_completo(self):
+        from apps.clinica.models import HallazgoOdontograma
+        self.assertEqual(HallazgoOdontograma.objects.get(nombre="Restauración en mal estado").color, "azul-rojo")
+        regs = [RegistroOdontograma(diente=16, caras="O", tipo="diagnostico", hallazgo="Restauración en mal estado"),
+                RegistroOdontograma(diente=26, caras="", tipo="diagnostico", hallazgo="Restauración en mal estado")]
+        svg = odontograma.svg("permanente", regs)
+        self.assertEqual(svg.count("stroke:#d92d20"), 1 + 5)
+        self.assertEqual(odontograma.resumen_por_diente(regs)[26]["caras"],
+                         {c: "azul-rojo" for c in "MODVL"})
+
+    def test_se_elige_en_la_pantalla_y_sale_en_la_tabla(self):
+        r = self.client.post(reverse("clinica:hallazgo_nuevo"), {
+            "nombre": "Obturación filtrada", "simbolo": "caras", "color": "azul-rojo", "orden": "1",
+            "activo": "on"})
+        self.assertEqual(r.status_code, 302)
+        self.client.post(self.url("odontograma"), {"diente": "36", "caras_marcadas": ["O"], "tipo": "diagnostico",
+                                                   "hallazgo": "Obturación filtrada"})
+        resp = self.client.get(self.url("odontograma"))
+        self.assertContains(resp, "box-shadow:inset 0 0 0 2px #d92d20")
+        self.assertContains(self.client.get(reverse("clinica:hallazgos")), "muestra-mal-estado")

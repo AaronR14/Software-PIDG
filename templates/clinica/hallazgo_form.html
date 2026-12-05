@@ -15,7 +15,7 @@
     {% elif campo.name == "color" %}
     <div class="campo{% if campo.errors %} con-error{% endif %}">
       <span class="etiqueta">Color</span>
-      <div class="opciones opciones-columna">{% for r in campo %}<label>{{ r.tag }} {% if r.data.value %}<i class="muestra" style="background:{{ r.data.value }}"></i>{% else %}<i class="muestra muestra-tipo"></i>{% endif %} {{ r.choice_label }}</label>{% endfor %}</div>
+      <div class="opciones opciones-columna">{% for r in campo %}<label>{{ r.tag }} {% if r.data.value == "azul-rojo" %}<i class="muestra muestra-mal-estado"></i>{% elif r.data.value %}<i class="muestra" style="background:{{ r.data.value }}"></i>{% else %}<i class="muestra muestra-tipo"></i>{% endif %} {{ r.choice_label }}</label>{% endfor %}</div>
       <small>{{ campo.help_text }}</small>
     </div>
     {% else %}{% include "pacientes/_campo.html" %}{% endif %}

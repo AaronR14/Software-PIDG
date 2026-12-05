@@ -78,7 +78,7 @@
         <tr>
           <td>{{ r.diente }}</td><td>{{ r.caras|default:"—" }}</td>
           <td>{{ r.hallazgo }}{% if r.notas %}<br><small class="nota">{{ r.notas }}</small>{% endif %}</td>
-          <td><span class="punto" style="background:{{ r.color }}"></span> {{ r.get_tipo_display }}</td>
+          <td><span class="punto" style="{{ r.estilo }}"></span> {{ r.get_tipo_display }}</td>
           <td>{{ r.creado_en|date:"d/m/Y" }}<br><small class="nota">{{ r.creado_por|default:"" }}</small></td>
           <td>{% url 'clinica:odontograma_anular' paciente.pk r.pk as accion %}{% include "clinica/_anular.html" %}</td>
         </tr>

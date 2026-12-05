@@ -633,6 +633,7 @@ class ColorHallazgo(models.TextChoices):
     NEGRO = "#1f2937", "Negro: ausente o extraído"
     NARANJA = "#d97706", "Naranja: provisional o a vigilar"
     MORADO = "#7c3aed", "Morado: prótesis u ortodoncia"
+    AZUL_BORDE_ROJO = "azul-rojo", "Azul con borde rojo: restauración en mal estado"
 
 
 class HallazgoOdontograma(Auditado):
@@ -647,7 +648,7 @@ class HallazgoOdontograma(Auditado):
     nombre = models.CharField(max_length=100, unique=True)
     simbolo = models.CharField("cómo se dibuja", max_length=10, choices=SimboloHallazgo.choices,
                                default=SimboloHallazgo.CARAS)
-    color = models.CharField(max_length=7, choices=ColorHallazgo.choices, blank=True, default="",
+    color = models.CharField(max_length=12, choices=ColorHallazgo.choices, blank=True, default="",
                              help_text="Si eliges uno, el hallazgo se dibuja siempre de ese color.")
     abrev = models.CharField("abreviatura", max_length=4, blank=True,
                              help_text="Hasta 4 letras, se escribe junto al diente (p. ej. TC, Imp).")
