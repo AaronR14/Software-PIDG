@@ -22,12 +22,14 @@
       {% for campo in form %}
         {% if campo.name == "caras_marcadas" %}
         <div class="campo{% if campo.errors %} con-error{% endif %}" id="campo-caras"><span class="etiqueta">{{ campo.label }}</span><div class="opciones">{% for c in campo %}{{ c }}{% endfor %}</div>{% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}</div>
-        {% else %}{% include "pacientes/_campo.html" %}{% endif %}
+        {% elif campo.name == "control_cantidad" %}{% include "controles/_intervalo.html" with cantidad=form.control_cantidad unidad=form.control_unidad %}
+        {% elif campo.name != "control_unidad" %}{% include "pacientes/_campo.html" %}{% endif %}
       {% endfor %}
       <div class="acciones"><button type="submit">Agregar</button></div>
       <p class="nota"><a href="{% url 'clinica:prestaciones' %}" target="_blank" rel="noopener">Lista de precios</a></p>
     </form>
     {{ con_caras|json_script:"prestaciones-con-caras" }}
+    {{ control_precios|json_script:"control-precios" }}
     <script>
       // Las caras solo se piden en tratamientos que se hacen sobre caras (resinas, sellantes…).
       (function () {
@@ -42,6 +44,19 @@
         }
         select.addEventListener("change", actualizar);
         actualizar();
+        // Control: se llena con lo de la lista de precios al elegir el tratamiento (se puede cambiar).
+        var controles = JSON.parse(document.getElementById("control-precios").textContent);
+        var cantidad = document.getElementById("id_control_cantidad");
+        var unidad = document.getElementById("id_control_unidad");
+        function llenarControl() {
+          var c = controles[select.value] || [null, "meses"];
+          cantidad.value = c[0] || "";
+          unidad.value = c[1] || "meses";
+        }
+        if (cantidad && unidad) {
+          select.addEventListener("change", llenarControl);
+          if (!cantidad.value && !document.querySelector(".con-error")) llenarControl();
+        }
       })();
     </script>
     {% endif %}
@@ -103,7 +118,7 @@
     <h3>Fase {{ fase }}</h3>
     <div class="tabla-envoltura">
     <table class="tabla compacta">
-      <thead><tr><th>Tratamiento</th><th>Diente</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Desc.</th><th class="num" title="Materiales de casa dental">Materiales</th><th class="num">Total</th><th>Estado</th><th>Pago</th><th></th></tr></thead>
+      <thead><tr><th>Tratamiento</th><th>Diente</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Desc.</th><th class="num" title="Materiales de casa dental">Materiales</th><th class="num">Total</th><th>Estado</th><th title="Al realizarlo, el paciente entra en Controles pasados estos meses">Control</th><th>Pago</th><th></th></tr></thead>
       <tbody>
       {% for i in items %}
       <tr>
@@ -115,6 +130,7 @@
         <td class="num">{% if i.monto_materiales %}{{ i.monto_materiales|floatformat:2 }}{% else %}<a class="nota no-imprimir" href="?item={{ i.pk }}#material" title="Agregar material de casa dental">+ agregar</a>{% endif %}</td>
         <td class="num">{{ i.total|floatformat:2 }}</td>
         <td>{% if i.estado == "realizado" %}<span class="estado estado-atendida" title="{% if i.evolucion %}Sesión del {{ i.evolucion.fecha|date:'d/m/Y' }}{% endif %}">Realizado{% if i.evolucion %} {{ i.evolucion.fecha|date:"d/m" }}{% endif %}</span>{% else %}<a class="estado" href="{% url 'clinica:evoluciones' paciente.pk %}?item={{ i.pk }}" title="Registrar la sesión en que se hizo">Pendiente</a>{% endif %}</td>
+        <td class="control-item">{% if i.estado == "realizado" or not plan.editable %}{{ i.control_texto|default:"—" }}{% else %}<details><summary>{% if i.control %}{{ i.control_texto }}{% else %}<span class="nota">Sin control</span>{% endif %}</summary><form method="post" action="{% url 'clinica:item_control' paciente.pk plan.pk i.pk %}">{% csrf_token %}<input type="number" name="control_cantidad" min="1" max="365" value="{{ i.control.0|default:'' }}" placeholder="Sin control" aria-label="Control a los"> <select name="control_unidad" aria-label="Unidad">{% for v, t in unidades %}<option value="{{ v }}"{% if i.control.1 == v or not i.control and v == "meses" %} selected{% endif %}>{{ t }}</option>{% endfor %}</select> <button type="submit" class="mini">Guardar</button></form></details>{% endif %}</td>
         <td>{% include "caja/_estado_pago.html" %}</td>
         <td><a class="nota no-imprimir" href="{% url 'tecnico:orden_nueva' paciente.pk %}?item={{ i.pk }}" title="Crear una orden para el técnico dental con este tratamiento">Técnico dental</a>{% if i.estado != "realizado" %}{% url 'clinica:item_anular' paciente.pk plan.pk i.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}</td>
       </tr>
@@ -126,12 +142,12 @@
       {% for m in i.materiales.all %}{% if not m.anulado %}
       <tr class="material">
         <td colspan="5"><span class="etiqueta-material">Casa dental</span> {{ m.descripcion }} · {{ m.casa_dental }} <span class="nota">· {{ m.fecha|date:"d/m/Y" }} · {{ m.odontologo }}</span></td>
-        <td class="num">{{ m.monto|floatformat:2 }}</td><td colspan="2"></td><td>{% if i.materiales_pagados %}<span class="estado estado-atendida">Pagado</span>{% else %}<span class="estado">Sin pagar</span>{% endif %}</td><td></td>
+        <td class="num">{{ m.monto|floatformat:2 }}</td><td colspan="3"></td><td>{% if i.materiales_pagados %}<span class="estado estado-atendida">Pagado</span>{% else %}<span class="estado">Sin pagar</span>{% endif %}</td><td></td>
         <td>{% url 'clinica:material_anular' paciente.pk plan.pk m.pk as accion %}{% include "clinica/_anular.html" %}</td>
       </tr>
       {% endif %}{% endfor %}
       {% endfor %}
-      <tr><td colspan="6" class="num nota">Subtotal fase {{ fase }}</td><td class="num"><strong>{{ subtotal|floatformat:2 }}</strong></td><td colspan="3"></td></tr>
+      <tr><td colspan="6" class="num nota">Subtotal fase {{ fase }}</td><td class="num"><strong>{{ subtotal|floatformat:2 }}</strong></td><td colspan="4"></td></tr>
       </tbody>
     </table>
     </div>

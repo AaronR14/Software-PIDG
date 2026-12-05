@@ -1,11 +1,22 @@
 from django import forms
+from django.utils import timezone
 
 from apps.agenda.forms import odontologos
 from apps.pacientes.models import Paciente
 
+from .intervalos import Unidad, sumar
 from .models import Control, ContactoControl, ResultadoContacto
 
-PLAZOS = [(1, "1 mes"), (3, "3 meses"), (6, "6 meses"), (12, "1 año")]
+
+
+def campos_intervalo(ayuda="Llena la fecha a partir de hoy. También puedes escribir la fecha directamente."):
+    """«En [cantidad] [días/semanas/meses/años]»: calcula la fecha del control."""
+    return (
+        forms.IntegerField(label="Dentro de", required=False, min_value=1, max_value=365, help_text=ayuda,
+                           widget=forms.NumberInput(attrs={"data-cantidad": "", "placeholder": "Cantidad"})),
+        forms.ChoiceField(label="Unidad", required=False, choices=Unidad.choices, initial=Unidad.MESES,
+                          widget=forms.Select(attrs={"data-unidad": ""})),
+    )
 
 
 class FechaInput(forms.DateInput):
@@ -24,6 +35,9 @@ class ControlForm(forms.ModelForm):
 
     def __init__(self, *args, paciente=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["control_cantidad"], self.fields["control_unidad"] = campos_intervalo()
+        self.fields["fecha"].required = False
+        self.order_fields(["paciente", "motivo", "control_cantidad", "control_unidad", "fecha", "profesional", "notas"])
         if paciente or self.instance.paciente_id:
             self.fields.pop("paciente")
             if paciente:
@@ -36,7 +50,17 @@ class ControlForm(forms.ModelForm):
         self.fields["profesional"].queryset = profesionales
         self.fields["profesional"].required = False
         self.fields["profesional"].empty_label = "Cualquiera"
-        self.plazos = PLAZOS
+
+    def clean(self):
+        datos = super().clean()
+        if not datos.get("fecha"):
+            if datos.get("control_cantidad"):
+                datos["fecha"] = sumar(timezone.localdate(), datos["control_cantidad"],
+                                       datos.get("control_unidad") or Unidad.MESES)
+                self.instance.fecha = datos["fecha"]
+            elif not self.has_error("fecha"):
+                self.add_error("fecha", "Indica cuándo le toca: dentro de cuánto tiempo o la fecha.")
+        return datos
 
 
 class ContactoForm(forms.ModelForm):
@@ -63,7 +87,9 @@ class ControlEnEvolucionForm(forms.Form):
     prefix = "control"
     use_required_attribute = False
 
-    fecha = forms.DateField(label="Citar a control el", required=False, widget=FechaInput())
+    control_cantidad, control_unidad = campos_intervalo(
+        "Se calcula desde hoy. También puedes escribir la fecha directamente.")
+    fecha = forms.DateField(label="Le toca el", required=False, widget=FechaInput())
     motivo = forms.CharField(label="Para qué", max_length=150, required=False,
                              widget=forms.TextInput(attrs={"placeholder": "Control, limpieza, retiro de puntos…"}))
     cumplidos = forms.ModelMultipleChoiceField(
@@ -78,10 +104,11 @@ class ControlEnEvolucionForm(forms.Form):
         self.fields["cumplidos"].label_from_instance = lambda c: f"{c.motivo} · le tocaba el {c.fecha:%d/%m/%Y}"
         if not self.fields["cumplidos"].queryset.exists():
             del self.fields["cumplidos"]
-        self.plazos = PLAZOS
 
     def clean(self):
         datos = super().clean()
-        if datos.get("fecha") and not datos.get("motivo"):
+        if datos.get("control_cantidad") and not datos.get("control_unidad"):
+            datos["control_unidad"] = Unidad.MESES
+        if (datos.get("fecha") or datos.get("control_cantidad")) and not datos.get("motivo"):
             datos["motivo"] = "Control"
         return datos

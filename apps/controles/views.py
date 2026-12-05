@@ -25,8 +25,8 @@ from .forms import ContactoForm, ControlForm
 from .models import ABIERTOS, ContactoControl, Control, EstadoControl, ResultadoContacto
 
 PESTANAS = [("por_contactar", "Por contactar"), ("agendados", "Agendados"), ("cerrados", "Hechos y descartados")]
-PERIODOS = [("vencidos", "Ya les toca"), ("30", "Les toca en los próximos 30 días"),
-            ("90", "Próximos 90 días"), ("todos", "Todos")]
+PERIODOS = [("todos", "Todos (los que ya les toca primero)"), ("vencidos", "Solo los que ya les toca"),
+            ("30", "Les toca en los próximos 30 días"), ("90", "Próximos 90 días")]
 
 
 def _volver(request, defecto=None):
@@ -48,7 +48,7 @@ def _proximas_citas(pacientes_ids):
 def lista(request):
     hoy = timezone.localdate()
     ver = request.GET.get("ver") if request.GET.get("ver") in dict(PESTANAS) else "por_contactar"
-    periodo = request.GET.get("periodo") if request.GET.get("periodo") in dict(PERIODOS) else "30"
+    periodo = request.GET.get("periodo") if request.GET.get("periodo") in dict(PERIODOS) else "todos"
     q = request.GET.get("q", "").strip()
     sin_contactar = request.GET.get("sin_contactar") == "1"
     prof = request.GET.get("profesional", "")

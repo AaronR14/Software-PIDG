@@ -20,6 +20,8 @@ from apps.cuentas.permisos import cualquier_rol, solo_administrador, solo_odonto
 from apps.pacientes.models import Paciente
 
 from . import odontograma, presupuesto
+from apps.controles.intervalos import Unidad
+
 from .forms import DescuentoPlanForm, ItemPlanForm, MaterialCasaDentalForm, PlanForm, PrestacionForm
 from .models import EstadoItem, EstadoPlan, ItemPlan, MaterialCasaDental, PlanTratamiento, Prestacion
 from .views import _anular, _contexto
@@ -105,6 +107,9 @@ def plan_detalle(request, pk, plan_id):
         transiciones=[(e, ETIQUETAS[e]) for e in TRANSICIONES.get(plan.estado, [])],
         formatos=presupuesto.FORMATOS,
         con_caras=list(Prestacion.objects.filter(usa_caras=True).values_list("pk", flat=True)),
+        control_precios={p: [c, u] for p, c, u in Prestacion.objects.filter(activo=True)
+                         .values_list("pk", "control_cantidad", "control_unidad")},
+        unidades=Unidad.choices,
         n_pendientes=sum(1 for i in items if i.estado == EstadoItem.PENDIENTE),
         firma=plan.firmas.vigentes().select_related("recogida_por").first(),
         svg=odontograma.svg(paciente.denticion_efectiva,
@@ -192,6 +197,26 @@ def plan_descuento(request, pk, plan_id):
     else:
         messages.error(request, " ".join(form.non_field_errors()) or "Revisa el descuento.")
     return redirect("clinica:plan", pk, plan.pk)
+
+
+@solo_odontologo
+@require_POST
+def item_control(request, pk, plan_id, item_id):
+    """Cambia el control de un tratamiento todavía pendiente (cantidad vacía = sin control)."""
+    item = get_object_or_404(ItemPlan.objects.vigentes(), pk=item_id, plan_id=plan_id, plan__paciente_id=pk)
+    valor = request.POST.get("control_cantidad", "").strip()
+    unidad = request.POST.get("control_unidad", Unidad.MESES)
+    if item.estado != EstadoItem.PENDIENTE:
+        messages.error(request, "Ese tratamiento ya se realizó: cambia el control desde la lista de Controles.")
+    elif unidad not in Unidad.values or (valor and not (valor.isdigit() and 1 <= int(valor) <= 365)):
+        messages.error(request, "Indica cada cuánto es el control (un número y días, semanas, meses o años) "
+                                "o deja el número vacío para no programarlo.")
+    else:
+        item.control_cantidad = int(valor) if valor else 0
+        item.control_unidad = unidad
+        item.save(update_fields=["control_cantidad", "control_unidad"])
+        messages.success(request, f"{item}: " + (f"control a los {item.control_texto}." if valor else "sin control."))
+    return redirect(f"{reverse('clinica:plan', args=[pk, plan_id])}#tratamientos")
 
 
 @solo_odontologo

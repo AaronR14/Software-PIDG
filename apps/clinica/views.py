@@ -24,7 +24,7 @@ from apps.agenda.google_calendar import avisar_google
 from apps.agenda.google_calendar import configurado as google_configurado
 from apps.agenda.models import EstadoCita
 
-from apps.controles import servicios as controles
+from apps.controles import intervalos, servicios as controles
 from apps.controles.forms import ControlEnEvolucionForm
 from apps.controles.models import Control
 from apps.cuentas.models import registrar_acceso
@@ -279,7 +279,8 @@ def evoluciones(request, pk):
             messages.success(request, f"Control en la lista para llamarlo el {c.fecha:%d/%m/%Y}: {c.motivo}.")
         return redirect("clinica:evoluciones", paciente.pk)
     lista = (paciente.evoluciones.select_related("profesional", "cita", "anulado_por", "plan")
-             .prefetch_related("archivos", "items_realizados__prestacion", "anexos_revisados", "firmas", "recipes"))
+             .prefetch_related("archivos", "items_realizados__prestacion", "anexos_revisados", "firmas", "recipes",
+                               "controles"))
     proximas = (paciente.citas.filter(inicio__gte=timezone.now())
                 .exclude(estado__in=[EstadoCita.CANCELADA, EstadoCita.NO_ASISTIO])
                 .select_related("profesional").order_by("inicio")[:3])
@@ -310,9 +311,13 @@ def _guardar_controles(request, evolucion, items, form):
     """Controles de la sesión: los que piden los tratamientos hechos, el que fijó el odontólogo y los cumplidos."""
     controles.cumplidos_en_evolucion(evolucion, form.cleaned_data.get("cumplidos") or [], request.user)
     nuevos = controles.controles_por_tratamientos(evolucion, items, request.user)
-    if form.cleaned_data.get("fecha"):
+    fecha = form.cleaned_data.get("fecha")
+    if not fecha and form.cleaned_data.get("control_cantidad"):
+        fecha = intervalos.sumar(timezone.localtime(evolucion.fecha).date(), form.cleaned_data["control_cantidad"],
+                                 form.cleaned_data["control_unidad"])
+    if fecha:
         nuevos.append(Control.objects.create(
-            paciente=evolucion.paciente, fecha=form.cleaned_data["fecha"], motivo=form.cleaned_data["motivo"],
+            paciente=evolucion.paciente, fecha=fecha, motivo=form.cleaned_data["motivo"],
             profesional=request.user, evolucion=evolucion, creado_por=request.user,
         ))
     return nuevos

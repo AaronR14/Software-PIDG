@@ -1,14 +1,11 @@
 """Controles (recall): pacientes a quienes toca llamar para un control o una limpieza.
 
 Un control nace de tres formas: solo, al realizar un tratamiento que lo pide
-(p. ej. limpieza a los 6 meses, ver `Prestacion.control_meses`); en la
+(p. ej. limpieza a los 6 meses, ver `Prestacion.control_cantidad`); en la
 evolución, cuando el odontólogo fija la fecha; o a mano desde la lista o la
 ficha del paciente. Recepción llama al paciente (siempre una persona, nada
 automático), anota cada intento y agenda la cita desde la misma lista.
 """
-
-import calendar
-from datetime import date
 
 from django.conf import settings
 from django.db import models
@@ -18,12 +15,7 @@ from django.utils import timezone
 
 from apps.cuentas.mixins import Auditado
 
-
-def sumar_meses(dia, meses):
-    """Misma fecha `meses` después; si el día no existe (31 → 30/28), el último del mes."""
-    total = dia.month - 1 + meses
-    anio, mes = dia.year + total // 12, total % 12 + 1
-    return date(anio, mes, min(dia.day, calendar.monthrange(anio, mes)[1]))
+from .intervalos import sumar, sumar_meses  # noqa: F401
 
 
 class EstadoControl(models.TextChoices):
