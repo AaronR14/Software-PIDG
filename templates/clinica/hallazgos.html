@@ -14,7 +14,7 @@
   <thead><tr><th>Hallazgo</th><th>Cómo se dibuja</th><th>Color</th><th>Abreviatura</th><th class="num">Registros</th><th></th></tr></thead>
   <tbody>
   {% for h, n in filas %}
-  <tr{% if not h.activo %} class="inactivo"{% endif %}>
+  <tr data-href="{% url 'clinica:hallazgo_editar' h.pk %}"{% if not h.activo %} class="inactivo"{% endif %}>
     <td>{{ h.nombre }}{% if not h.activo %} <span class="etiqueta-anulado">Desactivado</span>{% endif %}</td>
     <td>{{ h.get_simbolo_display }}</td>
     <td>{% if h.color == "azul-rojo" %}<i class="muestra muestra-mal-estado"></i> {{ h.nombre_color }}{% elif h.color %}<i class="muestra" style="background:{{ h.color }}"></i> {{ h.nombre_color }}{% else %}<i class="muestra muestra-tipo"></i> {{ h.nombre_color }}{% endif %}</td>

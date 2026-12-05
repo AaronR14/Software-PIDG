@@ -63,7 +63,7 @@
     <thead><tr><th>Fecha</th><th>Recibo</th><th>Medio</th><th>Odontólogo</th><th class="num">{{ CONSULTORIO_MONEDA }}</th><th></th></tr></thead>
     <tbody>
     {% for p in pagos %}
-      <tr class="{% if p.anulado %}anulado{% endif %}"><td>{{ p.fecha|date:"d/m/Y H:i" }}</td><td><a href="{% url 'caja:pago' p.pk %}">{{ p.numero }}</a></td>
+      <tr data-href="{% url 'caja:pago' p.pk %}" class="{% if p.anulado %}anulado{% endif %}"><td>{{ p.fecha|date:"d/m/Y H:i" }}</td><td><a href="{% url 'caja:pago' p.pk %}">{{ p.numero }}</a></td>
         <td>{{ p.get_medio_display }}{% if p.monto_bs %} · Bs {{ p.monto_bs|floatformat:"2g" }}{% endif %}</td><td>{{ p.odontologo|default:"—" }}</td>
         <td class="num">{{ p.monto|floatformat:"2g" }}</td>
         <td>{% if p.anulado %}<span class="etiqueta-anulado" title="{{ p.motivo_anulacion }}">Anulado</span> <small class="nota">{{ p.motivo_anulacion }}</small>{% else %}<a href="{% url 'caja:recibo' p.pk %}" target="_blank" rel="noopener">Recibo</a>{% endif %}</td></tr>

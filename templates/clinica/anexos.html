@@ -20,7 +20,7 @@
     <thead><tr><th>Anexo</th><th>Resumen</th><th>Actualizado</th><th>Odontólogo</th><th></th></tr></thead>
     <tbody>
     {% for a in anexos %}
-      <tr>
+      <tr data-href="{% url 'clinica:anexo' paciente.pk a.pk %}">
         <td><a class="chip-anexo esp-{{ a.especialidad }}" href="{% url 'clinica:anexo' paciente.pk a.pk %}">{{ a.titulo }}</a></td>
         <td>{{ a.resumen|default:"—" }}</td>
         <td>{{ a.fecha|date:"d/m/Y" }}</td>
