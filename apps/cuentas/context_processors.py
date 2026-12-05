@@ -5,13 +5,15 @@ from django.contrib.staticfiles import finders
 
 
 def _version_estilos():
-    """Huella de app.css: cambia con cada versión, así el navegador (o la app instalada) no usa una copia vieja."""
-    ruta = finders.find("css/app.css")
-    try:
-        with open(ruta, "rb") as f:
-            return hashlib.md5(f.read(), usedforsecurity=False).hexdigest()[:10]
-    except (TypeError, OSError):
-        return "1"
+    """Huella de app.css y los scripts: cambia con cada versión, así el navegador (o la app
+    instalada) no usa una copia vieja."""
+    huella = hashlib.md5(usedforsecurity=False)
+    for nombre in ("css/app.css", "js/sin-rueda.js", "js/filas-enlace.js", "js/fechas.js"):
+        ruta = finders.find(nombre)
+        if ruta:
+            with open(ruta, "rb") as f:
+                huella.update(f.read())
+    return huella.hexdigest()[:10]
 
 
 _VERSION_ESTILOS = _version_estilos()

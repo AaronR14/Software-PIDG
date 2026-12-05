@@ -65,3 +65,13 @@ class FilasClicablesTests(TestCase):
         r = self.client.get(reverse("pacientes:lista"))
         self.assertContains(r, f'<tr data-href="{reverse("pacientes:detalle", args=[p.pk])}"', html=False)
         self.assertContains(r, "js/filas-enlace.js")
+
+
+class FechasEnEspanolTests(TestCase):
+    def test_formularios_cargan_el_script_de_fechas(self):
+        rec = Usuario.objects.create_user("rec3", password="x-clave-larga-1", rol=Rol.RECEPCION)
+        self.client.force_login(rec)
+        r = self.client.get(reverse("agenda:nueva"))
+        self.assertContains(r, "js/fechas.js")
+        # El servidor sigue recibiendo aaaa-mm-dd y hh:mm (el script solo cambia lo que se ve).
+        self.assertContains(r, 'type="date"')
