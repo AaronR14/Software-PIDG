@@ -105,13 +105,14 @@ class EndodonciaTests(Base):
     def test_siguiente_sesion_parte_del_anterior_del_mismo_diente(self):
         self.client.post(self.nuevo("endodoncia"), self.datos())
         r = self.client.get(self.nuevo("endodoncia") + "?diente=36")
-        self.assertContains(r, "vienen llenos")
+        self.assertContains(r, "Vienen llenos")
+        self.assertContains(r, "Actualizar anexo de endodoncia")
         self.assertContains(r, 'value="21.5"')
         form = r.context["form"]
         self.assertEqual(form.initial.get("dx_pulpar"), "Pulpitis irreversible sintomática")
-        self.assertNotIn("etapas", form.initial)  # lo de cada sesión no se copia
+        self.assertEqual(form.initial.get("etapas"), ["Acceso", "Conductometría"])  # trae todo
         otro = self.client.get(self.nuevo("endodoncia") + "?diente=11")
-        self.assertNotContains(otro, "vienen llenos")
+        self.assertNotContains(otro, "Vienen llenos")
 
 
 class PeriodontogramaTests(Base):
@@ -190,14 +191,14 @@ class PeriodontogramaTests(Base):
         self.assertEqual(inicial["dientes"]["46"]["estado"], "ausente")
         self.assertEqual(inicial["dientes"]["36"]["estado"], "implante")
 
-    def test_el_siguiente_solo_copia_estados(self):
+    def test_actualizar_trae_todo_el_periodontograma(self):
         self.client.post(self.nuevo("periodoncia"), {"fecha": "2026-12-04", "periodontograma": json.dumps(self.perio()),
                                                     "condicion": "Periodontitis"})
         r = self.client.get(self.nuevo("periodoncia"))
         inicial = r.context["form"].perio_json()
         self.assertEqual(inicial["dientes"]["18"]["estado"], "ausente")
-        self.assertEqual(inicial["dientes"]["16"]["v"]["ps"], [None, None, None])
-        self.assertNotIn("condicion", r.context["form"].initial)
+        self.assertEqual(inicial["dientes"]["16"]["v"]["ps"], [5, 3, 6])
+        self.assertEqual(r.context["form"].initial.get("condicion"), "Periodontitis")
 
 
 class EvolucionesTests(Base):
@@ -246,8 +247,11 @@ class EvolucionesTests(Base):
         self.assertEqual(Anexo.vigentes_de(self.pac)[0].fecha.isoformat(), "2026-12-04")
         self.assertTrue(viejo.reemplazado)
         pagina = self.client.get(self.url("anexo", viejo.pk))
-        self.assertContains(pagina, "hay una versión más nueva")
-        self.assertContains(pagina, "Otras versiones")
+        self.assertContains(pagina, "esta es una versión anterior")
+        self.assertContains(pagina, "Historial de cambios")
+        lista = self.client.get(self.url("anexos"))
+        self.assertEqual(len(lista.context["anexos"]), 1)  # un solo renglón por anexo
+        self.assertContains(lista, "Necrosis pulpar")  # el resumen ya no sale vacío
 
     def test_anular_anexo_y_filtrar_por_especialidad(self):
         endo = self.anexo("endodoncia", diente=36, datos={"dx_pulpar": "Necrosis pulpar"})
@@ -255,10 +259,12 @@ class EvolucionesTests(Base):
         r = self.client.get(self.url("anexos") + "?especialidad=endodoncia")
         self.assertContains(r, "Necrosis pulpar")
         self.assertNotContains(r, "Cierre de espacios")
+        sin_dx = self.anexo("cirugia", datos={"dientes": "38 y 48", "indicacion": "Pericoronitis"})
+        self.assertEqual(sin_dx.resumen(), "38 y 48 · Pericoronitis")
         self.client.post(self.url("anexo_anular", endo.pk), {"motivo": "Diente equivocado"})
         endo.refresh_from_db()
         self.assertTrue(endo.anulado)
-        self.assertEqual([a.tipo for a in Anexo.vigentes_de(self.pac)], ["ortodoncia_control"])
+        self.assertEqual([a.tipo for a in Anexo.vigentes_de(self.pac)], ["ortodoncia_control", "cirugia"])
         with self.assertRaises(Exception):
             endo.delete()
 

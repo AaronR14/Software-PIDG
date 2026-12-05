@@ -8,16 +8,17 @@ y llenan los odontólogos; recepción recibe 403, igual que el resto de la ficha
 
 - **Se llenan desde la ficha**, en la pestaña **Anexos** («Nuevo anexo»). Cada anexo tiene su fecha y,
   si aplica, su diente. La evolución no sirve para crear anexos.
-- **Actualizar:** desde un anexo, «Actualizar» guarda una versión nueva que viene llena con la anterior
-  (menos lo que es propio de cada sesión: etapas, complicaciones, anestesia…). La anterior queda en el
-  historial («Otras versiones») y en la lista se marca cuál es la vigente. Un error se anula con motivo.
+- **Un solo ítem por anexo:** hay un anexo por tipo (y por diente cuando aplica, p. ej. endodoncia del
+  26). La lista muestra solo ese ítem con su estado actual. «Actualizar» abre el formulario con todo lo
+  anotado (incluido el periodontograma completo); se cambia lo necesario y se guarda. Por registro
+  clínico nada se pisa: cada actualización queda como versión en el «Historial de cambios» dentro del
+  anexo. Un error se anula con motivo y vuelve a valer la versión anterior.
 - **En cada evolución se corrobora** que los anexos vigentes del paciente siguen al día: aparece
   «Anexos de la ficha» con una casilla por anexo y no se puede guardar la evolución sin marcarlas. Si algo
   cambió, «Actualizar» abre el anexo en otra pestaña; un anexo actualizado ese mismo día cuenta como
   revisado. La evolución muestra luego qué anexos se corroboraron y cada anexo dice en cuántas sesiones
   se corroboró.
-- El periodontograma nuevo solo copia qué dientes están ausentes o son implantes; el primero los toma
-  del odontograma.
+- El primer periodontograma toma del odontograma qué dientes están ausentes o son implantes.
 - Botón **Imprimir** en cada anexo.
 
 ## Periodontograma

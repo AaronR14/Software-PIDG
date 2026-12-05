@@ -1,9 +1,11 @@
 """Anexos por especialidad: se llenan desde la ficha (pestaña Anexos).
 
-Solo odontólogos. No se editan: para actualizar uno se crea una versión nueva,
-que parte de lo anotado en la anterior del mismo tipo (y del mismo diente); la
-vieja queda en el historial. Un error se anula con motivo. En la evolución solo
-se corrobora que los anexos vigentes siguen al día (ver `views.evoluciones`).
+Solo odontólogos. Para el usuario cada anexo (tipo + diente) es un solo ítem
+que se actualiza: «Actualizar» abre el formulario con todo lo anotado y al
+guardar ese pasa a ser el anexo vigente. Por registro clínico, por dentro se
+guarda cada actualización como una versión y las anteriores se ven en el
+historial del anexo (nunca se pisa lo escrito). En la evolución solo se
+corrobora que los anexos vigentes siguen al día (ver `views.evoluciones`).
 """
 
 from django.contrib import messages
@@ -30,37 +32,32 @@ def _config(tipo):
 
 
 def _anterior(paciente, config, diente):
-    qs = paciente.anexos.vigentes().filter(tipo=config.clave)
-    if config.diente == "obligatorio":
-        if not diente:
-            return None
-        qs = qs.filter(diente=diente)
-    return qs.first()
+    """El anexo vigente de ese tipo y diente (el que se va a actualizar), o None si es nuevo."""
+    if config.diente == "obligatorio" and not diente:
+        return None
+    return (paciente.anexos.vigentes().filter(tipo=config.clave, diente=diente)
+            .order_by("-fecha", "-creado_en", "-id").first())
 
 
 def _inicial(paciente, config, anterior):
-    """Datos con los que arranca el formulario."""
+    """Datos con los que arranca el formulario: todo lo del anexo vigente, o vacío si es nuevo."""
+    if anterior:
+        return dict(anterior.datos)
     if config.periodontograma:
-        if anterior:
-            perio = periodontograma.solo_estados(anterior.periodontograma)
-        else:
-            perio = periodontograma.desde_odontograma(paciente.odontograma.vigentes())
-        return {"periodontograma": perio}
-    if not anterior:
-        return {}
-    return {k: v for k, v in anterior.datos.items() if k not in config.copiar_excepto}
+        return {"periodontograma": periodontograma.desde_odontograma(paciente.odontograma.vigentes())}
+    return {}
 
 
 @solo_odontologo
 def anexos(request, pk):
+    """Un renglón por anexo (su versión vigente); las versiones anteriores se ven dentro del anexo."""
     paciente = get_object_or_404(Paciente, pk=pk)
     especialidad = request.GET.get("especialidad", "")
-    lista = paciente.anexos.select_related("profesional", "anulado_por")
+    lista = Anexo.vigentes_de(paciente)
     if especialidad:
-        lista = lista.filter(tipo__in=[t.clave for t in campos_anexos.TIPOS if t.especialidad == especialidad])
-    vigentes = {a.pk for a in Anexo.vigentes_de(paciente)}
+        lista = [a for a in lista if a.especialidad == especialidad]
     return render(request, "clinica/anexos.html", _contexto(
-        request, paciente, "anexos", "anexos", anexos=lista, especialidad=especialidad, vigentes=vigentes,
+        request, paciente, "anexos", "anexos", anexos=lista, especialidad=especialidad,
         especialidades=campos_anexos.ESPECIALIDADES, tipos=campos_anexos.TIPOS,
     ))
 
@@ -87,8 +84,7 @@ def anexo_nuevo(request, pk, tipo):
             paciente=paciente, profesional=request.user, creado_por=request.user, tipo=config.clave,
             fecha=form.cleaned_data["fecha"], diente=form.cleaned_data.get("diente"), datos=form.datos(),
         )
-        messages.success(request, f"Anexo «{anexo.titulo}» guardado."
-                         + (" La versión anterior queda en el historial." if anterior else ""))
+        messages.success(request, f"Anexo «{anexo.titulo}» {'actualizado' if anterior else 'guardado'}.")
         return _volver(request, paciente, anexo)
     return render(request, "clinica/anexo_form.html", _contexto(
         request, paciente, "anexos", f"anexo {config.nombre}", form=form, config=config,

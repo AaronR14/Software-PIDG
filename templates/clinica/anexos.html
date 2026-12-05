@@ -9,7 +9,7 @@
       </div>
     </details>
   </div>
-  <p class="nota">Los anexos son parte de la ficha. Para actualizar uno, ábrelo y pulsa «Actualizar»: se guarda una versión nueva y la anterior queda en el historial. En cada evolución se corrobora que los anexos vigentes siguen al día.</p>
+  <p class="nota">Los anexos son parte de la ficha: hay uno por especialidad (y por diente cuando aplica) que se va actualizando. Para cambiarlo, ábrelo y pulsa «Actualizar». En cada evolución se corrobora que siguen al día.</p>
   <nav class="filtro-especialidad">
     <a href="?"{% if not especialidad %} class="activo"{% endif %}>Todas</a>
     {% for clave, nombre in especialidades %}<a href="?especialidad={{ clave }}"{% if especialidad == clave %} class="activo"{% endif %}>{{ nombre }}</a>{% endfor %}
@@ -17,15 +17,15 @@
   {% if anexos %}
   <div class="tabla-envoltura sin-borde">
   <table class="tabla compacta">
-    <thead><tr><th>Fecha</th><th>Anexo</th><th>Resumen</th><th>Odontólogo</th><th></th></tr></thead>
+    <thead><tr><th>Anexo</th><th>Resumen</th><th>Actualizado</th><th>Odontólogo</th><th></th></tr></thead>
     <tbody>
     {% for a in anexos %}
-      <tr data-href="{% url 'clinica:anexo' paciente.pk a.pk %}"{% if a.anulado or a.pk not in vigentes %} class="anulado"{% endif %}>
+      <tr data-href="{% url 'clinica:anexo' paciente.pk a.pk %}">
+        <td><a class="chip-anexo esp-{{ a.especialidad }}" href="{% url 'clinica:anexo' paciente.pk a.pk %}">{{ a.titulo }}</a></td>
+        <td>{{ a.resumen|default:"—" }}</td>
         <td>{{ a.fecha|date:"d/m/Y" }}</td>
-        <td><a class="chip-anexo esp-{{ a.especialidad }}" href="{% url 'clinica:anexo' paciente.pk a.pk %}">{{ a.titulo }}</a>{% if a.anulado %} <span class="etiqueta-anulado">Anulado</span>{% endif %}</td>
-        <td class="nota">{% if a.datos.dx_pulpar or a.datos.dx_periapical %}{{ a.datos.dx_pulpar|default:"" }}{% if a.datos.dx_pulpar and a.datos.dx_periapical %} · {% endif %}{{ a.datos.dx_periapical|default:"" }}{% elif a.datos.diagnostico_texto %}{{ a.datos.diagnostico_texto|truncatechars:80 }}{% elif a.datos.momento %}{{ a.datos.momento }}{% elif a.datos.procedimiento %}{{ a.datos.procedimiento|truncatechars:80 }}{% elif a.datos.tipo_trabajo %}{{ a.datos.tipo_trabajo }}{% if a.datos.etapa %} · {{ a.datos.etapa }}{% endif %}{% elif a.datos.avance %}{{ a.datos.avance|truncatechars:80 }}{% elif a.datos.diagnostico %}{{ a.datos.diagnostico|truncatechars:80 }}{% endif %}</td>
         <td>{{ a.profesional }}</td>
-        <td>{% if a.pk in vigentes %}<span class="chip-vigente">Vigente</span>{% elif not a.anulado %}<span class="nota">Versión anterior</span>{% endif %}</td>
+        <td><a href="{% url 'clinica:anexo_nuevo' paciente.pk a.tipo %}{% if a.diente %}?diente={{ a.diente }}{% endif %}">Actualizar</a></td>
       </tr>
     {% endfor %}
     </tbody>

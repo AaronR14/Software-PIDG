@@ -188,6 +188,20 @@ class Antecedentes(FichaConDatos, Auditado):
     def delete(self, *args, **kwargs):
         raise ValidationError("Los antecedentes no se borran: cada cambio queda como una versión nueva.")
 
+    def resumen(self, largo=90):
+        """Una línea con lo principal del anexo, para la lista."""
+        claves = campos_anexos.RESUMEN.get(self.tipo, ())
+        partes = [str(self.datos[k]) for k in claves if self.datos.get(k)]
+        if not partes:
+            partes = [t for _, filas in self.secciones_con_valores() for _, t in filas][:2]
+        texto = " · ".join(partes)
+        return texto if len(texto) <= largo else texto[:largo - 1].rstrip() + "…"
+
+    def versiones(self):
+        """Todas las versiones de este anexo (mismo tipo y diente), de la más nueva a la más vieja."""
+        return (Anexo.objects.filter(paciente_id=self.paciente_id, tipo=self.tipo, diente=self.diente)
+                .select_related("profesional", "anulado_por").order_by("-fecha", "-creado_en", "-id"))
+
     @classmethod
     def vigentes_de(cls, paciente):
         return cls.objects.filter(paciente=paciente).order_by("-creado_en", "-id").first()
@@ -571,6 +585,20 @@ class Anexo(FichaConDatos, Anulable):
     @property
     def periodontograma(self):
         return self.datos.get("periodontograma") or {}
+
+    def resumen(self, largo=90):
+        """Una línea con lo principal del anexo, para la lista."""
+        claves = campos_anexos.RESUMEN.get(self.tipo, ())
+        partes = [str(self.datos[k]) for k in claves if self.datos.get(k)]
+        if not partes:
+            partes = [t for _, filas in self.secciones_con_valores() for _, t in filas][:2]
+        texto = " · ".join(partes)
+        return texto if len(texto) <= largo else texto[:largo - 1].rstrip() + "…"
+
+    def versiones(self):
+        """Todas las versiones de este anexo (mismo tipo y diente), de la más nueva a la más vieja."""
+        return (Anexo.objects.filter(paciente_id=self.paciente_id, tipo=self.tipo, diente=self.diente)
+                .select_related("profesional", "anulado_por").order_by("-fecha", "-creado_en", "-id"))
 
     @classmethod
     def vigentes_de(cls, paciente):
