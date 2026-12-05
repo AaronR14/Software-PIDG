@@ -1,0 +1,34 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Firma · {{ CONSULTORIO_NOMBRE }}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ VERSION_ESTILOS }}">
+  <meta name="theme-color" content="#3e4a5a">
+</head>
+<body class="telefono">
+<header class="tel-barra">
+  <img src="{% static 'img/diente-menta.svg' %}" alt="">
+  <span class="marca-texto"><strong>Palacios Iucci</strong><small>Dental Group</small></span>
+</header>
+<main>
+  <h1>{{ titulo }}</h1>
+  <p class="nota">{{ s.paciente.nombre_completo }} · lee el documento y firma al final.</p>
+  <details class="texto-tel" open>
+    <summary>Documento</summary>
+    <div class="texto-documento">{{ texto }}</div>
+  </details>
+  <form method="post" class="firmar-tel">
+    {% csrf_token %}
+    {% if error %}<p class="aviso error">{{ error }}</p>{% endif %}
+    <p class="quien">Firma: <strong>{{ s.firmante }}</strong>{% if s.calidad == "representante" %} (representante legal){% endif %}{% if s.cedula_firmante %} · C.I. {{ s.cedula_firmante }}{% endif %}</p>
+    {% include "firmas/_recuadro.html" %}
+    <button type="submit" class="grande">Firmar</button>
+    <p class="nota">Al firmar acepto el contenido de este documento. Recoge la firma {{ s.creada_por }}.</p>
+  </form>
+</main>
+<script src="{% static 'js/firma.js' %}?v={{ VERSION_ESTILOS }}"></script>
+</body>
+</html>

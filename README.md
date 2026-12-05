@@ -43,12 +43,14 @@ Pruebas: `python manage.py test tests`
 | `apps/agenda/` | Cita |
 | `apps/clinica/` | Prestación, plan, ítem, evolución, odontograma, archivo |
 | `apps/caja/` | Pago, recibo y cierre de caja |
+| `apps/firmas/` | Consentimientos informados, firmas de pacientes (PC o teléfono con QR) |
 | `templates/` | Plantillas HTML |
 | `docs/modelo-datos.md` | Modelo de datos, anulación, versiones y roles |
 | `docs/ficha-clinica.md` | Ficha clínica: pestañas, supuestos y cómo ajustar los campos |
 | `docs/anexos-clinicos.md` | Anexos por especialidad: endodoncia, periodontograma, ortodoncia, cirugía y rehabilitación |
 | `docs/plan-tratamiento.md` | Plan de tratamiento, presupuesto en PDF y cómo cargar la lista de precios |
 | `docs/google-calendar.md` | Agendar la próxima cita desde la evolución y copia de las citas en Google Calendar |
+| `docs/firmas.md` | Firmas de pacientes en la PC o con el teléfono, consentimientos y red para el QR |
 | `docs/caja.md` | Cobros, medios de pago, recibo, caja del día, cierre y supuestos |
 | `docs/despliegue-nube.md` | App en cada PC y datos en la nube: costos, seguridad, respaldos e instalación |
 
@@ -67,7 +69,7 @@ Respaldo y Google Calendar.
 
 ## Reglas que no se rompen
 
-- **Nada clínico ni de caja se borra.** Pagos, evoluciones, exámenes, registros del odontograma, ítems y
+- **Nada clínico ni de caja se borra.** Pagos, firmas, consentimientos, evoluciones, exámenes, registros del odontograma, ítems y
   archivos se anulan con motivo, usuario y fecha. Los antecedentes guardan una versión nueva en cada cambio.
 - Toda apertura de una ficha clínica queda registrada (quién, cuándo, desde qué IP).
 - 5 intentos de contraseña fallidos bloquean ese usuario 30 minutos.

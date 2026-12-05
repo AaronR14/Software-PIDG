@@ -38,8 +38,11 @@ _ZONA_POR_RUTA = {
     "caja:liquidacion": "liquidacion",
     "caja:porcentajes": "liquidacion",
     "respaldo": "respaldo",
+    "firmas:plantillas": "precios",
+    "firmas:plantilla_nueva": "precios",
+    "firmas:plantilla_editar": "precios",
 }
-_ZONA_POR_APP = {"agenda": "semana", "pacientes": "pacientes", "clinica": "pacientes", "caja": "caja"}
+_ZONA_POR_APP = {"agenda": "semana", "pacientes": "pacientes", "clinica": "pacientes", "caja": "caja", "firmas": "pacientes"}
 
 
 def zona_actual(request):

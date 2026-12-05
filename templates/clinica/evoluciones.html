@@ -46,7 +46,7 @@
   <section class="tarjeta">
     <h2>Evoluciones</h2>
     {% for e in evoluciones %}
-    <article class="evolucion{% if e.anulado %} anulado{% endif %}">
+    <article class="evolucion{% if e.anulado %} anulado{% endif %}" id="evolucion-{{ e.pk }}">
       <header>
         <strong>{{ e.fecha|date:"d/m/Y H:i" }}</strong> · {{ e.profesional }}
         {% if e.cita %}<span class="nota">· cita del {{ e.cita.inicio|date:"d/m/Y" }}</span>{% endif %}
@@ -56,6 +56,7 @@
       {% if e.items_realizados.all %}<p class="nota">Realizado del plan{% if e.plan %} <a href="{% url 'clinica:plan' paciente.pk e.plan.pk %}">{{ e.plan.nombre }}</a>{% endif %}: {% for i in e.items_realizados.all %}{{ i.prestacion.nombre }}{% if i.diente %} ({{ i.diente }}{{ i.caras }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
       {% with revisados=e.anexos_revisados.all %}{% if revisados %}<p class="anexos-evol">Anexos corroborados: {% for a in revisados %}<a class="chip-anexo esp-{{ a.especialidad }}" href="{% url 'clinica:anexo' paciente.pk a.pk %}">{{ a.titulo }} ({{ a.fecha|date:"d/m/y" }})</a>{% endfor %}</p>{% endif %}{% endwith %}
       {% if e.archivos.all %}<p class="nota">Adjuntos: {% for a in e.archivos.all %}<a href="{% url 'clinica:archivo_ver' paciente.pk a.pk %}" target="_blank" rel="noopener">{{ a }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      {% if not e.anulado %}<p class="firma-evol">{% with f=e.firmas.all|first %}{% if f and not f.anulado %}<span class="firma-mini"><img src="{% url 'firmas:firma_imagen' f.pk %}" alt="Firma"> <span class="nota">Firmó {{ f.firmante }} · {{ f.firmado_en|date:"d/m H:i" }} · <a href="{% url 'firmas:pdf' paciente.pk 'evolucion' e.pk %}" target="_blank" rel="noopener">PDF</a></span></span>{% else %}<a class="mini-boton boton secundario" href="{% url 'firmas:firmar' paciente.pk 'evolucion' e.pk %}">Firma del paciente</a>{% endif %}{% endwith %}</p>{% endif %}
       {% if e.anulado %}
         <p class="nota">Anulada el {{ e.anulado_en|date:"d/m/Y H:i" }} por {{ e.anulado_por }}: {{ e.motivo_anulacion }}</p>
       {% else %}
