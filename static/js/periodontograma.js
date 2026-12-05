@@ -50,6 +50,10 @@
     var ps = num(d[cara].ps[i]), mg = num(d[cara].mg[i]);
     return ps === null ? null : ps + (mg || 0);
   }
+  // Color del NIC: hasta 3 mm sin color; 4-5 mm naranja; 6 mm o más rojo.
+  function claseNic(v) {
+    return "perio-valor nic" + (v === null ? "" : v >= 6 ? " alto" : v >= 4 ? " medio" : "");
+  }
   function guardar() { if (salida) salida.value = JSON.stringify(datos); }
 
   function el(tag, clase, texto) {
@@ -120,7 +124,7 @@
       c.classList.add("tres");
       orden(n).forEach(function (i) {
         var v = nic(d, cara, i);
-        var s = el("span", "perio-valor nic" + (v !== null && v >= 5 ? " alto" : v !== null && v >= 3 ? " medio" : ""), v === null ? "" : String(v));
+        var s = el("span", claseNic(v), v === null ? "" : String(v));
         s.dataset.nic = n + cara + i;
         c.appendChild(s);
       });
@@ -409,7 +413,7 @@
     var ley = el("p", "leyenda");
     ley.innerHTML = '<span><i class="punto s"></i> Sangrado</span><span><i class="punto p"></i> Placa</span>' +
       '<span><i class="punto u"></i> Supuración</span><span><i class="linea margen"></i> Margen gingival</span>' +
-      '<span><i class="linea fondo"></i> Fondo de la bolsa</span><span>NIC: <b class="nic medio">3-4</b> <b class="nic alto">≥ 5</b> mm</span>';
+      '<span><i class="linea fondo"></i> Fondo de la bolsa</span><span>NIC: <b class="nic medio">4-5</b> <b class="nic alto">≥ 6</b> mm</span>';
     raiz.appendChild(ley);
     if (foco) {
       var f = raiz.querySelector('input[title="' + foco + '"]');
@@ -424,7 +428,7 @@
       var k = s.dataset.nic, n = Number(k.slice(0, 2)), cara = k[2], i = Number(k[3]);
       var v = nic(diente(n), cara, i);
       s.textContent = v === null ? "" : String(v);
-      s.className = "perio-valor nic" + (v !== null && v >= 5 ? " alto" : v !== null && v >= 3 ? " medio" : "");
+      s.className = claseNic(v);
     });
     raiz.querySelectorAll(".perio-arcada").forEach(function (a, idx) {
       var dientes = idx === 0 ? SUP : INF;
