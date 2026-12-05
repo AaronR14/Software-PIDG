@@ -18,10 +18,10 @@
     {% else %}<p class="vacio">Todavía no está firmado.</p>{% endif %}
     {% if firmas_anuladas %}
     <details class="version"><summary>{{ firmas_anuladas|length }} firma{{ firmas_anuladas|length|pluralize }} anulada{{ firmas_anuladas|length|pluralize }}</summary>
-      <ul class="lista-simple">{% for f in firmas_anuladas %}<li class="anulado">{{ f.firmante }} · {{ f.firmado_en|date:"d/m/Y H:i" }} · anulada por {{ f.anulado_por }}: {{ f.motivo_anulacion }}</li>{% endfor %}</ul>
+      <ul class="lista-simple">{% for f in firmas_anuladas %}<li class="anulado">{{ f.firmante }} · {{ f.firmado_en|fecha_hora }} · anulada por {{ f.anulado_por }}: {{ f.motivo_anulacion }}</li>{% endfor %}</ul>
     </details>
     {% endif %}
-    {% if c.anulado %}<p class="nota">Anulado el {{ c.anulado_en|date:"d/m/Y H:i" }} por {{ c.anulado_por }}: {{ c.motivo_anulacion }}</p>
+    {% if c.anulado %}<p class="nota">Anulado el {{ c.anulado_en|fecha_hora }} por {{ c.anulado_por }}: {{ c.motivo_anulacion }}</p>
     {% else %}{% url 'firmas:consentimiento_anular' paciente.pk c.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}
   </section>
 </div>

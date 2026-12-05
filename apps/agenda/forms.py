@@ -8,6 +8,7 @@ from apps.pacientes.models import Paciente
 
 from . import correo
 from .models import Cita, EstadoCita
+from apps.cuentas.formato import fecha_hora, hora12
 
 DURACIONES = [(m, f"{m} min" if m < 60 else f"{m // 60} h{f' {m % 60} min' if m % 60 else ''}")
               for m in (15, 20, 30, 45, 60, 90, 120, 180)]
@@ -93,7 +94,7 @@ class CitaForm(forms.ModelForm):
             if self.instance.correo_error:
                 texto += f" El último envío falló: {self.instance.correo_error}"
             elif self.instance.correo_enviado_en:
-                texto += f" Último correo enviado el {timezone.localtime(self.instance.correo_enviado_en):%d/%m/%Y %H:%M}."
+                texto += f" Último correo enviado el {fecha_hora(self.instance.correo_enviado_en)}."
         else:
             self.initial.setdefault("enviar_correo", not paciente or bool(paciente.email))
         campo.help_text = texto
@@ -111,7 +112,7 @@ class CitaForm(forms.ModelForm):
             if self.choques and not datos.get("forzar"):
                 self.fields["forzar"].widget = forms.CheckboxInput()
                 nombres = ", ".join(
-                    f"{c.paciente.nombre_completo} ({timezone.localtime(c.inicio):%H:%M})" for c in self.choques
+                    f"{c.paciente.nombre_completo} ({hora12(c.inicio)})" for c in self.choques
                 )
                 quien = datos.get("profesional")
                 raise forms.ValidationError(

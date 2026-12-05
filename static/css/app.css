@@ -367,6 +367,30 @@ details.historial-anexo { margin: 1rem 0 .5rem; } details.historial-anexo summar
 tr[data-href] { cursor: pointer; }
 tr[data-href]:hover > td { background: var(--menta-suave); }
 
+/* Fechas dd/mm/aaaa y horas de 24 h propias (static/js/fechas.js): no dependen del idioma de Windows. */
+.fecha-con-calendario { position: relative; display: inline-flex; align-items: center; }
+.campo .fecha-con-calendario { display: flex; }
+.fecha-con-calendario input { flex: 1; width: 9.5em; padding-right: 2.1rem !important; }
+.cal-boton { position: absolute; right: 3px; background: none; color: var(--suave); padding: .25rem .35rem; border-radius: 6px; line-height: 0; }
+.cal-boton:hover { background: var(--menta-suave); color: var(--pizarra); }
+input.campo-hora { width: 8.5em; }
+.campo input.campo-hora { width: auto; }
+.fecha-y-hora { display: flex; gap: .5rem; }
+.fecha-y-hora .fecha-con-calendario { flex: 1; }
+.calendario { position: absolute; z-index: 50; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; box-shadow: 0 8px 24px rgba(47, 57, 70, .18); padding: .6rem; width: 17rem; font-size: .92rem; }
+.calendario button { background: none; color: var(--texto); padding: 0; border-radius: 8px; font-weight: 500; }
+.calendario button:hover { background: var(--menta-suave); }
+.cal-cabeza { display: flex; align-items: center; justify-content: space-between; margin-bottom: .4rem; }
+.cal-cabeza strong { font-family: var(--titulos); font-weight: 600; color: var(--pizarra); text-transform: capitalize; }
+.cal-cabeza button { width: 2rem; height: 2rem; font-size: 1.3rem; color: var(--pizarra); }
+.cal-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.cal-dias span { font-size: .75rem; color: var(--suave); font-weight: 700; padding: .2rem 0; }
+.cal-dias button { height: 2.1rem; }
+.cal-dias button.fuera { color: #a3adb5; }
+.cal-dias button.hoy { box-shadow: inset 0 0 0 2px var(--agua); }
+.cal-dias button.elegida { background: var(--pizarra); color: #fff; }
+.cal-pie { display: flex; gap: .5rem; justify-content: flex-end; margin-top: .4rem; border-top: 1px solid var(--borde); padding-top: .4rem; }
+.cal-pie button { color: var(--acento); font-weight: 700; padding: .25rem .5rem; }
 /* ---------- Firmas y consentimientos ---------- */
 .rejilla-firma { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 560px); gap: 1rem; align-items: start; }
 @media (max-width: 960px) { .rejilla-firma { grid-template-columns: 1fr; } }

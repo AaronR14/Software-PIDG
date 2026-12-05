@@ -22,7 +22,7 @@
 {% if con_error %}
 <section class="tarjeta">
   <h2>Citas que no llegaron a Google</h2>
-  <ul>{% for c in con_error %}<li><a href="{% url 'agenda:editar' c.pk %}">{{ c.inicio|date:"d/m/Y H:i" }} · {{ c.paciente.nombre_completo }}</a> · {{ c.profesional|default:"Sin odontólogo" }}<br><small class="nota">{{ c.google_error }}</small></li>{% endfor %}</ul>
+  <ul>{% for c in con_error %}<li><a href="{% url 'agenda:editar' c.pk %}">{{ c.inicio|fecha_hora }} · {{ c.paciente.nombre_completo }}</a> · {{ c.profesional|default:"Sin odontólogo" }}<br><small class="nota">{{ c.google_error }}</small></li>{% endfor %}</ul>
 </section>
 {% endif %}
 {% endblock %}

@@ -101,6 +101,8 @@ TEMPLATES = [
                 "apps.cuentas.context_processors.consultorio",
                 "apps.cuentas.context_processors.zona_actual",
             ],
+            # Filtros hora, fecha_hora y rango_horas (12 h con a. m./p. m.) en todas las plantillas.
+            "builtins": ["apps.cuentas.templatetags.formato"],
         },
     },
 ]

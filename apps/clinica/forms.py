@@ -10,6 +10,8 @@ from django import forms
 from django.conf import settings
 from django.utils import timezone
 
+from apps.cuentas.formato import fecha_hora
+
 from . import campos_ficha, fdi
 from .models import (
     Anexo, Archivo, EstadoItem, EstadoPlan, Evolucion, HallazgoOdontograma, ItemPlan, MaterialCasaDental,
@@ -150,7 +152,7 @@ class EvolucionForm(forms.ModelForm):
         self.fields["fecha"].input_formats = ["%Y-%m-%dT%H:%M"]
         self.fields["cita"].queryset = paciente.citas.order_by("-inicio")
         self.fields["cita"].required = False
-        self.fields["cita"].label_from_instance = lambda c: timezone.localtime(c.inicio).strftime("%d/%m/%Y %H:%M") + (f" · {c.motivo}" if c.motivo else "")
+        self.fields["cita"].label_from_instance = lambda c: fecha_hora(c.inicio) + (f" · {c.motivo}" if c.motivo else "")
         self.paciente = paciente
         self.anexos_vigentes = Anexo.vigentes_de(paciente)
         self.fields["revisar_anexos"].queryset = paciente.anexos.vigentes()

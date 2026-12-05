@@ -152,7 +152,7 @@ class WhatsappTests(TestCase):
         texto = parse_qs(url.query)["text"][0]
         self.assertIn("Hola Ana", texto)
         self.assertIn("Consultorio Dr. Aaron", texto)
-        self.assertIn("15:30", texto)
+        self.assertIn("a las 3:30 p. m.", texto)
 
     def test_sin_telefono_no_hay_enlace(self):
         p = Paciente.objects.create(nombres="Ana", apellidos="Pérez")

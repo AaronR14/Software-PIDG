@@ -79,13 +79,13 @@
     <div>
       <h3>Próximas</h3>
       <ul class="lista-simple">
-        {% for c in proximas %}<li><a href="{% url 'agenda:editar' c.pk %}">{{ c.inicio|date:"D j/m/Y H:i" }}</a> · <span class="estado estado-{{ c.estado }}">{{ c.get_estado_display }}</span>{% if c.profesional %} · {{ c.profesional }}{% endif %}{% if c.motivo %} · {{ c.motivo }}{% endif %}</li>{% empty %}<li>Ninguna.</li>{% endfor %}
+        {% for c in proximas %}<li><a href="{% url 'agenda:editar' c.pk %}">{{ c.inicio|fecha_hora:"D j/m/Y" }}</a> · <span class="estado estado-{{ c.estado }}">{{ c.get_estado_display }}</span>{% if c.profesional %} · {{ c.profesional }}{% endif %}{% if c.motivo %} · {{ c.motivo }}{% endif %}</li>{% empty %}<li>Ninguna.</li>{% endfor %}
       </ul>
     </div>
     <div>
       <h3>Anteriores</h3>
       <ul class="lista-simple">
-        {% for c in pasadas %}<li>{{ c.inicio|date:"D j/m/Y H:i" }} · <span class="estado estado-{{ c.estado }}">{{ c.get_estado_display }}</span>{% if c.profesional %} · {{ c.profesional }}{% endif %}{% if c.motivo %} · {{ c.motivo }}{% endif %}</li>{% empty %}<li>Ninguna.</li>{% endfor %}
+        {% for c in pasadas %}<li>{{ c.inicio|fecha_hora:"D j/m/Y" }} · <span class="estado estado-{{ c.estado }}">{{ c.get_estado_display }}</span>{% if c.profesional %} · {{ c.profesional }}{% endif %}{% if c.motivo %} · {{ c.motivo }}{% endif %}</li>{% empty %}<li>Ninguna.</li>{% endfor %}
       </ul>
     </div>
   </div>

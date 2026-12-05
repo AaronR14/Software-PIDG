@@ -17,6 +17,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from apps.cuentas.formato import fecha_hora
+
 from apps.cuentas.mixins import Anulable, Auditado
 
 MINUTOS_SOLICITUD = 10
@@ -138,7 +140,7 @@ class Firma(Anulable):
         ]
 
     def __str__(self):
-        return f"Firma de {self.firmante} · {self.get_tipo_display()} · {timezone.localtime(self.firmado_en):%d/%m/%Y %H:%M}"
+        return f"Firma de {self.firmante} · {self.get_tipo_display()} · {fecha_hora(self.firmado_en)}"
 
     def save(self, *args, **kwargs):
         if self.pk and not (set(kwargs.get("update_fields") or ()) and set(kwargs["update_fields"]) <= CAMPOS_ANULACION):

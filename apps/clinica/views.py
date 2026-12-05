@@ -34,6 +34,7 @@ from .forms import (
     AnularForm, ArchivoForm, EvolucionForm, ExamenFechaForm, FichaDinamicaForm, RegistroOdontogramaForm,
 )
 from .models import Antecedentes, Archivo, Evolucion, ExamenClinico, RegistroOdontograma
+from apps.cuentas.formato import fecha_hora
 
 
 def _contexto(request, paciente, pestana, vista_acceso=None, **extra):
@@ -265,7 +266,7 @@ def evoluciones(request, pk):
         n = len(items)
         messages.success(request, "Evolución registrada." + (f" {n} ítem{'s' if n != 1 else ''} del plan marcado{'s' if n != 1 else ''} como realizado{'s' if n != 1 else ''}." if n else ""))
         if cita:
-            messages.success(request, f"Próxima cita agendada: {timezone.localtime(cita.inicio):%d/%m/%Y %H:%M} con {cita.profesional}.")
+            messages.success(request, f"Próxima cita agendada: {fecha_hora(cita.inicio)} con {cita.profesional}.")
             avisar_google(request, cita)
             correo.avisar(request, cita)
         return redirect("clinica:evoluciones", paciente.pk)

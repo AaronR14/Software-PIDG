@@ -1,6 +1,7 @@
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from .formato import fecha_hora
 
 
 class Rol(models.TextChoices):
@@ -54,7 +55,7 @@ class RegistroAcceso(models.Model):
         ordering = ["-fecha"]
 
     def __str__(self):
-        return f"{self.usuario} · {self.paciente} · {self.fecha:%d/%m/%Y %H:%M}"
+        return f"{self.usuario} · {self.paciente} · {fecha_hora(self.fecha)}"
 
 
 def registrar_acceso(request, paciente, vista):
