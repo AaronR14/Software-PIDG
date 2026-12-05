@@ -1,0 +1,1 @@
+<span class="estado lab-{{ o.estado }}{% if o.atrasada %} lab-atrasada{% endif %}">{% if o.anulado %}Anulada{% elif o.atrasada %}Atrasada{% else %}{{ o.get_estado_display }}{% endif %}</span>

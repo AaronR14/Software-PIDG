@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block titulo %}Orden de laboratorio {{ o.numero }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Orden de laboratorio N.º {{ o.numero }} {% include "laboratorio/_estado.html" %}</h1>
+  <div class="acciones">
+    {% if not o.anulado %}<a class="boton" href="{% url 'laboratorio:orden_pdf' o.pk %}" target="_blank" rel="noopener">Imprimir orden (PDF)</a>{% endif %}
+    {% if es_odontologo and not o.anulado %}<a class="boton secundario" href="{% url 'laboratorio:orden_editar' o.pk %}">Editar</a>{% endif %}
+    <a class="boton secundario" href="{% if es_odontologo %}{% url 'laboratorio:ordenes_paciente' o.paciente.pk %}{% else %}{% url 'laboratorio:lista' %}{% endif %}">Volver</a>
+  </div>
+</div>
+<p class="nota">{% if es_odontologo %}<a href="{% url 'clinica:ficha' o.paciente.pk %}">{{ o.paciente.nombre_completo }}</a>{% else %}<a href="{% url 'pacientes:detalle' o.paciente.pk %}">{{ o.paciente.nombre_completo }}</a>{% endif %} · {{ o.odontologo.nombre_profesional }} · orden del {{ o.fecha_orden|date:"d/m/Y" }}{% if o.item_plan %} · tratamiento del plan: <a href="{% url 'clinica:plan' o.paciente.pk o.item_plan.plan_id %}#tratamientos">{{ o.item_plan }}</a>{% endif %}</p>
+
+{% if not o.anulado and o.siguientes %}
+<section class="tarjeta pasos-orden">
+  <div>
+    <strong>{% if o.estado == "por_enviar" %}Lista para enviar al laboratorio.{% elif o.estado == "enviada" %}En el laboratorio{% if o.fecha_envio %} desde el {{ o.fecha_envio|date:"d/m/Y" }}{% endif %}.{% if o.atrasada %} <span class="texto-alerta">Ya debía haber vuelto.</span>{% endif %}{% elif o.estado == "prueba" %}En el consultorio para prueba.{% elif o.estado == "recibida" %}Llegó el {{ o.fecha_recibida|date:"d/m/Y" }}: falta colocarla al paciente.{% endif %}</strong>
+  </div>
+  <div class="acciones">{% include "laboratorio/_pasos.html" %}</div>
+</section>
+{% endif %}
+
+<div class="rejilla-2">
+  <section class="tarjeta">
+    <h3>Trabajo</h3>
+    <dl class="datos">
+      <dt>Trabajo</dt><dd><strong>{{ o.trabajo }}</strong></dd>
+      <dt>Dientes</dt><dd>{{ o.dientes|default:"No aplica" }}</dd>
+      <dt>Material</dt><dd>{{ o.material|default:"—" }}</dd>
+      <dt>Color</dt><dd>{{ o.color|default:"—" }}</dd>
+      <dt>Se envía</dt><dd>{{ o.nombres_adjuntos|join:", "|default:"—" }}</dd>
+      <dt>Instrucciones</dt><dd>{{ o.instrucciones|linebreaksbr|default:"—" }}</dd>
+    </dl>
+  </section>
+  <div>
+    <section class="tarjeta">
+      <h3>Laboratorio y fechas</h3>
+      <dl class="datos">
+        <dt>Laboratorio</dt><dd>{{ o.laboratorio }}{% if o.laboratorio.telefono %} · {{ o.laboratorio.telefono }}{% endif %}{% if o.laboratorio.contacto %} <span class="nota">({{ o.laboratorio.contacto }})</span>{% endif %}</dd>
+        <dt>Enviada</dt><dd>{{ o.fecha_envio|date:"d/m/Y"|default:"Todavía no" }}</dd>
+        <dt>Entregar</dt><dd>{% include "laboratorio/_entrega.html" %}</dd>
+        <dt>Recibida</dt><dd>{{ o.fecha_recibida|date:"d/m/Y"|default:"—" }}</dd>
+        <dt>Colocada</dt><dd>{{ o.fecha_colocada|date:"d/m/Y"|default:"—" }}</dd>
+      </dl>
+    </section>
+    <section class="tarjeta" id="costo">
+      <h3>Costo del laboratorio</h3>
+      {% if o.anulado %}<p>{{ o.costo|default_if_none:"—" }}</p>{% else %}
+      <form method="post" action="{% url 'laboratorio:orden_costo' o.pk %}" class="formulario">
+        {% csrf_token %}
+        <div class="dos-campos">
+          {% with campo=form_costo.costo %}{% include "pacientes/_campo.html" %}{% endwith %}
+          {% with campo=form_costo.pagada_laboratorio %}{% include "pacientes/_campo.html" %}{% endwith %}
+        </div>
+        {% with campo=form_costo.restar_en_liquidacion %}{% include "pacientes/_campo.html" %}{% endwith %}
+        <button type="submit" class="mini">Guardar costo</button>
+      </form>
+      <p class="nota">{% if o.cuenta_en_liquidacion %}Se resta a {{ o.odontologo }} en la liquidación del período que incluye el {{ o.fecha_recibida|date:"d/m/Y" }} (cuando llegó el trabajo), con su {{ o.porcentaje_clinica|floatformat:"-2" }}% para la clínica.{% elif o.costo and o.restar_en_liquidacion %}Se restará en la liquidación cuando se marque que llegó el trabajo.{% elif o.costo %}No se resta en la liquidación.{% else %}Sin costo cargado todavía.{% endif %}</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<section class="tarjeta">
+  <h3>Historial</h3>
+  <ul class="lista-simple">
+  {% for m in movimientos %}<li>{{ m.fecha|date:"d/m/Y" }} · <strong>{{ m.get_a_display }}</strong>{% if m.nota %} · {{ m.nota }}{% endif %} <span class="nota">({{ m.creado_por|default:"—" }}, {{ m.creado_en|fecha_hora }})</span></li>{% endfor %}
+  </ul>
+  {% if o.anulado %}<p class="nota">Anulada el {{ o.anulado_en|fecha_hora }} por {{ o.anulado_por }}: {{ o.motivo_anulacion }}</p>
+  {% elif es_odontologo %}{% url 'laboratorio:orden_anular' o.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}
+</section>
+{% endblock %}

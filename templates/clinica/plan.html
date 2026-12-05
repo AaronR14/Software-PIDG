@@ -116,8 +116,14 @@
         <td class="num">{{ i.total|floatformat:2 }}</td>
         <td>{% if i.estado == "realizado" %}<span class="estado estado-atendida" title="{% if i.evolucion %}Sesión del {{ i.evolucion.fecha|date:'d/m/Y' }}{% endif %}">Realizado{% if i.evolucion %} {{ i.evolucion.fecha|date:"d/m" }}{% endif %}</span>{% else %}<a class="estado" href="{% url 'clinica:evoluciones' paciente.pk %}?item={{ i.pk }}" title="Registrar la sesión en que se hizo">Pendiente</a>{% endif %}</td>
         <td>{% include "caja/_estado_pago.html" %}</td>
-        <td>{% if i.estado != "realizado" %}{% url 'clinica:item_anular' paciente.pk plan.pk i.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}</td>
+        <td><a class="nota no-imprimir" href="{% url 'laboratorio:orden_nueva' paciente.pk %}?item={{ i.pk }}" title="Crear una orden para el laboratorio con este tratamiento">Laboratorio</a>{% if i.estado != "realizado" %}{% url 'clinica:item_anular' paciente.pk plan.pk i.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}</td>
       </tr>
+      {% for o in i.ordenes_laboratorio.all %}{% if not o.anulado %}
+      <tr class="material" data-href="{% url 'laboratorio:orden' o.pk %}">
+        <td colspan="6"><span class="etiqueta-lab">Laboratorio</span> <a href="{% url 'laboratorio:orden' o.pk %}">Orden {{ o.numero }}</a> · {{ o.trabajo }} · {{ o.laboratorio }} <span class="nota">· entrega {% include "laboratorio/_entrega.html" %}</span></td>
+        <td></td><td colspan="2">{% include "laboratorio/_estado.html" %}</td><td></td>
+      </tr>
+      {% endif %}{% endfor %}
       {% for m in i.materiales.all %}{% if not m.anulado %}
       <tr class="material">
         <td colspan="5"><span class="etiqueta-material">Casa dental</span> {{ m.descripcion }} · {{ m.casa_dental }} <span class="nota">· {{ m.fecha|date:"d/m/Y" }} · {{ m.odontologo }}</span></td>

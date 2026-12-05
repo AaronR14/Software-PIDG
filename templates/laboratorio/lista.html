@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titulo %}Laboratorio · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Órdenes de laboratorio</h1>
+  <div class="acciones"><a class="boton secundario" href="{% url 'laboratorio:laboratorios' %}">Laboratorios</a></div>
+</div>
+{% if atrasadas %}<p class="aviso warning">{{ atrasadas }} orden{{ atrasadas|pluralize:"es" }} ya debía{{ atrasadas|pluralize:"n" }} haber vuelto del laboratorio. Están marcadas en rojo: llama al laboratorio y, si hace falta, mueve la cita del paciente.</p>{% endif %}
+<nav class="atajos-periodo" aria-label="Qué órdenes ver">
+  {% for v, nombre, n in vistas %}<a href="?vista={{ v }}{% if lab_id %}&laboratorio={{ lab_id }}{% endif %}{% if odo_id %}&odontologo={{ odo_id }}{% endif %}"{% if v == vista %} class="actual" aria-current="true"{% endif %}>{{ nombre }}{% if n %} ({{ n }}){% endif %}</a>{% endfor %}
+</nav>
+<form method="get" class="buscador">
+  <input type="hidden" name="vista" value="{{ vista }}">
+  <label>Laboratorio <select name="laboratorio" onchange="this.form.submit()"><option value="">Todos</option>{% for l in laboratorios %}<option value="{{ l.pk }}"{% if l.pk|stringformat:"s" == lab_id %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label>Odontólogo <select name="odontologo" onchange="this.form.submit()"><option value="">Todos</option>{% for u in odontologos %}<option value="{{ u.pk }}"{% if u.pk|stringformat:"s" == odo_id %} selected{% endif %}>{{ u }}</option>{% endfor %}</select></label>
+  <noscript><button type="submit">Ver</button></noscript>
+</form>
+{% if vista == "por_pagar" and deuda %}<p class="nota">Se le debe a los laboratorios: <strong>{{ deuda|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong>. Al pagar, anota la fecha en cada orden.</p>{% endif %}
+<section class="tarjeta">
+  <div class="tabla-envoltura sin-borde">
+  <table class="tabla compacta">
+    <thead><tr><th>N.º</th><th>Paciente</th><th>Trabajo</th><th>Dientes</th><th>Laboratorio</th><th>Odontólogo</th><th>Enviada</th><th>Entrega</th><th>Estado</th>{% if vista == "por_pagar" %}<th class="num">Costo</th>{% endif %}<th class="no-imprimir"></th></tr></thead>
+    <tbody>
+    {% for o in ordenes %}
+    <tr class="{% if o.anulado %}anulado{% elif o.atrasada %}fila-atrasada{% endif %}" data-href="{% url 'laboratorio:orden' o.pk %}">
+      <td><a href="{% url 'laboratorio:orden' o.pk %}">{{ o.numero }}</a></td>
+      <td>{{ o.paciente.nombre_completo }}</td>
+      <td>{{ o.trabajo }}</td>
+      <td>{{ o.dientes|default:"—" }}</td>
+      <td>{{ o.laboratorio }}</td>
+      <td>{{ o.odontologo }}</td>
+      <td>{{ o.fecha_envio|date:"d/m"|default:"—" }}</td>
+      <td>{% include "laboratorio/_entrega.html" %}</td>
+      <td>{% include "laboratorio/_estado.html" %}</td>
+      {% if vista == "por_pagar" %}<td class="num">{{ o.costo|floatformat:"2g" }}</td>{% endif %}
+      <td class="no-imprimir acciones-fila">{% with volver=request.get_full_path solo_primero=True %}{% include "laboratorio/_pasos.html" %}{% endwith %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="11" class="vacio">{% if vista == "pendientes" %}No hay trabajos pendientes en el laboratorio.{% else %}Nada en esta lista.{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+<p class="nota">Las órdenes se crean desde la ficha del paciente (pestaña Laboratorio) o desde un tratamiento del plan. La recepción puede marcar envíos y llegadas, cargar el costo e imprimir la orden.</p>
+{% endblock %}

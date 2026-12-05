@@ -132,6 +132,18 @@ def semana(request):
     })
 
 
+def _laboratorio_sin_llegar(citas):
+    """Órdenes de laboratorio de los pacientes del día que todavía no han vuelto al consultorio."""
+    from apps.laboratorio.models import Estado, OrdenLaboratorio
+
+    pacientes = {c.paciente_id for c in citas if c.estado != "cancelada"}
+    if not pacientes:
+        return []
+    return list(OrdenLaboratorio.objects.vigentes().filter(
+        paciente_id__in=pacientes, estado__in=(Estado.POR_ENVIAR, Estado.ENVIADA),
+    ).select_related("paciente", "laboratorio").order_by("paciente__apellidos", "entrega_fecha"))
+
+
 @cualquier_rol
 def dia(request):
     d = _fecha_param(request, "fecha")
@@ -144,6 +156,7 @@ def dia(request):
         "hoy": timezone.localdate(),
         "citas": citas,
         "otras": _otras_citas(d, d + timedelta(days=1), profesional),
+        "lab_pendiente": _laboratorio_sin_llegar(citas),
         "volver": request.get_full_path(),
         **_contexto_filtro(request, profesional),
     })

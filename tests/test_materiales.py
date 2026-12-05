@@ -90,7 +90,7 @@ class MaterialesTests(TestCase):
         self.assertEqual(len(r.context["detalle_materiales"]), 1)
         self.assertContains(r, "Dental Caracas")
         csv = self.client.get(reverse("caja:liquidacion"), {"formato": "csv"}).content.decode()
-        self.assertIn("Casa dental;;Pérez, Ana;Carla Ruiz;Corona: Zirconio (Dental Caracas);;80,00;40,00;-32,00;-48,00",
+        self.assertIn("Casa dental;;Pérez, Ana;Carla Ruiz;Corona: Zirconio (Dental Caracas);;80,00;;40,00;-32,00;-48,00",
                       csv)
 
     def test_material_fuera_del_periodo_o_de_otro_odontologo(self):
