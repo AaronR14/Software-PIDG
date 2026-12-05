@@ -35,6 +35,12 @@ class Usuario(AbstractUser):
                             help_text="Registro en el Ministerio del Poder Popular para la Salud.")
     firma_recipe = models.BinaryField("firma para récipes (PNG)", null=True, blank=True, editable=False)
 
+    # Copia de sus citas en el calendario de su teléfono (ver apps/agenda/calendario_odontologo.py).
+    correo_calendario = models.EmailField(
+        "correo de su calendario", blank=True,
+        help_text="El Gmail (o iCloud) del calendario que usa en su teléfono. Vacío: no se le envían las citas.")
+    calendario_activo = models.BooleanField("enviarle sus citas al calendario", default=True)
+
     class Meta:
         verbose_name = "usuario"
         verbose_name_plural = "usuarios"
@@ -60,6 +66,11 @@ class Usuario(AbstractUser):
         partes = [(f"C.I. {self.cedula_identidad}" if self.cedula_identidad else ""),
                   (f"COV {self.cov}" if self.cov else ""), (f"MPPS {self.mpps}" if self.mpps else "")]
         return " · ".join(p for p in partes if p)
+
+    @property
+    def destino_calendario(self):
+        """Correo al que se le mandan sus citas, o "" si no se le mandan."""
+        return self.correo_calendario.strip().lower() if self.calendario_activo and self.es_odontologo else ""
 
     @property
     def faltan_datos_recipe(self):

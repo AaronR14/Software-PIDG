@@ -189,15 +189,6 @@ CONSULTORIO_CODIGO_PAIS = os.environ.get("CONSULTORIO_CODIGO_PAIS", "58")
 # local, por ejemplo http://192.168.1.20:8000 (ver docs/firmas.md).
 CONSULTORIO_URL_FIRMAS = os.environ.get("CONSULTORIO_URL_FIRMAS", "")
 
-# Google Calendar del consultorio (opcional, ver docs/google-calendar.md).
-# Vacío = no se conecta. Las credenciales nunca van en el repositorio:
-# GOOGLE_CALENDAR_CREDENCIALES es la ruta del archivo .json de la cuenta de
-# servicio (en Render, un "Secret File") o el JSON pegado.
-GOOGLE_CALENDAR_ID = os.environ.get("GOOGLE_CALENDAR_ID", "")
-GOOGLE_CALENDAR_CREDENCIALES = os.environ.get("GOOGLE_CALENDAR_CREDENCIALES", "")
-# false = el evento no lleva el motivo de la cita (solo paciente y odontólogo).
-GOOGLE_CALENDAR_DETALLE = _env_bool("GOOGLE_CALENDAR_DETALLE", True)
-
 # Correo a los pacientes con su cita (opcional, ver docs/correo-citas.md).
 # Vacío = no se envía nada y la casilla no aparece. Pensado para una cuenta
 # Gmail del consultorio con "contraseña de aplicación" (gratis, ~500 correos

@@ -37,7 +37,7 @@
       <div class="proxima-campos">
         {% for campo in proxima.visible_fields %}{% if campo.name != "agendar" %}{% include "pacientes/_campo.html" %}{% endif %}{% endfor %}
         {% for campo in proxima.hidden_fields %}{{ campo }}{% endfor %}
-        <p class="nota">Se guarda junto con la evolución y aparece en la agenda{% if google_calendar %} y en el Google Calendar del consultorio{% endif %}.</p>
+        <p class="nota">Se guarda junto con la evolución y aparece en la agenda y en el calendario del teléfono del odontólogo, si lo tiene configurado.</p>
       </div>
     </fieldset>
     <fieldset class="proxima-cita control-evol" id="control">

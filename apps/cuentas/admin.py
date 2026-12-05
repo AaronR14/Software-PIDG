@@ -10,7 +10,9 @@ class UsuarioAdmin(UserAdmin):
     list_filter = ("rol", "is_active")
     fieldsets = UserAdmin.fieldsets + (("Consultorio", {"fields": ("rol", "porcentaje_clinica")}),
                                           ("Datos para récipes", {"fields": ("prefijo", "especialidad",
-                                                                             "cedula_identidad", "cov", "mpps")}))
+                                                                             "cedula_identidad", "cov", "mpps")}),
+                                          ("Calendario del teléfono", {"fields": ("correo_calendario",
+                                                                                  "calendario_activo")}))
     add_fieldsets = UserAdmin.add_fieldsets + (("Consultorio", {"fields": ("rol", "first_name", "last_name")}),)
 
 

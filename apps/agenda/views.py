@@ -12,9 +12,8 @@ from django.views.decorators.http import require_POST
 from apps.cuentas.permisos import cualquier_rol, solo_administrador
 from apps.pacientes.models import Paciente
 
-from . import correo, google_calendar
+from . import calendario_odontologo, correo
 from .forms import CitaForm, odontologos
-from .google_calendar import avisar_google
 from .models import Cita, EstadoCita
 from .whatsapp import enlace_recordatorio
 
@@ -174,8 +173,8 @@ def nueva(request):
         cita.creado_por = request.user
         cita.save()
         messages.success(request, f"Cita agendada para {cita.paciente.nombre_completo}.")
-        avisar_google(request, cita)
         correo.avisar(request, cita)
+        calendario_odontologo.avisar(request, cita)
         if control and control.paciente_id == cita.paciente_id:
             control.vincular_cita(cita)
             return redirect(_volver(request, _semana_de(cita)))
@@ -209,8 +208,8 @@ def editar(request, pk):
         else:
             cita.save()
             messages.success(request, "Cita actualizada.")
-            avisar_google(request, cita)
             correo.avisar(request, cita, antes)
+            calendario_odontologo.avisar(request, cita, antes)
             return redirect(_semana_de(cita))
     return render(request, "agenda/form.html", {"form": form, "cita": cita})
 
@@ -229,8 +228,8 @@ def cambiar_estado(request, pk):
         cita.estado = nuevo
         cita.save(update_fields=["estado"])
         messages.success(request, f"{cita.paciente.nombre_completo}: {cita.get_estado_display().lower()}.")
-        avisar_google(request, cita)
         correo.avisar(request, cita, antes)
+        calendario_odontologo.avisar(request, cita, antes)
     return redirect(_volver(request, _semana_de(cita)))
 
 
@@ -249,52 +248,50 @@ def recordatorio(request, pk):
 
 
 @solo_administrador
-def google(request):
-    """Estado de la conexión con Google Calendar: probar y reintentar (solo administrador)."""
-    if request.method == "POST":
-        accion = request.POST.get("accion")
-        try:
-            google_calendar.probar_conexion()
-        except google_calendar.ErrorGoogle as e:
-            messages.error(request, f"No se pudo conectar: {e}")
-            return redirect("agenda:google")
-        if accion == "probar":
-            messages.success(request, "Conexión correcta: el programa puede escribir en el calendario.")
-        else:
-            bien, mal = google_calendar.sincronizar_pendientes(todas=accion == "todas")
-            texto = f"{bien} cita{'s' if bien != 1 else ''} copiada{'s' if bien != 1 else ''} a Google Calendar."
-            if mal:
-                messages.warning(request, f"{texto} {mal} con error: revisa la lista de abajo.")
-            else:
-                messages.success(request, texto)
-        return redirect("agenda:google")
-    desde = timezone.make_aware(datetime.combine(timezone.localdate(), datetime.min.time()))
-    futuras = Cita.objects.filter(inicio__gte=desde)
-    return render(request, "agenda/google.html", {
-        "configurado": google_calendar.configurado(),
-        "calendario": settings.GOOGLE_CALENDAR_ID,
-        "correo": google_calendar.correo_cuenta_servicio(),
-        "pendientes": futuras.exclude(google_estado="ok").exclude(estado=EstadoCita.CANCELADA).count(),
-        "con_error": futuras.filter(google_estado="error").select_related("paciente", "profesional")[:20],
-    })
-
-
-@solo_administrador
 def correo_config(request):
-    """Estado del correo a pacientes y envío de prueba (solo administrador)."""
+    """Estado del correo a pacientes, calendario de cada odontólogo y envíos de prueba (solo administrador)."""
+    from apps.cuentas.models import Rol, Usuario
+
+    odontologos_todos = Usuario.objects.filter(rol=Rol.ODONTOLOGO, is_active=True).order_by("first_name", "last_name")
     if request.method == "POST":
-        destino = request.POST.get("destino", "").strip()
-        if not destino:
-            messages.error(request, "Escribe a qué correo enviar la prueba.")
-        else:
-            try:
-                correo.probar(destino)
-            except correo.ErrorCorreo as e:
-                messages.error(request, str(e))
+        accion = request.POST.get("accion", "")
+        if accion == "calendarios":
+            _guardar_calendarios(request, odontologos_todos)
+        elif accion in ("probar_calendario", "enviar_pendientes"):
+            odo = odontologos_todos.filter(pk=request.POST.get("odontologo") or 0).first()
+            if not odo:
+                messages.error(request, "Odontólogo no encontrado.")
+            elif accion == "probar_calendario":
+                try:
+                    calendario_odontologo.prueba(odo)
+                except correo.ErrorCorreo as e:
+                    messages.error(request, str(e))
+                else:
+                    messages.success(request, f"Prueba enviada a {odo.correo_calendario}. En unos minutos debe aparecer "
+                                              f"un evento dentro de una hora en el calendario de {odo}.")
             else:
-                messages.success(request, f"Correo de prueba enviado a {destino}. Revisa esa bandeja (y la de spam).")
+                enviadas, errores = calendario_odontologo.enviar_pendientes(odo)
+                if enviadas:
+                    messages.success(request, f"{enviadas} cita{'s' if enviadas != 1 else ''} enviada"
+                                              f"{'s' if enviadas != 1 else ''} al calendario de {odo}.")
+                if errores:
+                    messages.warning(request, f"{len(errores)} no salieron. {errores[0]}")
+                if not enviadas and not errores:
+                    messages.info(request, f"{odo} ya tenía todas sus próximas citas en su calendario.")
+        else:
+            destino = request.POST.get("destino", "").strip()
+            if not destino:
+                messages.error(request, "Escribe a qué correo enviar la prueba.")
+            else:
+                try:
+                    correo.probar(destino)
+                except correo.ErrorCorreo as e:
+                    messages.error(request, str(e))
+                else:
+                    messages.success(request, f"Correo de prueba enviado a {destino}. Revisa esa bandeja (y la de spam).")
         return redirect("agenda:correo")
     desde = timezone.now()
+    filas = [{"u": u, "pendientes": calendario_odontologo.pendientes(u).count()} for u in odontologos_todos]
     return render(request, "agenda/correo.html", {
         "configurado": correo.configurado(),
         "remitente": settings.CORREO_USUARIO,
@@ -303,7 +300,35 @@ def correo_config(request):
         "telefono": settings.CONSULTORIO_TELEFONO,
         "con_error": (Cita.objects.filter(inicio__gte=desde, enviar_correo=True).exclude(correo_error="")
                       .select_related("paciente")[:20]),
+        "odontologos": filas,
+        "calendario_con_error": (Cita.objects.filter(inicio__gte=desde).exclude(calendario_error="")
+                                 .select_related("paciente", "profesional")[:20]),
     })
+
+
+def _guardar_calendarios(request, odontologos_todos):
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
+
+    cambios = 0
+    for u in odontologos_todos:
+        direccion = (request.POST.get(f"cal_{u.pk}") or "").strip().lower()
+        activo = bool(request.POST.get(f"activo_{u.pk}"))
+        if direccion:
+            try:
+                validate_email(direccion)
+            except ValidationError:
+                messages.error(request, f"{u}: «{direccion}» no es un correo válido.")
+                continue
+        if (direccion, activo) != (u.correo_calendario, u.calendario_activo):
+            u.correo_calendario, u.calendario_activo = direccion, activo
+            u.save(update_fields=["correo_calendario", "calendario_activo"])
+            cambios += 1
+    if cambios:
+        messages.success(request, f"Calendarios guardados ({cambios} cambio{'s' if cambios != 1 else ''}). "
+                                  "Las citas nuevas o cambiadas desde ahora les llegan solas.")
+    else:
+        messages.info(request, "No había cambios.")
 
 
 def _semana_de(cita):

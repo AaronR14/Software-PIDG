@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Correo a pacientes · {{ CONSULTORIO_NOMBRE }}{% endblock %}
 {% block contenido %}
-<h1>Correo a pacientes</h1>
+<h1>Correo a pacientes y calendarios</h1>
 <section class="tarjeta">
 {% if configurado %}
   <p>Las citas se envían desde <strong>{{ remitente }}</strong> (servidor <code>{{ servidor }}</code>) a los pacientes que tienen correo,
@@ -24,6 +24,46 @@
   <h2>Citas cuyo correo no salió</h2>
   <ul>{% for c in con_error %}<li><a href="{% url 'agenda:editar' c.pk %}">{{ c.inicio|fecha_hora }} · {{ c.paciente.nombre_completo }}</a><br><small class="nota">{{ c.correo_error }}</small></li>{% endfor %}</ul>
   <p class="nota">Para reintentar, abre la cita y guárdala de nuevo con la casilla marcada.</p>
+</section>
+{% endif %}
+<section class="tarjeta" id="calendarios">
+  <h2>Calendario de cada odontólogo</h2>
+  <p>Pon el correo del calendario que cada odontólogo usa en su teléfono (su Gmail, o su iCloud si usa el calendario del iPhone).
+  Cuando se agende, mueva o cancele una cita suya, le llega una invitación desde {{ remitente|default:"el correo del consultorio" }} y su calendario la agrega, la mueve o la quita solo.
+  No hay que marcar nada al agendar.</p>
+  <p class="nota">El evento lleva el nombre del paciente y el motivo de la cita. Nada de la ficha clínica ni montos.
+  Para que Google la agregue sola, cada odontólogo debe tener {{ remitente|default:"el correo del consultorio" }} entre sus contactos
+  (o en Google Calendar → Configuración → «Agregar invitaciones a mi calendario» → «De todos»). Usa «Enviar prueba» para comprobarlo.</p>
+  {% if not configurado %}<p class="aviso">Primero hay que configurar el correo del consultorio (arriba): sin eso no se envía nada.</p>{% endif %}
+  <form method="post" id="form-calendarios">{% csrf_token %}<input type="hidden" name="accion" value="calendarios"></form>
+  <table class="tabla">
+    <thead><tr><th>Odontólogo</th><th>Correo de su calendario</th><th>Enviar</th><th></th></tr></thead>
+    <tbody>
+    {% for f in odontologos %}{% with u=f.u %}
+      <tr>
+        <td>{{ u }}</td>
+        <td><input type="email" form="form-calendarios" name="cal_{{ u.pk }}" value="{{ u.correo_calendario }}" placeholder="nombre@gmail.com" style="min-width:16rem" aria-label="Correo del calendario de {{ u }}"></td>
+        <td><label class="casilla-linea"><input type="checkbox" form="form-calendarios" name="activo_{{ u.pk }}" value="1"{% if u.calendario_activo %} checked{% endif %}> Activo</label></td>
+        <td>
+          {% if u.correo_calendario and configurado %}
+          <form method="post" class="en-linea">{% csrf_token %}<input type="hidden" name="accion" value="probar_calendario"><input type="hidden" name="odontologo" value="{{ u.pk }}"><button type="submit" class="mini secundario">Enviar prueba</button></form>
+          {% if f.pendientes %}<form method="post" class="en-linea">{% csrf_token %}<input type="hidden" name="accion" value="enviar_pendientes"><input type="hidden" name="odontologo" value="{{ u.pk }}"><button type="submit" class="mini">Enviar sus {{ f.pendientes }} próxima{{ f.pendientes|pluralize }} cita{{ f.pendientes|pluralize }}</button></form>{% endif %}
+          {% endif %}
+        </td>
+      </tr>
+    {% endwith %}{% empty %}
+      <tr><td colspan="4" class="nota">No hay odontólogos activos.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="acciones" style="margin-top:1rem"><button type="submit" form="form-calendarios">Guardar calendarios</button></div>
+  <p class="nota">Si desmarcas «Activo» o borras el correo, ya no le llegan citas nuevas; las que ya tenía se quedan en su calendario.</p>
+</section>
+{% if calendario_con_error %}
+<section class="tarjeta">
+  <h2>Citas que no llegaron al calendario del odontólogo</h2>
+  <ul>{% for c in calendario_con_error %}<li><a href="{% url 'agenda:editar' c.pk %}">{{ c.inicio|fecha_hora }} · {{ c.paciente.nombre_completo }} · {{ c.profesional }}</a><br><small class="nota">{{ c.calendario_error }}</small></li>{% endfor %}</ul>
+  <p class="nota">Para reintentar, abre la cita y pulsa Guardar.</p>
 </section>
 {% endif %}
 {% endblock %}

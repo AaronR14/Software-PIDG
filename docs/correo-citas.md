@@ -52,7 +52,6 @@ gratis en [accounts.google.com/signup](https://accounts.google.com/signup)). Esa
 los pacientes, y ahí llegan sus respuestas. Revísala a diario o redirígela al correo de recepción
 (Gmail → ⚙ → **Ver todos los ajustes** → **Reenvío y correo POP/IMAP**).
 
-También sirve la cuenta Gmail que ya usa el consultorio para Google Calendar.
 
 ### 2. Activar la verificación en 2 pasos
 

@@ -52,7 +52,8 @@ Pruebas: `python manage.py test tests`
 | `docs/ficha-clinica.md` | Ficha clínica: pestañas, supuestos y cómo ajustar los campos |
 | `docs/anexos-clinicos.md` | Anexos por especialidad: endodoncia, periodontograma, ortodoncia, cirugía y rehabilitación |
 | `docs/plan-tratamiento.md` | Plan de tratamiento, presupuesto en PDF y cómo cargar la lista de precios |
-| `docs/google-calendar.md` | Agendar la próxima cita desde la evolución y copia de las citas en Google Calendar |
+| `docs/proxima-cita.md` | Agendar la próxima cita desde la evolución |
+| `docs/calendario-odontologos.md` | Las citas de cada odontólogo, solas en el calendario de su teléfono |
 | `docs/firmas.md` | Firmas de pacientes en la PC o con el teléfono, consentimientos y red para el QR |
 | `docs/correo-citas.md` | Correo al paciente con su cita (botones de Google/Outlook y .ics) y cómo configurar el Gmail del consultorio |
 | `docs/examenes.md` | Órdenes de exámenes de laboratorio (sangre, orina), como un récipe |
@@ -66,7 +67,7 @@ Pruebas: `python manage.py test tests`
 Al entrar se abre directamente la agenda de la semana. Debajo de la barra superior hay una fila fija de
 pestañas para lo de todos los días: **Citas de hoy**, **Agenda de la semana**, **Pacientes**, **Controles** y **Caja del día**.
 La barra superior queda para lo de menor uso: Precios, Liquidación y, según el permiso, Administración,
-Respaldo y Google Calendar.
+Respaldo y Correo (correo a pacientes y calendario de cada odontólogo).
 
 ## Roles
 
