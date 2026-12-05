@@ -89,10 +89,11 @@ class CobroTests(Base):
         self.assertEqual(r.context["form"].initial["monto"], D("40"))
         self.assertEqual(r.context["form"].initial["odontologo"], self.odo2.pk)
 
-    def test_no_acepta_plan_de_otro_paciente(self):
+    def test_no_acepta_tratamiento_de_otro_paciente(self):
         otro = Paciente.objects.create(nombres="Luis", apellidos="Gómez")
         plan_otro = PlanTratamiento.objects.create(paciente=otro, nombre="X", profesional=self.odo)
-        r = self.cobrar(monto="10", plan=plan_otro.pk)
+        item = ItemPlan.objects.create(plan=plan_otro, prestacion=self.resina, diente="16")
+        r = self.cobrar(monto="10", **{f"item_{item.pk}": "on"})
         self.assertEqual(r.status_code, 200)
         self.assertFalse(Pago.objects.exists())
 

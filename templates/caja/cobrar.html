@@ -1,6 +1,14 @@
 {% extends "base.html" %}
 {% block titulo %}Cobrar a {{ paciente.nombre_completo }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
 {% block contenido %}
+<style>
+  .tratamientos-cobro { border: 1px solid #e5e7eb; border-radius: 10px; padding: .6rem .9rem; margin: 0 0 1rem; min-width: 0; }
+  .tratamientos-cobro legend { font-weight: 600; padding: 0 .3rem; }
+  .tratamientos-cobro input.aplicar { width: 6.5rem; text-align: right; }
+  .tratamientos-cobro .casilla { display: flex; gap: .5rem; align-items: center; margin-top: .5rem; }
+  .resumen-cobro { font-weight: 600; margin: .5rem 0 0; }
+  .resumen-cobro.error { color: #b42318; }
+</style>
 <div class="encabezado">
   <h1>Cobrar a {{ paciente.nombre_completo }}</h1>
   <a href="{% url 'caja:cuenta' paciente.pk %}">Ver estado de cuenta</a>
@@ -10,10 +18,45 @@
   <small>{% if paciente.saldo_db > 0 %}pendiente{% elif paciente.saldo_db < 0 %}a favor{% else %}al día{% endif %}</small>
 </p>
 {% if cerrada %}<p class="aviso error">La caja de hoy ya está cerrada. Para cobrar, reábrela desde <a href="{% url 'caja:dia' %}">Caja</a>.</p>{% endif %}
-<form method="post" class="tarjeta formulario" id="form-pago">
+<form method="post" class="tarjeta formulario" id="form-pago"{% if request.method == "POST" %} data-post="1"{% endif %}>
   {% csrf_token %}
   {% if cita %}<input type="hidden" name="cita" value="{{ cita }}">{% endif %}
   {% for e in form.non_field_errors %}<p class="aviso error">{{ e }}</p>{% endfor %}
+  {% for e in errores %}<p class="aviso error">{{ e }}</p>{% endfor %}
+
+  <fieldset class="tratamientos-cobro">
+    <legend>¿Qué está pagando?</legend>
+    {% if cobrables %}
+    <div class="tabla-envoltura">
+    <table class="tabla compacta">
+      <thead><tr><th></th><th>Tratamiento</th><th>Diente</th><th>Plan</th><th>Hecho</th><th class="num">Total</th><th class="num">Falta</th><th class="num">A pagar ahora</th></tr></thead>
+      <tbody>
+      {% for i in cobrables %}
+      <tr>
+        <td><input type="checkbox" name="item_{{ i.pk }}" id="item_{{ i.pk }}" data-falta="{{ i.por_pagar|stringformat:'s' }}" {% if i.marcado %}checked{% endif %}></td>
+        <td><label for="item_{{ i.pk }}">{{ i.prestacion.nombre }}</label>{% if i.monto_materiales %}<br><small class="nota">incluye {{ i.monto_materiales|floatformat:2 }} de casa dental{% if i.materiales_pagados %} (ya pagado){% endif %}</small>{% endif %}</td>
+        <td>{% if i.diente %}{{ i.diente }}{% if i.caras %} <span class="nota">{{ i.caras }}</span>{% endif %}{% else %}<span class="nota">Boca</span>{% endif %}</td>
+        <td><span class="nota">{{ i.plan.nombre }}</span></td>
+        <td>{% if i.estado == "realizado" %}{{ i.evolucion.fecha|date:"d/m"|default:"Sí" }}{% else %}<span class="nota">Pendiente</span>{% endif %}</td>
+        <td class="num">{{ i.total|floatformat:2 }}</td>
+        <td class="num">{{ i.por_pagar|floatformat:2 }}{% if i.estado_pago == "abonado" %}<br><small class="nota">abonado {{ i.pagado|floatformat:2 }}</small>{% endif %}</td>
+        <td class="num"><input type="number" class="aplicar" name="aplicar_{{ i.pk }}" value="{{ i.aplicar|stringformat:'s' }}" step="0.01" min="0.01" max="{{ i.por_pagar|stringformat:'s' }}" inputmode="decimal"></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="nota">Si el paciente paga menos de lo que falta, baja «A pagar ahora»: el tratamiento queda <strong>abonado</strong>, no pagado. Lo que entregue de más queda como <strong>saldo a favor</strong>.</p>
+    {% else %}
+    <p class="vacio">No tiene tratamientos por pagar. Lo que entregue queda como saldo a favor.</p>
+    {% endif %}
+    {% if saldo_a_favor > 0 %}
+    <label class="casilla"><input type="checkbox" name="usar_saldo" value="1" {% if usar_saldo %}checked{% endif %}> Usar primero su saldo a favor: <strong class="a-favor">{{ saldo_a_favor|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong></label>
+    <p class="nota">Para pagar solo con el saldo a favor, deja el monto vacío.</p>
+    {% endif %}
+    <p class="resumen-cobro" id="resumen-cobro" aria-live="polite"></p>
+  </fieldset>
+
   {% include "pacientes/_campo.html" with campo=form.medio %}
   <div class="fila-campos">
     <div id="grupo-bs" class="fila-campos">
@@ -23,10 +66,7 @@
     {% include "pacientes/_campo.html" with campo=form.monto %}
   </div>
   {% include "pacientes/_campo.html" with campo=form.referencia %}
-  <div class="fila-campos">
-    {% include "pacientes/_campo.html" with campo=form.odontologo %}
-    {% include "pacientes/_campo.html" with campo=form.plan %}
-  </div>
+  {% include "pacientes/_campo.html" with campo=form.odontologo %}
   {% include "pacientes/_campo.html" with campo=form.notas %}
   <div class="acciones">
     <button type="submit">Registrar pago</button>
@@ -59,6 +99,39 @@
   usd.addEventListener("input", () => { ultimo = "usd"; if (enBs.includes(medio.value)) recalcular(); });
   tasa.addEventListener("input", recalcular);
   medio.addEventListener("change", mostrar);
+  // Tratamientos elegidos: el monto sigue a la suma mientras no se escriba a mano.
+  const marcas = Array.from(f.querySelectorAll("input[name^=item_]"));
+  const usarSaldo = f.querySelector("[name=usar_saldo]");
+  const saldo = {{ saldo_a_favor|stringformat:"s" }};
+  const resumen = document.getElementById("resumen-cobro");
+  let montoAMano = usd.value !== "" && f.dataset.post === "1";
+  function aplicar(m) { return f.querySelector("[name=aplicar_" + m.name.slice(5) + "]"); }
+  function elegido() { return marcas.filter(m => m.checked).reduce((s, m) => s + (num(aplicar(m)) || 0), 0); }
+  function dinero(v) { return v.toFixed(2).replace(".", ","); }
+  function actualizar(desdeSeleccion) {
+    marcas.forEach(m => { aplicar(m).disabled = !m.checked; });
+    const e = elegido(), s = usarSaldo && usarSaldo.checked ? saldo : 0;
+    if (desdeSeleccion && !montoAMano) {
+      const sugerido = Math.max(e - s, 0);
+      usd.value = sugerido > 0 ? sugerido.toFixed(2) : "";
+      ultimo = "usd";
+      if (enBs.includes(medio.value)) { bs.value = ""; recalcular(); }
+    }
+    const m = num(usd) || 0, usado = Math.min(s, e), sobra = m - (e - usado);
+    let t = "Tratamientos elegidos: " + dinero(e);
+    if (usado > 0) t += " · con saldo a favor: " + dinero(usado);
+    if (sobra > 0.004) t += " · quedan " + dinero(sobra) + " como saldo a favor";
+    else if (sobra < -0.004) t += " · faltan " + dinero(-sobra) + ": baja «A pagar ahora» para dejarlo como abono";
+    resumen.textContent = marcas.length ? t : "";
+    resumen.classList.toggle("error", sobra < -0.004);
+  }
+  marcas.forEach(m => m.addEventListener("change", () => actualizar(true)));
+  f.querySelectorAll("input.aplicar").forEach(a => a.addEventListener("input", () => actualizar(true)));
+  if (usarSaldo) usarSaldo.addEventListener("change", () => actualizar(true));
+  usd.addEventListener("input", () => { montoAMano = true; actualizar(false); });
+  bs.addEventListener("input", () => { montoAMano = true; actualizar(false); });
+  tasa.addEventListener("input", () => actualizar(false));
+  actualizar(false);
   f.addEventListener("submit", () => { if (!enBs.includes(medio.value)) { bs.value = ""; } else if (ultimo === "usd") { bs.value = ""; } });
   mostrar();
 })();

@@ -1,0 +1,1 @@
+{% if i.estado_pago == "pagado" %}<span class="estado estado-atendida">Pagado</span>{% elif i.estado_pago == "abonado" %}<span class="estado estado-confirmada" title="Abono parcial: faltan {{ i.por_pagar|floatformat:2 }}">Abonado {{ i.pagado|floatformat:2 }} de {{ i.total|floatformat:2 }}</span>{% else %}<span class="estado">Sin pagar</span>{% endif %}

@@ -12,6 +12,24 @@ en bolívares guardan además el monto en Bs y la tasa usada.
 | Estado de cuenta | Ficha del paciente → «Ver estado de cuenta» | Cargos (lo realizado en sesiones) y abonos (pagos) con saldo corrido, planes y pagos anulados |
 | Caja del día | Pestaña «Caja del día» | Totales por medio de pago (USD y Bs), por odontólogo (cobrado y realizado), lista de pagos, cierre, pacientes del día y pacientes con deuda. Se puede ver cualquier día e imprimir |
 
+## Qué tratamientos paga cada cobro
+
+Al cobrar se marcan los tratamientos del plan que el paciente está pagando (uno o varios). Vienen marcados los que
+se hicieron hoy. Cada uno trae «A pagar ahora» con lo que le falta; el monto del pago se llena con la suma.
+
+- **Abono:** si el paciente paga menos de lo que falta, se baja «A pagar ahora». El tratamiento queda **abonado**
+  (no pagado) hasta completar su total en otro cobro.
+- **Saldo a favor:** lo que entregue de más, o un pago sin tratamientos marcados, queda como saldo a favor. En el
+  siguiente cobro se marca «Usar primero su saldo a favor» y se aplica a los tratamientos elegidos (del pago más
+  antiguo al más nuevo). Para pagar solo con saldo a favor, se deja el monto vacío.
+- **Materiales de casa dental:** lo pagado a un tratamiento cubre primero su material, así se sabe cuándo el
+  material ya está pagado aunque el tratamiento siga abonado.
+- El recibo, el estado de cuenta y el plan (columna «Pago») muestran qué está pagado, abonado o sin pagar.
+- Anular un pago devuelve sus tratamientos a «sin pagar». Anular un tratamiento devuelve lo aplicado al saldo a favor.
+- La liquidación no cambia: cada pago cuenta por su fecha, su monto y su odontólogo, como antes.
+- **Pagos anteriores a este cambio:** se asignaron solos a los tratamientos ya realizados de cada paciente, en orden
+  (el pago más antiguo al tratamiento más antiguo). Lo que sobró quedó como saldo a favor.
+
 ## Medios de pago
 
 | Medio | Entra en | Qué se escribe |
