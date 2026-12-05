@@ -1,0 +1,49 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<div class="encabezado">
+  <h2>Nueva orden de exámenes</h2>
+  <div class="acciones"><a class="boton secundario" href="{% url 'examenes:ordenes' paciente.pk %}">Volver</a></div>
+</div>
+{% if faltan %}<p class="aviso">A tus órdenes les falta: {{ faltan|join:", " }}. <a href="{% url 'recetas:mis_datos' %}?volver={{ request.get_full_path|urlencode }}">Complétalo en Mis datos</a> (son los mismos de los récipes).</p>{% endif %}
+<form method="post" class="formulario examenes-form">
+  {% csrf_token %}
+  {% for e in form.non_field_errors %}<p class="aviso error">{{ e }}</p>{% endfor %}
+  <section class="tarjeta">
+    <div class="encabezado">
+      <h3>Exámenes</h3>
+      <div class="acciones"><button type="button" class="mini" id="marcar-preoperatorio">Marcar preoperatorio</button> <button type="button" class="mini secundario-btn" id="desmarcar">Desmarcar todo</button></div>
+    </div>
+    <div class="grupos-examenes">
+      {% for categoria, casillas in grupos %}
+      <fieldset>
+        <legend>{{ categoria }}</legend>
+        {% for casilla, preop in casillas %}<label class="casilla-linea"{% if preop %} data-preop{% endif %}>{{ casilla.tag }} {{ casilla.choice_label }}</label>{% endfor %}
+      </fieldset>
+      {% endfor %}
+    </div>
+    {% with campo=form.otros %}{% include "pacientes/_campo.html" %}{% endwith %}
+  </section>
+  <section class="tarjeta">
+    {% with campo=form.motivo %}{% include "pacientes/_campo.html" %}{% endwith %}
+    <div class="dos-campos">
+      {% with campo=form.indicaciones %}{% include "pacientes/_campo.html" %}{% endwith %}
+      {% with campo=form.profesional %}{% include "pacientes/_campo.html" %}{% endwith %}
+    </div>
+  </section>
+  <div class="acciones"><button type="submit">Emitir orden</button></div>
+  <p class="nota">Como un récipe: una orden emitida no se edita. Si tiene un error, se anula con motivo y se hace otra.</p>
+</form>
+<script>
+(function () {
+  var casillas = document.querySelectorAll(".grupos-examenes input[type=checkbox]");
+  document.getElementById("marcar-preoperatorio").addEventListener("click", function () {
+    document.querySelectorAll(".grupos-examenes [data-preop] input").forEach(function (c) { c.checked = true; });
+    var ind = document.getElementById("id_indicaciones");
+    if (ind && !ind.value.trim()) ind.value = "Ayuno de 8 horas.";
+  });
+  document.getElementById("desmarcar").addEventListener("click", function () {
+    casillas.forEach(function (c) { c.checked = false; });
+  });
+})();
+</script>
+{% endblock %}
