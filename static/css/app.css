@@ -359,3 +359,4 @@ tr.material td:first-child { padding-left: 1.4rem; }
 .atajos-periodo a.actual { background: var(--menta); border-color: var(--menta); color: var(--pizarra); }
 td.resta { color: #9a3412; }
 .muestra-mal-estado { background: #1f5fbf; box-shadow: inset 0 0 0 2px #d92d20; border-color: #d92d20; }
+details.historial-anexo { margin: 1rem 0 .5rem; } details.historial-anexo summary { cursor: pointer; color: var(--acento); font-weight: 600; }
