@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Firma · {{ paciente.nombre_completo }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Firma de {{ firma.firmante }} <small class="nota">{{ firma.get_tipo_display }}</small></h1>
+  <div class="acciones"><a class="boton secundario" href="{{ volver }}">Volver</a></div>
+</div>
+<div class="rejilla-firma">
+  <section class="tarjeta">
+    <h2>Texto firmado</h2>
+    <div class="texto-documento">{{ firma.documento }}</div>
+  </section>
+  <section class="tarjeta">
+    <h2>Firma</h2>
+    <img class="firma-grande" src="{% url 'firmas:firma_imagen' firma.pk %}" alt="Firma de {{ firma.firmante }}">
+    <dl class="datos">
+      <dt>Firmó</dt><dd>{{ firma.firmante }} ({{ firma.get_calidad_display|lower }}){% if firma.cedula_firmante %} · C.I. {{ firma.cedula_firmante }}{% endif %}</dd>
+      <dt>Fecha y hora</dt><dd>{{ firma.firmado_en|date:"d/m/Y H:i:s" }}</dd>
+      <dt>Recogida por</dt><dd>{{ firma.recogida_por }}</dd>
+      <dt>Medio</dt><dd>{{ firma.get_medio_display }}</dd>
+      <dt>Equipo</dt><dd class="nota">{{ firma.ip|default:"—" }} · {{ firma.dispositivo|default:"—"|truncatechars:90 }}</dd>
+      <dt>Huella del texto</dt><dd><code class="huella">{{ firma.hash_documento }}</code></dd>
+      <dt>Huella de la firma</dt><dd><code class="huella">{{ firma.hash_imagen }}</code></dd>
+      <dt>Verificación</dt><dd>{% if vigente %}<span class="estado estado-atendida">El documento no ha cambiado desde la firma</span>{% else %}<span class="estado estado-no_asistio">El documento cambió después de la firma</span>{% endif %}</dd>
+    </dl>
+    {% if firma.anulado %}<p class="aviso error">Anulada el {{ firma.anulado_en|date:"d/m/Y H:i" }} por {{ firma.anulado_por }}: {{ firma.motivo_anulacion }}</p>
+    {% else %}{% url 'firmas:firma_anular' firma.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}
+  </section>
+</div>
+{% endblock %}

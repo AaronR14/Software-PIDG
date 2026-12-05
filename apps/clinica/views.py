@@ -270,7 +270,7 @@ def evoluciones(request, pk):
             correo.avisar(request, cita)
         return redirect("clinica:evoluciones", paciente.pk)
     lista = (paciente.evoluciones.select_related("profesional", "cita", "anulado_por", "plan")
-             .prefetch_related("archivos", "items_realizados__prestacion", "anexos_revisados"))
+             .prefetch_related("archivos", "items_realizados__prestacion", "anexos_revisados", "firmas"))
     proximas = (paciente.citas.filter(inicio__gte=timezone.now())
                 .exclude(estado__in=[EstadoCita.CANCELADA, EstadoCita.NO_ASISTIO])
                 .select_related("profesional").order_by("inicio")[:3])

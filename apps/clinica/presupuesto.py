@@ -158,11 +158,19 @@ def generar(plan, formato="detallado", comprimir=True):
         historia.append(Paragraph(
             f"Presupuesto válido por {dias} días desde su emisión. Montos en {settings.CONSULTORIO_MONEDA}. "
             "El plan puede cambiar si durante el tratamiento aparecen hallazgos nuevos.", e["sub"]))
-    historia.append(Spacer(1, 16 * mm))
-    firmas = Table([["_" * 34, "_" * 34], ["Firma del paciente", "Firma del odontólogo"]], colWidths=[90 * mm, 90 * mm])
-    firmas.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER"), ("FONT", (0, 1), (-1, 1), "Helvetica", 8.5),
-                                ("TEXTCOLOR", (0, 1), (-1, 1), GRIS)]))
-    historia.append(firmas)
+    firma = plan.firmas.vigentes().select_related("recogida_por").first() if plan.pk else None
+    if firma and firma.documento_vigente():
+        from apps.firmas.pdf import bloque_firma
+
+        historia += [Spacer(1, 8 * mm), Paragraph(
+            f"Plan aceptado por el paciente el {timezone.localtime(firma.firmado_en):%d/%m/%Y}.", e["sub"]),
+            Spacer(1, 2 * mm), bloque_firma(firma, e)]
+    else:
+        historia.append(Spacer(1, 16 * mm))
+        firmas = Table([["_" * 34, "_" * 34], ["Firma del paciente", "Firma del odontólogo"]], colWidths=[90 * mm, 90 * mm])
+        firmas.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER"), ("FONT", (0, 1), (-1, 1), "Helvetica", 8.5),
+                                    ("TEXTCOLOR", (0, 1), (-1, 1), GRIS)]))
+        historia.append(firmas)
 
     salida = BytesIO()
     doc = SimpleDocTemplate(

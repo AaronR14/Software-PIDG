@@ -1,0 +1,28 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<div class="encabezado">
+  <h2>Consentimiento: {{ c.titulo }}{% if c.detalle %} <small class="nota">{{ c.detalle }}</small>{% endif %}
+    {% if c.anulado %}<span class="etiqueta-anulado">Anulado</span>{% elif firma %}<span class="estado estado-atendida">Firmado</span>{% else %}<span class="estado estado-no_asistio">Sin firmar</span>{% endif %}
+  </h2>
+  <div class="acciones">
+    {% if not c.anulado %}<a class="boton" href="{% url 'firmas:firmar' paciente.pk 'consentimiento' c.pk %}">{% if firma %}Firmar de nuevo{% else %}Pedir firma{% endif %}</a>{% endif %}
+    <a class="boton secundario" href="{% url 'firmas:pdf' paciente.pk 'consentimiento' c.pk %}" target="_blank" rel="noopener">PDF</a>
+  </div>
+</div>
+<p class="nota">{{ c.profesional }} · {{ c.fecha|date:"d/m/Y" }} · <a href="{% url 'firmas:consentimientos' paciente.pk %}">todos los consentimientos</a></p>
+<div class="rejilla-firma">
+  <section class="tarjeta documento-firma"><div class="texto-documento">{{ c.texto }}</div></section>
+  <section class="tarjeta">
+    <h2>Firma</h2>
+    {% if firma %}{% url 'firmas:firmar' paciente.pk 'consentimiento' c.pk as firmar_url %}{% include "firmas/_firma.html" %}
+    {% else %}<p class="vacio">Todavía no está firmado.</p>{% endif %}
+    {% if firmas_anuladas %}
+    <details class="version"><summary>{{ firmas_anuladas|length }} firma{{ firmas_anuladas|length|pluralize }} anulada{{ firmas_anuladas|length|pluralize }}</summary>
+      <ul class="lista-simple">{% for f in firmas_anuladas %}<li class="anulado">{{ f.firmante }} · {{ f.firmado_en|date:"d/m/Y H:i" }} · anulada por {{ f.anulado_por }}: {{ f.motivo_anulacion }}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+    {% if c.anulado %}<p class="nota">Anulado el {{ c.anulado_en|date:"d/m/Y H:i" }} por {{ c.anulado_por }}: {{ c.motivo_anulacion }}</p>
+    {% else %}{% url 'firmas:consentimiento_anular' paciente.pk c.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}
+  </section>
+</div>
+{% endblock %}
