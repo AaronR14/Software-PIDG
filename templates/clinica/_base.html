@@ -18,6 +18,7 @@
   <a href="{% url 'clinica:planes' paciente.pk %}" {% if pestana == "planes" %}class="activa"{% endif %}>Planes y presupuestos</a>
   <a href="{% url 'clinica:evoluciones' paciente.pk %}" {% if pestana == "evoluciones" %}class="activa"{% endif %}>Evoluciones</a>
   <a href="{% url 'clinica:anexos' paciente.pk %}" {% if pestana == "anexos" %}class="activa"{% endif %}>Anexos</a>
+  <a href="{% url 'recetas:recipes' paciente.pk %}" {% if pestana == "recipes" %}class="activa"{% endif %}>Récipes</a>
   <a href="{% url 'firmas:consentimientos' paciente.pk %}" {% if pestana == "consentimientos" %}class="activa"{% endif %}>Consentimientos</a>
   <a href="{% url 'clinica:archivos' paciente.pk %}" {% if pestana == "archivos" %}class="activa"{% endif %}>Rx y archivos</a>
 </nav>

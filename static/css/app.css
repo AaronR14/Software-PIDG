@@ -437,3 +437,27 @@ button.grande { width: 100%; padding: .9rem; font-size: 1.1rem; border-radius: 1
 .tel-aviso { text-align: center; padding-top: 3rem !important; }
 .icono-aviso { width: 72px; height: 72px; margin: 0 auto 1rem; border-radius: 50%; display: grid; place-items: center; font-size: 2.2rem; font-weight: 700; background: #fef3c7; color: #92400e; }
 .icono-aviso.listo { background: var(--menta); color: var(--pizarra); }
+
+/* Récipes e indicaciones */
+.alergias-receta { border-radius: 10px; padding: .7rem 1rem; margin: 0 0 1rem; border: 1px solid #d9dee5; background: #f6f7f9; }
+.alergias-receta.alergia-si { background: #fdecec; border-color: #e7a3a3; color: #8a1f1f; }
+.alergias-receta.alergia-no { background: var(--menta-suave, #e9f7f2); border-color: #b0e9d6; }
+.alergias-receta.alergia-sin-dato { background: #fff7e0; border-color: #f0d48a; }
+.formulario.receta .tarjeta { margin-bottom: 1rem; }
+.filas-medicamentos { display: grid; gap: .4rem; margin-bottom: .6rem; }
+.fila-medicamento { display: grid; grid-template-columns: 2.2fr 1.3fr .6fr 3fr; gap: .5rem; align-items: start; }
+.fila-medicamento .campo { margin: 0; }
+.fila-medicamento.cabeza { font-size: .8rem; color: #6b7280; font-weight: 600; }
+.fila-medicamento.oculta { display: none; }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.casilla-linea { display: flex; gap: .5rem; align-items: center; margin-top: .4rem; }
+.recipes-evol { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.chip-recipe { font-size: .8rem; padding: .15rem .55rem; border-radius: 999px; background: #e9f7f2; color: #2c6e62; text-decoration: none; }
+.chip-recipe.anulado { text-decoration: line-through; opacity: .6; }
+@media (max-width: 760px) { .fila-medicamento { grid-template-columns: 1fr 1fr; } .fila-medicamento.cabeza { display: none; } }
+.formulario.receta { max-width: none; }
+.fila-medicamento input { width: 100%; min-width: 0; box-sizing: border-box; }
+.receta .campo input:not([type=checkbox]), .receta .campo select { width: 100%; min-width: 0; box-sizing: border-box; }
+.receta .dos-campos > .campo { min-width: 0; }
+.indicaciones-lista { margin: .3rem 0 0; padding-left: 1.2rem; }
+.indicaciones-lista li { margin-bottom: .3rem; }

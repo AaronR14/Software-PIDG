@@ -1,0 +1,30 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<div class="encabezado">
+  <h2>Récipes e indicaciones</h2>
+  <div class="acciones">
+    <a class="boton" href="{% url 'recetas:recipe_nuevo' paciente.pk %}">Nuevo récipe</a>
+  </div>
+</div>
+<section class="tarjeta">
+  <div class="tabla-envoltura">
+  <table class="tabla">
+    <thead><tr><th>N.º</th><th>Fecha</th><th>Contenido</th><th>Odontólogo</th><th></th></tr></thead>
+    <tbody>
+    {% for r in recipes %}
+    <tr class="{% if r.anulado %}anulado{% endif %}" data-href="{% url 'recetas:recipe' paciente.pk r.pk %}">
+      <td><a href="{% url 'recetas:recipe' paciente.pk r.pk %}">{{ r.pk|stringformat:"06d" }}</a></td>
+      <td>{{ r.fecha|date:"d/m/Y" }}</td>
+      <td>{{ r.resumen|default:"—" }}</td>
+      <td>{{ r.profesional }}</td>
+      <td>{% if r.anulado %}<span class="etiqueta-anulado">Anulado</span>{% else %}<a href="{% url 'recetas:pdf' paciente.pk r.pk 'media_carta' %}" target="_blank" rel="noopener">PDF</a>{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="vacio">Sin récipes.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+<p class="nota"><a href="{% url 'recetas:medicamentos' %}">Lista de medicamentos e indicaciones</a> · <a href="{% url 'recetas:mis_datos' %}">Mis datos y firma para récipes</a></p>
+{% endblock %}

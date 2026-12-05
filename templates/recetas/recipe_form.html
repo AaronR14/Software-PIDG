@@ -1,0 +1,111 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<div class="encabezado">
+  <h2>Nuevo récipe{% if evolucion %} <small class="nota">de la evolución del {{ evolucion.fecha|date:"d/m/Y" }}</small>{% endif %}</h2>
+  <div class="acciones"><a class="boton secundario" href="{% if evolucion %}{% url 'clinica:evoluciones' paciente.pk %}#evolucion-{{ evolucion.pk }}{% else %}{% url 'recetas:recipes' paciente.pk %}{% endif %}">Volver</a></div>
+</div>
+
+<div class="alergias-receta alergia-{{ alergia_estado|default:'sin-dato' }}" role="{% if alergia_estado == 'si' %}alert{% else %}status{% endif %}">
+  {% if alergia_estado == "si" %}
+    <strong>Alergia:</strong> {{ alergia_detalle|default:"Sí (sin detalle en la ficha)" }}
+  {% elif alergia_estado == "no" %}
+    <strong>Alergias:</strong> no refiere.
+  {% else %}
+    <strong>Alergias: sin dato.</strong> Pregunta al paciente antes de recetar y <a href="{% url 'clinica:antecedentes' paciente.pk %}">complétalo en los antecedentes</a>.
+  {% endif %}
+  {% if medicamentos_actuales %}<br><strong>Toma actualmente:</strong> {{ medicamentos_actuales }}{% endif %}
+</div>
+
+{% if faltan %}
+<p class="aviso">A tus récipes les falta: {{ faltan|join:", " }}. <a href="{% url 'recetas:mis_datos' %}?volver={{ request.get_full_path|urlencode }}">Complétalo en Mis datos</a> (se guardan una sola vez).</p>
+{% endif %}
+
+<form method="post" class="formulario receta">
+  {% csrf_token %}
+  {% if evolucion %}<input type="hidden" name="evolucion" value="{{ evolucion.pk }}">{% endif %}
+  {% for e in form.non_field_errors %}<p class="aviso error">{{ e }}</p>{% endfor %}
+  {% if choques %}
+  <div class="aviso error">
+    <ul class="lista-simple">{% for med, motivo in choques %}<li><strong>{{ med }}</strong>: {{ motivo }} ({{ alergia_detalle }}).</li>{% endfor %}</ul>
+    <label class="casilla-linea"><input type="checkbox" name="confirmo_choque" value="1"> Lo revisé con el paciente y quiero recetarlo igual</label>
+  </div>
+  {% endif %}
+
+  <section class="tarjeta">
+    <h3>Récipe <small class="nota">Medicamento, presentación y cantidad (para la farmacia) y cómo tomarlo (para el paciente)</small></h3>
+    {{ items.management_form }}
+    {% for e in items.non_form_errors %}<p class="aviso error">{{ e }}</p>{% endfor %}
+    <div class="filas-medicamentos">
+      <div class="fila-medicamento cabeza" aria-hidden="true"><span>Medicamento y concentración</span><span>Presentación</span><span>Cant.</span><span>Cómo tomarlo</span></div>
+      {% for f in items %}
+      <div class="fila-medicamento{% if forloop.counter > 1 and not f.medicamento.value and not f.errors %} oculta{% endif %}" data-fila>
+        {% for campo in f %}
+        <div class="campo{% if campo.errors %} con-error{% endif %}">
+          <label class="solo-lector" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+          {{ campo }}
+          {% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <button type="button" class="mini" id="otro-medicamento">+ Otro medicamento</button>
+    <p class="nota">Al elegir un medicamento de la lista se rellenan la presentación, la cantidad y la indicación habituales; puedes cambiarlas. Si escribes uno nuevo, se agrega a la lista.</p>
+    <datalist id="lista-medicamentos">{% for m in catalogo %}<option value="{{ m.nombre }}">{% endfor %}</datalist>
+  </section>
+
+  <section class="tarjeta">
+    <h3>Indicaciones</h3>
+    <div class="dos-campos">
+      {% with campo=form.plantilla %}{% include "pacientes/_campo.html" %}{% endwith %}
+      {% with campo=form.profesional %}{% include "pacientes/_campo.html" %}{% endwith %}
+    </div>
+    {% with campo=form.indicaciones %}{% include "pacientes/_campo.html" %}{% endwith %}
+  </section>
+
+  {% if alergia_estado != "no" %}{% with campo=form.alergias_revisadas %}{% include "pacientes/_campo.html" %}{% endwith %}{% endif %}
+  <div class="acciones"><button type="submit">Emitir récipe</button></div>
+  <p class="nota">Un récipe emitido no se edita: si tiene un error, se anula con motivo y se hace otro.</p>
+</form>
+{{ catalogo|json_script:"catalogo-medicamentos" }}
+{{ plantillas_json|json_script:"plantillas-indicaciones" }}
+<script>
+(function () {
+  var catalogo = JSON.parse(document.getElementById("catalogo-medicamentos").textContent);
+  var plantillas = JSON.parse(document.getElementById("plantillas-indicaciones").textContent);
+  var porNombre = {};
+  catalogo.forEach(function (m) { porNombre[m.nombre.toLowerCase()] = m; });
+
+  document.querySelectorAll("[data-fila]").forEach(function (fila) {
+    var c = fila.querySelectorAll("input");
+    var med = c[0], pres = c[1], cant = c[2], ind = c[3];
+    med.addEventListener("change", function () {
+      var m = porNombre[med.value.trim().toLowerCase()];
+      if (!m) return;
+      if (!pres.value) pres.value = m.presentacion || "";
+      if (!cant.value && m.cantidad) cant.value = m.cantidad;
+      if (!ind.value) ind.value = m.indicacion || "";
+    });
+  });
+
+  document.getElementById("otro-medicamento").addEventListener("click", function () {
+    var oculta = document.querySelector("[data-fila].oculta");
+    if (oculta) { oculta.classList.remove("oculta"); oculta.querySelector("input").focus(); }
+    if (!document.querySelector("[data-fila].oculta")) this.hidden = true;
+  });
+
+  // Al elegir una plantilla: si el texto está vacío o es la plantilla anterior sin cambios, se reemplaza;
+  // si se escribió algo a mano, la plantilla se agrega al final para no perderlo.
+  var plantilla = document.getElementById("id_plantilla");
+  var texto = document.getElementById("id_indicaciones");
+  var anterior = plantillas[plantilla.value] ? plantillas[plantilla.value].texto : "";
+  plantilla.addEventListener("change", function () {
+    var p = plantillas[plantilla.value];
+    if (!p) return;
+    var actual = texto.value.trim();
+    texto.value = (!actual || actual === anterior.trim()) ? p.texto : actual + "\n" + p.texto;
+    anterior = p.texto;
+  });
+})();
+</script>
+{% endblock %}

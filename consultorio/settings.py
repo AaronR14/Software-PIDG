@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     "apps.clinica",
     "apps.caja",
     "apps.firmas",
+    "apps.recetas",
 ]
 
 MIDDLEWARE = [
@@ -211,6 +212,7 @@ DEFAULT_FROM_EMAIL = f"{CONSULTORIO_NOMBRE} <{CORREO_USUARIO}>" if CORREO_USUARI
 # Datos que ve el paciente en el correo (nunca datos clínicos).
 CONSULTORIO_DIRECCION = os.environ.get("CONSULTORIO_DIRECCION", "")
 CONSULTORIO_TELEFONO = os.environ.get("CONSULTORIO_TELEFONO", "")
+CONSULTORIO_INSTAGRAM = os.environ.get("CONSULTORIO_INSTAGRAM", "@pidentalgroup")
 CONSULTORIO_MAPA = os.environ.get("CONSULTORIO_MAPA", "")  # enlace de Google Maps, opcional
 
 # Sesión: se cierra al cerrar el navegador y a las 8 horas de inactividad.
