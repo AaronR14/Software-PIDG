@@ -120,9 +120,9 @@
     const m = num(usd) || 0, usado = Math.min(s, e), sobra = m - (e - usado);
     let t = "Tratamientos elegidos: " + dinero(e);
     if (usado > 0) t += " · con saldo a favor: " + dinero(usado);
-    if (sobra > 0.004) t += " · quedan " + dinero(sobra) + " como saldo a favor";
+    if (sobra > 0.004 && m > 0 && e > 0) t += " · quedan " + dinero(sobra) + " como saldo a favor";
     else if (sobra < -0.004) t += " · faltan " + dinero(-sobra) + ": baja «A pagar ahora» para dejarlo como abono";
-    resumen.textContent = marcas.length ? t : "";
+    resumen.textContent = marcas.length && e > 0 ? t : "";
     resumen.classList.toggle("error", sobra < -0.004);
   }
   marcas.forEach(m => m.addEventListener("change", () => actualizar(true)));

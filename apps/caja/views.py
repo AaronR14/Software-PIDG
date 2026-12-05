@@ -293,8 +293,6 @@ def cobrar(request, pk):
         sugerido = request.GET.get("monto")
         if not sugerido and marcados:
             sugerido = sum((i.por_pagar for i in cobrables if i.pk in marcados), Decimal("0"))
-        if not sugerido and paciente.saldo_db > 0:
-            sugerido = paciente.saldo_db
         form = PagoForm(paciente=paciente, initial={
             "odontologo": _odontologo_sugerido(paciente, request.user),
             "monto": sugerido,
