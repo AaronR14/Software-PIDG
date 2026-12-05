@@ -10,18 +10,18 @@
 <section class="tarjeta">
   <div class="tabla-envoltura">
   <table class="tabla">
-    <thead><tr><th>N.º</th><th>Fecha</th><th>Trabajo</th><th>Dientes</th><th>Laboratorio</th><th>Entrega</th><th>Estado</th><th></th></tr></thead>
+    <thead><tr><th>N.º</th><th>Fecha</th><th>Trabajo</th><th>Dientes</th><th>Laboratorio</th><th>Devolver el</th><th>Odontólogo</th><th></th></tr></thead>
     <tbody>
     {% for o in ordenes %}
-    <tr class="{% if o.anulado %}anulado{% endif %}" data-href="{% url 'laboratorio:orden' o.pk %}">
-      <td><a href="{% url 'laboratorio:orden' o.pk %}">{{ o.numero }}</a></td>
+    <tr class="{% if o.anulado %}anulado{% endif %}" data-href="{% url 'laboratorio:orden' paciente.pk o.pk %}">
+      <td><a href="{% url 'laboratorio:orden' paciente.pk o.pk %}">{{ o.numero }}</a></td>
       <td>{{ o.fecha_orden|date:"d/m/Y" }}</td>
       <td>{{ o.trabajo }}{% if o.color %} <span class="nota">· {{ o.color }}</span>{% endif %}</td>
       <td>{{ o.dientes|default:"—" }}</td>
       <td>{{ o.laboratorio }}</td>
       <td>{% include "laboratorio/_entrega.html" %}</td>
-      <td>{% include "laboratorio/_estado.html" %}</td>
-      <td>{% if not o.anulado %}<a href="{% url 'laboratorio:orden_pdf' o.pk %}" target="_blank" rel="noopener">PDF</a>{% endif %}</td>
+      <td>{{ o.odontologo }}</td>
+      <td>{% if o.anulado %}<span class="etiqueta-anulado">Anulada</span>{% else %}<a href="{% url 'laboratorio:orden_pdf' paciente.pk o.pk %}" target="_blank" rel="noopener">PDF</a>{% endif %}</td>
     </tr>
     {% empty %}
     <tr><td colspan="8" class="vacio">Sin órdenes de laboratorio.</td></tr>
@@ -30,5 +30,5 @@
   </table>
   </div>
 </section>
-<p class="nota">También puedes crear la orden desde un tratamiento del plan (enlace «Laboratorio» en cada fila). <a href="{% url 'laboratorio:lista' %}">Todas las órdenes pendientes</a> · <a href="{% url 'laboratorio:laboratorios' %}">Laboratorios</a></p>
+<p class="nota">También puedes crear la orden desde un tratamiento del plan (enlace «Laboratorio» en cada fila). <a href="{% url 'laboratorio:laboratorios' %}">Lista de laboratorios</a></p>
 {% endblock %}

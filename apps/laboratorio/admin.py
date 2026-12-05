@@ -2,7 +2,7 @@ from django.contrib import admin
 
 from apps.cuentas.admin_utils import AnulableAdmin, AuditadoAdmin
 
-from .models import Laboratorio, MovimientoOrden, OrdenLaboratorio
+from .models import Laboratorio, OrdenLaboratorio
 
 
 @admin.register(Laboratorio)
@@ -11,20 +11,11 @@ class LaboratorioAdmin(AuditadoAdmin):
     search_fields = ("nombre",)
 
 
-class MovimientoInline(admin.TabularInline):
-    model = MovimientoOrden
-    extra = 0
-    can_delete = False
-    readonly_fields = ("de", "a", "fecha", "nota", "creado_por", "creado_en")
-
-    def has_add_permission(self, request, obj=None):
-        return False
-
-
 @admin.register(OrdenLaboratorio)
 class OrdenLaboratorioAdmin(AnulableAdmin):
-    list_display = ("pk", "fecha_orden", "paciente", "trabajo", "laboratorio", "odontologo", "estado", "costo",
-                    "anulado")
-    list_filter = ("estado", "laboratorio")
+    list_display = ("pk", "fecha_orden", "paciente", "trabajo", "laboratorio", "odontologo", "anulado")
+    list_filter = ("laboratorio",)
     search_fields = ("paciente__nombres", "paciente__apellidos", "trabajo")
-    inlines = [MovimientoInline]
+
+    def has_change_permission(self, request, obj=None):
+        return False

@@ -21,9 +21,6 @@
   <a href="{% url 'agenda:semana' %}?fecha={{ dia|date:'Y-m-d' }}{{ param_profesional }}">Ver la semana</a>
 </nav>
 {% if otras %}<p class="aviso">Este día hay {{ otras }} cita{{ otras|pluralize }} de otros odontólogos que no se muestra{{ otras|pluralize:"n" }} aquí. <a href="?fecha={{ dia|date:'Y-m-d' }}&profesional=todos">Ver todas</a></p>{% endif %}
-{% if lab_pendiente %}<div class="aviso warning" style="margin-bottom: 1rem">Trabajos de laboratorio que <strong>todavía no han llegado</strong> para pacientes de este día:
-  <ul class="lista-simple">{% for o in lab_pendiente %}<li><a href="{% url 'laboratorio:orden' o.pk %}">{{ o.paciente.nombre_completo }}: {{ o.trabajo }}</a> · {{ o.laboratorio }} · {% if o.estado == "por_enviar" %}aún no se ha enviado{% else %}entrega {% include "laboratorio/_entrega.html" %}{% endif %}</li>{% endfor %}</ul>
-</div>{% endif %}
 <div class="lista-dia">
   {% for c in citas %}{% include "agenda/_cita.html" %}{% empty %}<p class="vacio">Sin citas este día.</p>{% endfor %}
 </div>

@@ -1,8 +1,8 @@
 {% extends "clinica/_base.html" %}
 {% block ficha %}
 <div class="encabezado">
-  <h2>{% if orden %}Editar orden N.º {{ orden.numero }}{% else %}Nueva orden de laboratorio{% endif %}</h2>
-  <div class="acciones"><a class="boton secundario" href="{% if orden %}{% url 'laboratorio:orden' orden.pk %}{% else %}{% url 'laboratorio:ordenes_paciente' paciente.pk %}{% endif %}">Volver</a></div>
+  <h2>Nueva orden de laboratorio</h2>
+  <div class="acciones"><a class="boton secundario" href="{% url 'laboratorio:ordenes_paciente' paciente.pk %}">Volver</a></div>
 </div>
 <form method="post" class="formulario orden-lab">
   {% csrf_token %}
@@ -36,14 +36,8 @@
     </div>
     <p class="nota" id="aviso-dias" hidden></p>
   </section>
-  <section class="tarjeta">
-    <h3>Costo <small class="nota">No sale en el PDF. Puedes dejarlo vacío y cargarlo cuando llegue la factura.</small></h3>
-    <div class="dos-campos">
-      {% with campo=form.costo %}{% include "pacientes/_campo.html" %}{% endwith %}
-      {% with campo=form.restar_en_liquidacion %}{% include "pacientes/_campo.html" %}{% endwith %}
-    </div>
-  </section>
-  <div class="acciones"><button type="submit">{% if orden %}Guardar cambios{% else %}Crear orden{% endif %}</button></div>
+  <div class="acciones"><button type="submit">Emitir orden</button></div>
+  <p class="nota">Como un récipe: una orden emitida no se edita. Si tiene un error, se anula con motivo y se hace otra.</p>
 </form>
 <datalist id="lista-trabajos">{% for t in trabajos %}<option value="{{ t }}">{% endfor %}</datalist>
 <datalist id="lista-materiales">{% for m in materiales %}<option value="{{ m }}">{% endfor %}</datalist>

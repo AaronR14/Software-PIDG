@@ -43,7 +43,7 @@ Pruebas: `python manage.py test tests`
 | `apps/agenda/` | Cita |
 | `apps/clinica/` | Prestación, plan, ítem, evolución, odontograma, archivo |
 | `apps/caja/` | Pago, recibo y cierre de caja |
-| `apps/laboratorio/` | Laboratorios y órdenes de trabajo (PDF, estados, costo) |
+| `apps/laboratorio/` | Laboratorios y órdenes de trabajo en PDF |
 | `apps/controles/` | Controles (recall) y registro de llamadas |
 | `apps/firmas/` | Consentimientos informados, firmas de pacientes (PC o teléfono con QR) |
 | `templates/` | Plantillas HTML |
@@ -54,7 +54,7 @@ Pruebas: `python manage.py test tests`
 | `docs/google-calendar.md` | Agendar la próxima cita desde la evolución y copia de las citas en Google Calendar |
 | `docs/firmas.md` | Firmas de pacientes en la PC o con el teléfono, consentimientos y red para el QR |
 | `docs/correo-citas.md` | Correo al paciente con su cita (botones de Google/Outlook y .ics) y cómo configurar el Gmail del consultorio |
-| `docs/laboratorio.md` | Órdenes de laboratorio: PDF, seguimiento, costo y resta en la liquidación |
+| `docs/laboratorio.md` | Órdenes de laboratorio en PDF, como un récipe (el pago al laboratorio va aparte) |
 | `docs/controles.md` | Controles (recall): a quién llamar para control o limpieza, anotar llamadas y agendar |
 | `docs/caja.md` | Cobros, medios de pago, recibo, caja del día, cierre y supuestos |
 | `docs/despliegue-nube.md` | App en cada PC y datos en la nube: costos, seguridad, respaldos e instalación |

@@ -464,25 +464,10 @@ button.grande { width: 100%; padding: .9rem; font-size: 1.1rem; border-radius: 1
 /* Órdenes de laboratorio */
 .tres-campos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 .75rem; }
 @media (max-width: 700px) { .tres-campos, .dos-campos { grid-template-columns: 1fr; } }
-form.en-linea { display: inline; margin: 0 .2rem 0 0; }
-.acciones-fila button.mini { white-space: normal; text-align: left; }
-.texto-alerta { color: #b42318; font-weight: 700; }
-.texto-hoy { color: #b45309; font-weight: 700; }
-tr.fila-atrasada td { background: #fff4f2; }
-.estado.lab-por_enviar { background: #fef3c7; color: #92400e; }
-.estado.lab-enviada { background: #dbeafe; color: #1e40af; }
-.estado.lab-prueba { background: #ede9fe; color: #5b21b6; }
-.estado.lab-recibida { background: var(--menta); color: var(--pizarra); }
-.estado.lab-colocada { background: #dcfce7; color: #166534; }
-.estado.lab-atrasada { background: #fee2e2; color: #991b1b; }
 .casillas-lab .etiqueta-campo { display: block; font-weight: 600; margin-bottom: .3rem; }
 .casillas-lab > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .25rem .75rem; }
 .casillas-lab label { font-weight: 400; display: flex; gap: .4rem; align-items: center; }
-.pasos-orden { margin-bottom: 1rem; display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; border-left: 4px solid var(--menta); }
-.pasos-orden button.mini { font-size: .85rem; padding: .35rem .7rem; background: var(--acento); color: #fff; }
-.pasos-orden button.mini.secundario-btn { background: var(--tarjeta); color: var(--acento); }
 .etiqueta-lab { font-size: .7rem; padding: .05rem .4rem; border-radius: 999px; background: #dbeafe; color: #1e40af; font-weight: 700; margin-right: .3rem; white-space: nowrap; }
-.buscador select { padding: .35rem .4rem; border: 1px solid var(--borde); border-radius: 6px; font: inherit; margin-left: .3rem; }
 
 /* ---- Controles (recall) ---- */
 .zonas .contador, .pestanas-controles .contador { display: inline-block; min-width: 1.3em; padding: 0 .35rem; margin-left: .2rem; border-radius: 999px; background: #c2410c; color: #fff; font-size: .72rem; font-weight: 700; line-height: 1.35rem; text-align: center; }

@@ -2,7 +2,7 @@
 
 Viaja con el trabajo: datos del laboratorio, odontólogo y paciente; trabajo,
 material, color, dientes (con un esquema de la boca), lo que se envía,
-instrucciones y la fecha y hora en que debe volver. No lleva el costo.
+instrucciones y la fecha y hora en que debe volver. No lleva montos.
 """
 
 from io import BytesIO

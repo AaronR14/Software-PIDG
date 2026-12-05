@@ -15,7 +15,7 @@ class OrdenForm(forms.ModelForm):
     class Meta:
         model = OrdenLaboratorio
         fields = ["laboratorio", "odontologo", "item_plan", "trabajo", "dientes", "material", "color", "adjuntos",
-                  "instrucciones", "fecha_orden", "entrega_fecha", "entrega_hora", "costo", "restar_en_liquidacion"]
+                  "instrucciones", "fecha_orden", "entrega_fecha", "entrega_hora"]
         widgets = {
             "trabajo": forms.TextInput(attrs={"list": "lista-trabajos", "autocomplete": "off"}),
             "material": forms.TextInput(attrs={"list": "lista-materiales", "autocomplete": "off"}),
@@ -44,28 +44,6 @@ class OrdenForm(forms.ModelForm):
         self.fields["item_plan"].label_from_instance = lambda i: (
             f"{i.prestacion.nombre}{f' · {i.diente}' if i.diente else ''} ({i.plan.nombre}, {i.plan.creado_en:%d/%m/%Y})")
         self.fields["item_plan"].help_text = "Para ver la orden junto al tratamiento en el plan."
-        self.fields["costo"].widget.attrs.update(step="0.01", min="0")
-
-
-class CostoForm(forms.ModelForm):
-    """Lo administrativo de la orden: lo puede cargar también la recepción."""
-
-    class Meta:
-        model = OrdenLaboratorio
-        fields = ["costo", "restar_en_liquidacion", "pagada_laboratorio"]
-        widgets = {"pagada_laboratorio": FECHA}
-        labels = {"pagada_laboratorio": "Pagada al laboratorio el"}
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["costo"].widget.attrs.update(step="0.01", min="0")
-        self.fields["pagada_laboratorio"].help_text = "Vacío = todavía se le debe al laboratorio."
-
-
-class EstadoForm(forms.Form):
-    estado = forms.CharField()
-    fecha = forms.DateField(required=False, widget=FECHA)
-    nota = forms.CharField(max_length=250, required=False)
 
 
 class LaboratorioForm(forms.ModelForm):

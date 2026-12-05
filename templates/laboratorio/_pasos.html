@@ -1,7 +1,0 @@
-{% comment %}Botones para avanzar la orden. Espera: o, volver (opcional), solo_primero (en listas).{% endcomment %}
-{% if not o.anulado %}{% for estado, texto in o.siguientes %}{% if not solo_primero or forloop.first %}
-<form method="post" action="{% url 'laboratorio:orden_estado' o.pk %}" class="en-linea">
-  {% csrf_token %}<input type="hidden" name="estado" value="{{ estado }}">{% if volver %}<input type="hidden" name="volver" value="{{ volver }}">{% endif %}
-  <button type="submit" class="mini{% if not forloop.first %} secundario-btn{% endif %}">{{ texto }}</button>
-</form>
-{% endif %}{% endfor %}{% endif %}

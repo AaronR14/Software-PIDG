@@ -119,9 +119,8 @@
         <td><a class="nota no-imprimir" href="{% url 'laboratorio:orden_nueva' paciente.pk %}?item={{ i.pk }}" title="Crear una orden para el laboratorio con este tratamiento">Laboratorio</a>{% if i.estado != "realizado" %}{% url 'clinica:item_anular' paciente.pk plan.pk i.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}</td>
       </tr>
       {% for o in i.ordenes_laboratorio.all %}{% if not o.anulado %}
-      <tr class="material" data-href="{% url 'laboratorio:orden' o.pk %}">
-        <td colspan="6"><span class="etiqueta-lab">Laboratorio</span> <a href="{% url 'laboratorio:orden' o.pk %}">Orden {{ o.numero }}</a> · {{ o.trabajo }} · {{ o.laboratorio }} <span class="nota">· entrega {% include "laboratorio/_entrega.html" %}</span></td>
-        <td></td><td colspan="2">{% include "laboratorio/_estado.html" %}</td><td></td>
+      <tr class="material" data-href="{% url 'laboratorio:orden' paciente.pk o.pk %}">
+        <td colspan="10"><span class="etiqueta-lab">Laboratorio</span> <a href="{% url 'laboratorio:orden' paciente.pk o.pk %}">Orden {{ o.numero }}</a> · {{ o.trabajo }} · {{ o.laboratorio }}{% if o.entrega_fecha %} <span class="nota">· devolver el {% include "laboratorio/_entrega.html" %}</span>{% endif %}</td>
       </tr>
       {% endif %}{% endfor %}
       {% for m in i.materiales.all %}{% if not m.anulado %}
