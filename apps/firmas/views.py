@@ -130,13 +130,33 @@ def _es_local(host):
         return False
 
 
+def _escucha_en(ip, puerto):
+    """True si el programa también atiende en la IP de la red (se abrió con runserver 0.0.0.0)."""
+    try:
+        with socket.create_connection((ip, int(puerto)), timeout=0.4):
+            return True
+    except (OSError, ValueError):
+        return False
+
+
 def _enlace_telefono(request, solicitud):
+    """Dirección que abrirá el teléfono y si el teléfono podrá llegar a ella.
+
+    Si el programa se abrió en esta PC (127.0.0.1) pero también escucha en la red
+    del consultorio, el QR usa la IP de la PC en la Wi-Fi y funciona sin configurar nada.
+    """
     ruta = reverse("firmas:telefono", args=[solicitud.token])
     base = getattr(settings, "CONSULTORIO_URL_FIRMAS", "")
     if base:
         return base.rstrip("/") + ruta, False
     url = request.build_absolute_uri(ruta)
-    return url, _es_local(urlsplit(url).netloc)
+    partes = urlsplit(url)
+    if not _es_local(partes.netloc):
+        return url, False
+    ip, puerto = _ip_local(), partes.port or request.get_port()
+    if ip and _escucha_en(ip, puerto):
+        return partes._replace(netloc=f"{ip}:{puerto}").geturl(), False
+    return url, True
 
 
 @cualquier_rol

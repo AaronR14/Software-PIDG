@@ -33,10 +33,11 @@
           <p class="esperando" id="esperando"><span class="punto"></span> Esperando la firma de {{ solicitud.firmante }}…</p>
           {% if enlace_local %}
           <div class="aviso error">
-            <strong>Este teléfono no podrá abrir el código todavía.</strong> El programa está corriendo solo en esta PC
-            ({{ request.get_host }}). Para firmar con el teléfono en la misma Wi-Fi, abre el programa con
-            <code>runserver 0.0.0.0:{{ puerto }}</code> y define <code>CONSULTORIO_URL_FIRMAS=http://{{ ip_local|default:"IP-de-esta-PC" }}:{{ puerto }}</code>
-            (detalles en <code>docs/firmas.md</code>). Cuando el programa esté en la nube funcionará desde cualquier lugar.
+            <strong>El teléfono no podrá abrir este código todavía.</strong> El programa está abierto solo para esta PC.
+            Para probar con el teléfono conectado a la misma Wi-Fi, cierra el programa y ábrelo así:
+            <code>python manage.py runserver 0.0.0.0:{{ puerto }}</code>. Luego pide un código nuevo: saldrá con la
+            dirección de esta PC en la red{% if ip_local %} ({{ ip_local }}){% endif %}. Si Windows pregunta por el firewall, permite el acceso en redes privadas.
+            Cuando el programa esté en la nube funcionará desde cualquier lugar, sin esto.
           </div>
           {% endif %}
           <details class="version"><summary>Ver el enlace</summary><p class="nota enlace-largo">{{ enlace }}</p></details>

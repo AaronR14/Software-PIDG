@@ -38,6 +38,17 @@ ALLOWED_HOSTS = [
     for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
     if h.strip()
 ]
+if DEBUG:
+    # En la PC (desarrollo o red local): acepta también la IP de esta PC en la Wi-Fi,
+    # para que el teléfono abra el QR de las firmas sin configurar nada.
+    import socket as _socket
+
+    try:
+        with _socket.socket(_socket.AF_INET, _socket.SOCK_DGRAM) as _s:
+            _s.connect(("10.255.255.255", 1))
+            ALLOWED_HOSTS.append(_s.getsockname()[0])
+    except OSError:
+        pass
 CSRF_TRUSTED_ORIGINS = [
     o.strip() for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()
 ]
