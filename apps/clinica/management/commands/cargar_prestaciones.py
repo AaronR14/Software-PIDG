@@ -5,8 +5,9 @@
     python manage.py cargar_prestaciones --si-vacio       # solo si no hay ninguna (lo usa build.sh)
 
 Columnas: codigo, nombre, categoria, precio, por_diente (si/no), usa_caras (si/no) y
-marca_odontograma (opcional, un hallazgo del odontograma) y control_meses (opcional:
-a los cuántos meses llamar al paciente a control; vacío = no pide control). Se busca por
+marca_odontograma (opcional, un hallazgo del odontograma) y control (opcional: cuándo
+llamar al paciente a control, p. ej. «6 meses», «15 días», «2 semanas», «1 año»; vacío = no
+pide control; también se acepta la columna antigua control_meses con un número). Se busca por
 código: si existe se actualiza, si no se crea. Las prestaciones que no
 están en el CSV no se tocan (desactívalas desde Administración).
 Los precios ya puestos en un plan no cambian: cada ítem guarda su precio.
@@ -20,21 +21,22 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from apps.clinica.models import Prestacion
+from apps.controles import intervalos
 
 EJEMPLO = Path(__file__).resolve().parents[2] / "datos" / "prestaciones_ejemplo.csv"
 SI = {"si", "sí", "s", "x", "1", "true", "verdadero"}
 
 
 def _control(fila, n):
-    """Columna opcional control_meses: si el CSV no la trae, no se toca lo que ya hay."""
-    if "control_meses" not in fila:
+    """Columna opcional control («6 meses»): si el CSV no la trae, no se toca lo que ya hay."""
+    columna = "control" if "control" in fila else "control_meses" if "control_meses" in fila else None
+    if not columna:
         return {}
-    valor = fila["control_meses"]
-    if not valor:
-        return {"control_meses": None}
-    if not valor.isdigit():
-        raise CommandError(f"Línea {n}: control_meses inválido «{valor}» (debe ser un número de meses).")
-    return {"control_meses": int(valor)}
+    try:
+        cantidad, unidad = intervalos.leer(fila[columna])
+    except ValueError:
+        raise CommandError(f"Línea {n}: control inválido «{fila[columna]}» (p. ej. «6 meses», «15 días», «1 año»).")
+    return {"control_cantidad": cantidad, "control_unidad": unidad}
 
 
 class Command(BaseCommand):

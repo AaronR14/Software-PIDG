@@ -5,7 +5,10 @@
 <form method="post" class="tarjeta formulario">
   {% csrf_token %}
   {{ form.non_field_errors }}
-  {% for campo in form %}{% include "pacientes/_campo.html" %}{% endfor %}
+  {% for campo in form %}
+    {% if campo.name == "control_cantidad" %}{% include "controles/_intervalo.html" with cantidad=form.control_cantidad unidad=form.control_unidad %}
+    {% elif campo.name != "control_unidad" %}{% include "pacientes/_campo.html" %}{% endif %}
+  {% endfor %}
   <datalist id="categorias">{% for c in form.categorias %}<option value="{{ c }}">{% endfor %}</datalist>
   <div class="acciones">
     <button type="submit">Guardar</button>

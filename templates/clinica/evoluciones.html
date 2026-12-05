@@ -44,11 +44,11 @@
       <legend>Control (para llamarlo más adelante)</legend>
       <p class="nota">Si el paciente debe volver a control o limpieza, indica cuándo: aparecerá en <a href="{% url 'controles:lista' %}">Controles</a> para que recepción lo llame. Los tratamientos que piden control (p. ej. limpieza) lo crean solos.</p>
       {{ control.non_field_errors }}
+      {% include "controles/_intervalo.html" with cantidad=control.control_cantidad unidad=control.control_unidad destino="id_control-fecha" %}
       <div class="dos-campos">
         {% with campo=control.fecha %}{% include "pacientes/_campo.html" %}{% endwith %}
         {% with campo=control.motivo %}{% include "pacientes/_campo.html" %}{% endwith %}
       </div>
-      <div class="plazos" data-plazos="id_control-fecha">{% for meses, texto in control.plazos %}<button type="button" class="mini secundario" data-meses="{{ meses }}">En {{ texto }}</button>{% endfor %}</div>
       {% if control.cumplidos %}
       <div class="campo">
         <span class="etiqueta">{{ control.cumplidos.label }}</span>
@@ -72,6 +72,7 @@
       </header>
       <p>{{ e.texto|linebreaksbr }}</p>
       {% if e.items_realizados.all %}<p class="nota">Realizado del plan{% if e.plan %} <a href="{% url 'clinica:plan' paciente.pk e.plan.pk %}">{{ e.plan.nombre }}</a>{% endif %}: {% for i in e.items_realizados.all %}{{ i.prestacion.nombre }}{% if i.diente %} ({{ i.diente }}{{ i.caras }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      {% for c in e.controles.all %}<p class="control-evol-item"><span class="estado control-{{ c.estado }}">Control</span> {{ c.motivo }} · le toca el {{ c.fecha|date:"d/m/Y" }} · <a href="{% url 'controles:detalle' c.pk %}?siguiente={{ request.get_full_path|urlencode }}">{{ c.get_estado_display|lower }}</a></p>{% endfor %}
       {% with revisados=e.anexos_revisados.all %}{% if revisados %}<p class="anexos-evol">Anexos corroborados: {% for a in revisados %}<a class="chip-anexo esp-{{ a.especialidad }}" href="{% url 'clinica:anexo' paciente.pk a.pk %}">{{ a.titulo }} ({{ a.fecha|date:"d/m/y" }})</a>{% endfor %}</p>{% endif %}{% endwith %}
       {% if e.archivos.all %}<p class="nota">Adjuntos: {% for a in e.archivos.all %}<a href="{% url 'clinica:archivo_ver' paciente.pk a.pk %}" target="_blank" rel="noopener">{{ a }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
       {% if not e.anulado %}<p class="firma-evol">{% with f=e.firmas.all|first %}{% if f and not f.anulado %}<span class="firma-mini"><img src="{% url 'firmas:firma_imagen' f.pk %}" alt="Firma"> <span class="nota">Firmó {{ f.firmante }} · {{ f.firmado_en|fecha_hora:"d/m" }} · <a href="{% url 'firmas:pdf' paciente.pk 'evolucion' e.pk %}" target="_blank" rel="noopener">PDF</a></span></span>{% else %}<a class="mini-boton boton secundario" href="{% url 'firmas:firmar' paciente.pk 'evolucion' e.pk %}">Firma del paciente</a>{% endif %}{% endwith %}</p>
@@ -87,7 +88,7 @@
     {% endfor %}
   </section>
 </div>
-<script src="{% static 'js/plazos.js' %}?v={{ VERSION_ESTILOS }}" defer></script>
+<script src="{% static 'js/intervalo.js' %}?v={{ VERSION_ESTILOS }}" defer></script>
 {{ pendientes|json_script:"pendientes-plan" }}
 <script>
 (function () {

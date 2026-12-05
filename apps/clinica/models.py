@@ -14,6 +14,8 @@ from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.controles import intervalos
+from apps.controles.intervalos import Unidad
 from apps.cuentas.mixins import Anulable, AnulableQuerySet, Auditado
 
 from . import campos_anexos, campos_ficha, fdi
@@ -60,11 +62,12 @@ class Prestacion(Auditado):
         help_text="Al realizarla en un diente, se marca así en el odontograma (p. ej. «Obturación de resina»). "
                   "Vacío = no marca nada.",
     )
-    control_meses = models.PositiveSmallIntegerField(
-        "citar a control a los (meses)", null=True, blank=True,
-        help_text="Al realizarlo, el paciente entra en la lista de Controles para llamarlo pasados estos meses "
-                  "(p. ej. limpieza: 6). Vacío = no pide control.",
+    control_cantidad = models.PositiveSmallIntegerField(
+        "control a los", null=True, blank=True,
+        help_text="Al realizarlo, el paciente entra en la lista de Controles para llamarlo pasado este tiempo "
+                  "(p. ej. limpieza: 6 meses). Vacío = no pide control.",
     )
+    control_unidad = models.CharField("unidad", max_length=7, choices=Unidad.choices, default=Unidad.MESES)
     activo = models.BooleanField(default=True)
 
     class Meta:
@@ -74,6 +77,10 @@ class Prestacion(Auditado):
 
     def __str__(self):
         return self.nombre
+
+    @property
+    def control_texto(self):
+        return intervalos.texto(self.control_cantidad, self.control_unidad)
 
 
 # ------------------------------------------------ antecedentes y examen
@@ -375,6 +382,12 @@ class ItemPlan(Anulable):
         help_text="Sesión en la que se realizó.",
     )
     orden = models.PositiveSmallIntegerField(default=0)
+    control_cantidad = models.PositiveSmallIntegerField(
+        "control a los", null=True, blank=True,
+        help_text="Al realizarlo, el paciente entra en Controles pasado este tiempo. 0 = sin control; "
+                  "vacío (ítems anteriores) = lo que diga la lista de precios.",
+    )
+    control_unidad = models.CharField("unidad", max_length=7, choices=Unidad.choices, default=Unidad.MESES)
 
     class Meta:
         verbose_name = "ítem del plan"
@@ -384,6 +397,22 @@ class ItemPlan(Anulable):
     def __str__(self):
         donde = f" {self.diente}{self.caras}" if self.diente else ""
         return f"{self.prestacion}{donde}"
+
+    @property
+    def control(self):
+        """(cantidad, unidad) del control al realizarlo, o None si este tratamiento no pide control.
+
+        Lo fija el ítem al agregarlo al plan; los ítems anteriores a eso usan la lista de precios.
+        """
+        if self.control_cantidad is not None:
+            cantidad, unidad = self.control_cantidad, self.control_unidad
+        else:
+            cantidad, unidad = self.prestacion.control_cantidad, self.prestacion.control_unidad
+        return (cantidad, unidad) if cantidad else None
+
+    @property
+    def control_texto(self):
+        return intervalos.texto(*self.control) if self.control else ""
 
     @property
     def total_tratamiento(self):

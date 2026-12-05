@@ -1,0 +1,7 @@
+{# «Control a los [cantidad] [unidad]» en una fila. Recibe cantidad y unidad (campos del formulario). #}
+<div class="campo intervalo{% if cantidad.errors or unidad.errors %} con-error{% endif %}"{% if destino %} data-intervalo="{{ destino }}"{% endif %}>
+  <label for="{{ cantidad.id_for_label }}">{{ cantidad.label }}</label>
+  <div class="intervalo-fila">{{ cantidad }} {{ unidad }}</div>
+  {% if cantidad.help_text %}<small>{{ cantidad.help_text }}</small>{% endif %}
+  {% for e in cantidad.errors %}<small class="error">{{ e }}</small>{% endfor %}{% for e in unidad.errors %}<small class="error">{{ e }}</small>{% endfor %}
+</div>

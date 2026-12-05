@@ -33,6 +33,8 @@ urlpatterns = [
     path("paciente/<int:pk>/planes/<int:plan_id>/materiales/", views_planes.material_agregar, name="material_agregar"),
     path("paciente/<int:pk>/planes/<int:plan_id>/materiales/<int:material_id>/anular/", views_planes.material_anular,
          name="material_anular"),
+    path("paciente/<int:pk>/planes/<int:plan_id>/items/<int:item_id>/control/", views_planes.item_control,
+         name="item_control"),
     path("paciente/<int:pk>/planes/<int:plan_id>/items/<int:item_id>/anular/", views_planes.item_anular,
          name="item_anular"),
     path("paciente/<int:pk>/planes/<int:plan_id>/presupuesto/<str:formato>.pdf", views_planes.presupuesto_pdf,

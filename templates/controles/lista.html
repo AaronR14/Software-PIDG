@@ -57,7 +57,7 @@
     </td>
   </tr>
   {% empty %}
-  <tr><td colspan="6" class="vacio">{% if q or profesional or sin_contactar %}Ningún control coincide con el filtro.{% elif periodo == "vencidos" %}A nadie le toca todavía. 🎉{% else %}No hay pacientes por llamar en este período.{% endif %}</td></tr>
+  <tr><td colspan="6" class="vacio">{% if q or profesional or sin_contactar %}Ningún control coincide con el filtro.{% elif periodo == "vencidos" %}A nadie le toca todavía.{% elif periodo == "todos" %}No hay controles pendientes. Entran al marcar como realizado un tratamiento del plan que tenga control, al llenar el bloque «Control» de la evolución o con «Nuevo control».{% else %}No hay pacientes por llamar en este período.{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 {% elif ver == "agendados" %}
@@ -99,5 +99,5 @@
   {% if pagina.has_next %}<a href="?{{ filtros }}&pagina={{ pagina.next_page_number }}">Siguiente »</a>{% endif %}
 </nav>
 {% endif %}
-<p class="nota">Los tratamientos que piden control (p. ej. limpieza a los 6 meses) agregan al paciente solos al realizarse; los meses se cambian en <a href="{% url 'clinica:prestaciones' %}">Precios</a>. El odontólogo también puede fijar un control en la evolución. Cuando la cita del control se marca como atendida, sale de la lista; si se cancela o no asiste, vuelve.</p>
+<p class="nota">Los tratamientos que piden control (p. ej. limpieza a los 6 meses) agregan al paciente solos al marcarse como realizados en la evolución; el tiempo se fija en <a href="{% url 'clinica:prestaciones' %}">Precios</a> y se puede cambiar en cada plan. El odontólogo también puede fijar un control en la evolución. Cuando la cita del control se marca como atendida, sale de la lista; si se cancela o no asiste, vuelve.</p>
 {% endblock %}

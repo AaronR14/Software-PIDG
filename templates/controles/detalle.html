@@ -31,8 +31,8 @@
     <form method="post" class="formulario">
       {% csrf_token %}<input type="hidden" name="siguiente" value="{{ volver }}">
       {% for campo in form.visible_fields %}
-        {% include "pacientes/_campo.html" %}
-        {% if campo.name == "fecha" %}<div class="plazos" data-plazos="id_fecha">{% for meses, texto in form.plazos %}<button type="button" class="mini secundario" data-meses="{{ meses }}">En {{ texto }}</button>{% endfor %}</div>{% endif %}
+        {% if campo.name == "control_cantidad" %}{% include "controles/_intervalo.html" with cantidad=form.control_cantidad unidad=form.control_unidad destino="id_fecha" %}
+        {% elif campo.name != "control_unidad" %}{% include "pacientes/_campo.html" %}{% endif %}
       {% endfor %}
       <div class="acciones"><button type="submit">Guardar cambios</button></div>
     </form>
@@ -49,5 +49,5 @@
     </ul>
   </section>
 </div>
-<script src="{% static 'js/plazos.js' %}?v={{ VERSION_ESTILOS }}" defer></script>
+<script src="{% static 'js/intervalo.js' %}?v={{ VERSION_ESTILOS }}" defer></script>
 {% endblock %}

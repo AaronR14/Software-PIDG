@@ -4,7 +4,8 @@ from django.utils import timezone
 
 from apps.agenda.models import EstadoCita
 
-from .models import ABIERTOS, Control, EstadoControl, sumar_meses
+from .intervalos import sumar
+from .models import ABIERTOS, Control, EstadoControl
 
 
 def _motivo(prestacion, dientes):
@@ -18,24 +19,28 @@ def _motivo(prestacion, dientes):
 def controles_por_tratamientos(evolucion, items, usuario):
     """Al realizar tratamientos que piden control (limpieza a los 6 meses…), crea uno por tratamiento.
 
+    El tiempo (días, semanas, meses o años) sale del ítem del plan: se fija al agregarlo, precargado de
+    la lista de precios.
+
     Si varios ítems son del mismo tratamiento (tres resinas) queda un solo control con los dientes.
     Un tratamiento de boca completa (limpieza) reemplaza el control abierto que tuviera el paciente
     para ese mismo tratamiento: ya se hizo, ahora toca el siguiente.
     """
     por_prestacion = {}
     for item in items:
-        p = item.prestacion
-        if p.control_meses:
-            por_prestacion.setdefault(p.pk, (p, set()))[1].update([item.diente] if item.diente else [])
+        control = item.control  # lo del ítem (fijado en el plan) o, si no tiene, lo de la lista de precios
+        if control:
+            grupo = por_prestacion.setdefault((item.prestacion_id, control), (item.prestacion, control, set()))
+            grupo[2].update([item.diente] if item.diente else [])
     dia = timezone.localtime(evolucion.fecha).date()
     creados = []
-    for prestacion, dientes in por_prestacion.values():
+    for prestacion, (cantidad, unidad), dientes in por_prestacion.values():
         if not prestacion.por_diente:
             for viejo in Control.objects.filter(paciente=evolucion.paciente, prestacion=prestacion,
                                                 estado=EstadoControl.PENDIENTE):
                 viejo.cerrar(EstadoControl.HECHO, usuario, f"Se hizo en la sesión del {dia:%d/%m/%Y}.")
         creados.append(Control.objects.create(
-            paciente=evolucion.paciente, fecha=sumar_meses(dia, prestacion.control_meses),
+            paciente=evolucion.paciente, fecha=sumar(dia, cantidad, unidad),
             motivo=_motivo(prestacion, dientes), profesional=evolucion.profesional,
             evolucion=evolucion, prestacion=prestacion, creado_por=usuario,
         ))

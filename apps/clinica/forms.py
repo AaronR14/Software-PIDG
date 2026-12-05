@@ -10,6 +10,7 @@ from django import forms
 from django.conf import settings
 from django.utils import timezone
 
+from apps.controles.intervalos import Unidad
 from apps.cuentas.formato import fecha_hora
 
 from . import campos_ficha, fdi
@@ -292,7 +293,26 @@ class PlanForm(forms.ModelForm):
         self.fields["tipo"].help_text = "Alternativo: otra opción para el mismo paciente (p. ej. corona vs. resina)."
 
 
-class ItemPlanForm(forms.ModelForm):
+def preparar_control(form, ayuda):
+    """Campos «Control a los [cantidad] [unidad]» de un formulario (se dibujan juntos en una fila)."""
+    cantidad, unidad = form.fields["control_cantidad"], form.fields["control_unidad"]
+    cantidad.label = "Control a los"
+    cantidad.required = False
+    cantidad.widget.attrs.update({"min": 1, "max": 365, "placeholder": "Sin control", "data-cantidad": ""})
+    cantidad.help_text = ayuda
+    unidad.label = "Unidad"
+    unidad.required = False
+    unidad.widget.attrs.update({"data-unidad": ""})
+
+
+class ConControl:
+    """Para formularios con `preparar_control`: sin unidad (formularios viejos, pruebas) se toman meses."""
+
+    def clean_control_unidad(self):
+        return self.cleaned_data.get("control_unidad") or Unidad.MESES
+
+
+class ItemPlanForm(ConControl, forms.ModelForm):
     caras_marcadas = forms.MultipleChoiceField(
         label="Caras", required=False, choices=list(fdi.CARAS.items()), widget=forms.CheckboxSelectMultiple,
     )
@@ -302,8 +322,10 @@ class ItemPlanForm(forms.ModelForm):
 
     class Meta:
         model = ItemPlan
-        fields = ["prestacion", "fase", "diente", "cantidad", "precio_unitario", "descuento"]
-        labels = {"prestacion": "Tratamiento", "precio_unitario": "Precio unitario", "descuento": "Descuento (monto)"}
+        fields = ["prestacion", "fase", "diente", "cantidad", "precio_unitario", "descuento",
+                  "control_cantidad", "control_unidad"]
+        labels = {"prestacion": "Tratamiento", "precio_unitario": "Precio unitario", "descuento": "Descuento (monto)",
+                  "control_cantidad": "Control a los"}
 
     def __init__(self, *args, dientes, **kwargs):
         super().__init__(*args, **kwargs)
@@ -319,8 +341,11 @@ class ItemPlanForm(forms.ModelForm):
         self.fields["precio_unitario"].help_text = "Vacío = precio de lista."
         self.fields["descuento"].required = False
         self.fields["fase"].help_text = "1, 2, 3… (p. ej. 1 urgencia, 2 restauraciones, 3 prótesis)."
+        preparar_control(self, "Se llena con lo de la lista de precios; cámbialo si este paciente lo necesita "
+                               "distinto. Vacío = no se le programa control. Al marcarlo realizado, el paciente "
+                               "entra en Controles.")
         self.order_fields(["prestacion", "fase", "diente", "caras_marcadas", "cantidad", "precio_unitario",
-                           "descuento", "descuento_pct"])
+                           "descuento", "descuento_pct", "control_cantidad", "control_unidad"])
 
     def clean(self):
         datos = super().clean()
@@ -351,6 +376,7 @@ class ItemPlanForm(forms.ModelForm):
         obj.caras = self.cleaned_data["caras"]
         obj.precio_unitario = self.cleaned_data["precio_unitario"]
         obj.descuento = self.cleaned_data["descuento"]
+        obj.control_cantidad = self.cleaned_data.get("control_cantidad") or 0  # vacío = sin control
         if commit:
             obj.save()
         return obj
@@ -411,13 +437,13 @@ class DescuentoPlanForm(forms.Form):
 # ------------------------------------------------------- lista de precios
 
 
-class PrestacionForm(forms.ModelForm):
+class PrestacionForm(ConControl, forms.ModelForm):
     hallazgo_odontograma = forms.ChoiceField(label="Marca en el odontograma", required=False)
 
     class Meta:
         model = Prestacion
         fields = ["nombre", "categoria", "codigo", "precio", "por_diente", "usa_caras", "hallazgo_odontograma",
-                  "control_meses", "activo"]
+                  "control_cantidad", "control_unidad", "activo"]
         labels = {"por_diente": "Se cobra por diente", "usa_caras": "Pide las caras del diente (resinas, sellantes…)",
                   "activo": "Activa (se puede usar en planes nuevos)"}
 
@@ -438,6 +464,8 @@ class PrestacionForm(forms.ModelForm):
         self.fields["usa_caras"].help_text = ""
         self.fields["codigo"].required = False
         self.fields["codigo"].help_text = "Opcional. Sirve para actualizar la lista con un archivo CSV."
+        preparar_control(self, "Al realizarlo, el paciente entra en Controles pasado este tiempo (p. ej. limpieza: "
+                               "6 meses). Vacío = no pide control. En cada plan se puede cambiar por paciente.")
 
     def clean_codigo(self):
         return (self.cleaned_data.get("codigo") or "").strip() or None
