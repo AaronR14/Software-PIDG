@@ -37,7 +37,7 @@ class InicioYPestanasTests(TestCase):
         self.assertNotContains(r, reverse("admin:index"))
         self.client.force_login(self.admin)
         r = self.client.get(reverse("inicio"))
-        for url in (reverse("respaldo"), reverse("admin:index"), reverse("agenda:google")):
+        for url in (reverse("respaldo"), reverse("admin:index")):
             self.assertContains(r, url)
 
     def test_inicio_pide_sesion(self):

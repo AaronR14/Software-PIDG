@@ -19,9 +19,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.agenda.forms import ProximaCitaForm, resumen_pendientes
-from apps.agenda import correo
-from apps.agenda.google_calendar import avisar_google
-from apps.agenda.google_calendar import configurado as google_configurado
+from apps.agenda import calendario_odontologo, correo
 from apps.agenda.models import EstadoCita
 
 from apps.controles import intervalos, servicios as controles
@@ -273,8 +271,8 @@ def evoluciones(request, pk):
         messages.success(request, "Evolución registrada." + (f" {n} ítem{'s' if n != 1 else ''} del plan marcado{'s' if n != 1 else ''} como realizado{'s' if n != 1 else ''}." if n else ""))
         if cita:
             messages.success(request, f"Próxima cita agendada: {fecha_hora(cita.inicio)} con {cita.profesional}.")
-            avisar_google(request, cita)
             correo.avisar(request, cita)
+            calendario_odontologo.avisar(request, cita)
         for c in nuevos:
             messages.success(request, f"Control en la lista para llamarlo el {c.fecha:%d/%m/%Y}: {c.motivo}.")
         return redirect("clinica:evoluciones", paciente.pk)
@@ -290,8 +288,7 @@ def evoluciones(request, pk):
     ]
     return render(request, "clinica/evoluciones.html",
                   _contexto(request, paciente, "evoluciones", "evoluciones", form=form, evoluciones=lista,
-                            proxima=proxima, proximas=proximas, pendientes=pendientes, control=control,
-                            google_calendar=google_configurado()))
+                            proxima=proxima, proximas=proximas, pendientes=pendientes, control=control))
 
 
 def _form_proxima_cita(request, paciente):

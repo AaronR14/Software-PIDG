@@ -58,7 +58,7 @@ def foto(cita):
         "inicio": cita.inicio, "fin": cita.fin, "profesional_id": cita.profesional_id,
         "profesional": cita.profesional if cita.profesional_id else None,
         "estado": cita.estado, "enviar": cita.enviar_correo, "enviado": cita.correo_enviado_en,
-        "error": cita.correo_error,
+        "error": cita.correo_error, "motivo": cita.motivo, "paciente_id": cita.paciente_id,
     }
 
 
@@ -272,7 +272,6 @@ def enviar(cita, tipo, antes=None):
     else:
         cambios = {"correo_error": "", "correo_enviado_en": timezone.now(), "correo_secuencia": cita.correo_secuencia}
         ok = True
-    # update() en vez de save(): no dispara la copia a Google Calendar.
     Cita.objects.filter(pk=cita.pk).update(**cambios)
     for campo, valor in cambios.items():
         setattr(cita, campo, valor)

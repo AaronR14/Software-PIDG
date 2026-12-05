@@ -14,12 +14,6 @@ class EstadoCita(models.TextChoices):
     CANCELADA = "cancelada", "Cancelada"
 
 
-class EstadoGoogle(models.TextChoices):
-    PENDIENTE = "", "Sin sincronizar"
-    OK = "ok", "En Google Calendar"
-    ERROR = "error", "Error al sincronizar"
-
-
 class Cita(Auditado):
     """Cita en la agenda. Pertenece a un plan de tratamiento cuando lo hay.
 
@@ -42,19 +36,18 @@ class Cita(Auditado):
     recordatorio_enviado_en = models.DateTimeField("recordatorio enviado el", null=True, blank=True)
     notas = models.TextField(blank=True)
 
-    # Copia en Google Calendar (ver apps/agenda/google_calendar.py). El id del
-    # evento lo genera este programa, así reintentar nunca duplica la cita.
-    google_evento_id = models.CharField(max_length=64, blank=True, editable=False)
-    google_estado = models.CharField(max_length=5, choices=EstadoGoogle.choices, blank=True, editable=False)
-    google_error = models.CharField(max_length=300, blank=True, editable=False)
-    google_sincronizado_en = models.DateTimeField(null=True, blank=True, editable=False)
-
     # Correo al paciente con la cita y un .ics (ver apps/agenda/correo.py).
     enviar_correo = models.BooleanField("enviar la cita por correo al paciente", default=False)
     correo_enviado_en = models.DateTimeField(null=True, blank=True, editable=False)
     correo_error = models.CharField(max_length=300, blank=True, editable=False)
     # Versión del .ics: el calendario del paciente reemplaza la cita por la de mayor número.
     correo_secuencia = models.PositiveIntegerField(default=0, editable=False)
+
+    # Invitación en el calendario del odontólogo (ver apps/agenda/calendario_odontologo.py).
+    # `calendario_enviado_a` es el correo que hoy tiene la cita en su calendario ("" si nadie).
+    calendario_enviado_a = models.EmailField(blank=True, editable=False)
+    calendario_secuencia = models.PositiveIntegerField(default=0, editable=False)
+    calendario_error = models.CharField(max_length=300, blank=True, editable=False)
 
     class Meta:
         ordering = ["inicio"]

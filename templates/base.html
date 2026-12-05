@@ -25,7 +25,6 @@
     <a href="{% url 'caja:liquidacion' %}"{% if zona == "liquidacion" %} class="actual"{% endif %}>Liquidación</a>
     {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administración</a>{% endif %}
     {% if user.is_superuser %}<a href="{% url 'respaldo' %}"{% if zona == "respaldo" %} class="actual"{% endif %}>Respaldo</a>
-    <a href="{% url 'agenda:google' %}"{% if zona == "google" %} class="actual"{% endif %}>Google Calendar</a>
     <a href="{% url 'agenda:correo' %}"{% if zona == "correo" %} class="actual"{% endif %}>Correo</a>{% endif %}
   </nav>
   <div class="usuario">
