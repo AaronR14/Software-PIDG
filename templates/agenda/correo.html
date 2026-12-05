@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Correo a pacientes · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<h1>Correo a pacientes</h1>
+<section class="tarjeta">
+{% if configurado %}
+  <p>Las citas se envían desde <strong>{{ remitente }}</strong> (servidor <code>{{ servidor }}</code>) a los pacientes que tienen correo,
+  cuando la cita tiene marcada la casilla «Enviar la cita por correo al paciente». Se avisa al agendar, al cambiar fecha, hora u odontólogo, y al cancelar.</p>
+  <p class="nota">El correo lleva fecha, hora, odontólogo{% if direccion %}, dirección{% endif %}{% if telefono %} y teléfono{% endif %} del consultorio. Nunca el motivo ni datos clínicos.
+  Si el paciente responde, la respuesta llega a {{ remitente }} y la contesta una persona.</p>
+  {% if not direccion or not telefono %}<p class="aviso">Falta {% if not direccion %}la dirección (<code>CONSULTORIO_DIRECCION</code>){% endif %}{% if not direccion and not telefono %} y {% endif %}{% if not telefono %}el teléfono (<code>CONSULTORIO_TELEFONO</code>){% endif %} del consultorio: sin eso el correo sale sin esos datos.</p>{% endif %}
+  <form method="post" class="acciones prueba-correo">{% csrf_token %}
+    <input type="email" name="destino" placeholder="tu-correo@gmail.com" value="{{ user.email }}" aria-label="Enviar prueba a" required>
+    <button type="submit">Enviar correo de prueba</button>
+  </form>
+{% else %}
+  <p><strong>No está configurado.</strong> No se envía ningún correo y la casilla no aparece al agendar.</p>
+  <p>Para activarlo hace falta una cuenta Gmail del consultorio con una «contraseña de aplicación» (gratis) y poner
+  <code>CORREO_USUARIO</code> y <code>CORREO_CLAVE</code> en la configuración del servidor. Los pasos están en <code>docs/correo-citas.md</code>.</p>
+{% endif %}
+</section>
+{% if con_error %}
+<section class="tarjeta">
+  <h2>Citas cuyo correo no salió</h2>
+  <ul>{% for c in con_error %}<li><a href="{% url 'agenda:editar' c.pk %}">{{ c.inicio|date:"d/m/Y H:i" }} · {{ c.paciente.nombre_completo }}</a><br><small class="nota">{{ c.correo_error }}</small></li>{% endfor %}</ul>
+  <p class="nota">Para reintentar, abre la cita y guárdala de nuevo con la casilla marcada.</p>
+</section>
+{% endif %}
+{% endblock %}

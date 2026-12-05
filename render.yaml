@@ -40,3 +40,13 @@ services:
         sync: false
       - key: GOOGLE_CALENDAR_CREDENCIALES
         value: /etc/secrets/google-calendar.json
+      # Correo a los pacientes con su cita (opcional, ver docs/correo-citas.md).
+      # Gmail del consultorio con contraseña de aplicación; vacío = no se envía nada.
+      - key: CORREO_USUARIO
+        sync: false
+      - key: CORREO_CLAVE
+        sync: false
+      - key: CONSULTORIO_DIRECCION
+        sync: false
+      - key: CONSULTORIO_TELEFONO
+        sync: false
