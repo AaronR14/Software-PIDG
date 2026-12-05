@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from apps.cuentas.permisos import cualquier_rol, solo_administrador
 from apps.pacientes.models import Paciente
 
-from . import google_calendar
+from . import correo, google_calendar
 from .forms import CitaForm, odontologos
 from .google_calendar import avisar_google
 from .models import Cita, EstadoCita
@@ -169,6 +169,7 @@ def nueva(request):
         cita.save()
         messages.success(request, f"Cita agendada para {cita.paciente.nombre_completo}.")
         avisar_google(request, cita)
+        correo.avisar(request, cita)
         return redirect(_semana_de(cita))
     return render(request, "agenda/form.html", {"form": form})
 
@@ -177,6 +178,7 @@ def nueva(request):
 def editar(request, pk):
     cita = get_object_or_404(Cita.objects.select_related("paciente"), pk=pk)
     inicio_antes = cita.inicio
+    antes = correo.foto(cita)
     form = CitaForm(request.POST or None, instance=cita)
     if request.method == "POST" and form.is_valid():
         cita = form.save(commit=False)
@@ -188,6 +190,7 @@ def editar(request, pk):
             cita.save()
             messages.success(request, "Cita actualizada.")
             avisar_google(request, cita)
+            correo.avisar(request, cita, antes)
             return redirect(_semana_de(cita))
     return render(request, "agenda/form.html", {"form": form, "cita": cita})
 
@@ -202,10 +205,12 @@ def cambiar_estado(request, pk):
     elif nuevo in ESTADOS_DESPUES_DE_INICIO and cita.inicio > timezone.now():
         messages.error(request, "No se puede marcar como atendida o no asistió una cita que aún no empieza.")
     else:
+        antes = correo.foto(cita)
         cita.estado = nuevo
         cita.save(update_fields=["estado"])
         messages.success(request, f"{cita.paciente.nombre_completo}: {cita.get_estado_display().lower()}.")
         avisar_google(request, cita)
+        correo.avisar(request, cita, antes)
     return redirect(_volver(request, _semana_de(cita)))
 
 
@@ -251,6 +256,33 @@ def google(request):
         "correo": google_calendar.correo_cuenta_servicio(),
         "pendientes": futuras.exclude(google_estado="ok").exclude(estado=EstadoCita.CANCELADA).count(),
         "con_error": futuras.filter(google_estado="error").select_related("paciente", "profesional")[:20],
+    })
+
+
+@solo_administrador
+def correo_config(request):
+    """Estado del correo a pacientes y envío de prueba (solo administrador)."""
+    if request.method == "POST":
+        destino = request.POST.get("destino", "").strip()
+        if not destino:
+            messages.error(request, "Escribe a qué correo enviar la prueba.")
+        else:
+            try:
+                correo.probar(destino)
+            except correo.ErrorCorreo as e:
+                messages.error(request, str(e))
+            else:
+                messages.success(request, f"Correo de prueba enviado a {destino}. Revisa esa bandeja (y la de spam).")
+        return redirect("agenda:correo")
+    desde = timezone.now()
+    return render(request, "agenda/correo.html", {
+        "configurado": correo.configurado(),
+        "remitente": settings.CORREO_USUARIO,
+        "servidor": settings.EMAIL_HOST,
+        "direccion": settings.CONSULTORIO_DIRECCION,
+        "telefono": settings.CONSULTORIO_TELEFONO,
+        "con_error": (Cita.objects.filter(inicio__gte=desde, enviar_correo=True).exclude(correo_error="")
+                      .select_related("paciente")[:20]),
     })
 
 

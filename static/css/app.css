@@ -90,7 +90,8 @@ a { color: var(--acento); }
 .formulario legend { font-weight: 600; margin-bottom: .5rem; }
 .campo { display: flex; flex-direction: column; gap: .25rem; margin-bottom: .85rem; }
 .campo input:not([type=checkbox]), .campo select, .campo textarea { padding: .5rem; border: 1px solid var(--borde); border-radius: 6px; font: inherit; }
-.campo.casilla { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: .5rem; }
+.campo.casilla { flex-direction: row-reverse; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .25rem .5rem; }
+.campo.casilla small { flex-basis: 100%; }
 .campo small { color: var(--suave); }
 .campo .error, .con-error label { color: #b42318; }
 
@@ -98,6 +99,7 @@ a { color: var(--acento); }
 .navegador { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 1rem; }
 .ir-a { display: flex; gap: .35rem; align-items: center; margin: 0; }
 .ir-a input { padding: .3rem; border: 1px solid var(--borde); border-radius: 6px; }
+.prueba-correo input[type=email] { flex: 0 1 320px; padding: .5rem .7rem; border: 1px solid var(--borde); border-radius: 6px; font: inherit; }
 .semana { display: grid; grid-template-columns: repeat(var(--dias), minmax(170px, 1fr)); gap: .5rem; overflow-x: auto; padding-bottom: .5rem; }
 .dia { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; box-shadow: var(--sombra); padding: .5rem; min-height: 200px; }
 .dia.hoy { border-color: var(--agua); box-shadow: 0 0 0 2px var(--agua); }

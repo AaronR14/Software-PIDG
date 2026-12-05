@@ -181,6 +181,25 @@ GOOGLE_CALENDAR_CREDENCIALES = os.environ.get("GOOGLE_CALENDAR_CREDENCIALES", ""
 # false = el evento no lleva el motivo de la cita (solo paciente y odontólogo).
 GOOGLE_CALENDAR_DETALLE = _env_bool("GOOGLE_CALENDAR_DETALLE", True)
 
+# Correo a los pacientes con su cita (opcional, ver docs/correo-citas.md).
+# Vacío = no se envía nada y la casilla no aparece. Pensado para una cuenta
+# Gmail del consultorio con "contraseña de aplicación" (gratis, ~500 correos
+# al día). La clave nunca va en el repositorio.
+CORREO_USUARIO = os.environ.get("CORREO_USUARIO", "")
+CORREO_CLAVE = os.environ.get("CORREO_CLAVE", "").replace(" ", "")
+EMAIL_HOST = os.environ.get("CORREO_SERVIDOR", "smtp.gmail.com")
+EMAIL_PORT = int(os.environ.get("CORREO_PUERTO", "587"))
+EMAIL_USE_TLS = EMAIL_PORT != 465
+EMAIL_USE_SSL = EMAIL_PORT == 465
+EMAIL_HOST_USER = CORREO_USUARIO
+EMAIL_HOST_PASSWORD = CORREO_CLAVE
+EMAIL_TIMEOUT = 15
+DEFAULT_FROM_EMAIL = f"{CONSULTORIO_NOMBRE} <{CORREO_USUARIO}>" if CORREO_USUARIO else "webmaster@localhost"
+# Datos que ve el paciente en el correo (nunca datos clínicos).
+CONSULTORIO_DIRECCION = os.environ.get("CONSULTORIO_DIRECCION", "")
+CONSULTORIO_TELEFONO = os.environ.get("CONSULTORIO_TELEFONO", "")
+CONSULTORIO_MAPA = os.environ.get("CONSULTORIO_MAPA", "")  # enlace de Google Maps, opcional
+
 # Sesión: se cierra al cerrar el navegador y a las 8 horas de inactividad.
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_AGE = 8 * 60 * 60

@@ -8,7 +8,7 @@ from . import google_calendar
 from .models import Cita
 
 # Cambios que no afectan al evento del calendario.
-CAMPOS_SIN_EFECTO = {"recordatorio_enviado_en", "notas"}
+CAMPOS_SIN_EFECTO = {"recordatorio_enviado_en", "notas", "enviar_correo"}
 
 
 @receiver(post_save, sender=Cita)

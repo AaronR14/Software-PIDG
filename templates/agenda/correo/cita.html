@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ consultorio }}</title></head>
+<body style="margin:0;padding:0;background:#E9F7F2;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#E9F7F2;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden;font-family:'Nunito Sans',Arial,Helvetica,sans-serif;color:#3E4A5A;">
+  <tr><td style="background:#3E4A5A;padding:20px 28px;">
+    <div style="font-family:Poppins,Arial,Helvetica,sans-serif;font-size:20px;font-weight:600;color:#B0E9D6;line-height:1.2;">Palacios Iucci</div>
+    <div style="font-family:Poppins,Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#ffffff;">Dental Group</div>
+  </td></tr>
+  <tr><td style="padding:28px 28px 8px 28px;font-size:16px;line-height:1.5;">
+    <p style="margin:0 0 12px 0;">Hola, {{ paciente }}:</p>
+    <p style="margin:0 0 20px 0;">{% if tipo == "cancelada" %}Su cita fue <strong>cancelada</strong>:{% elif tipo == "cambio" %}Su cita <strong>cambió</strong>. La nueva fecha es:{% else %}Le confirmamos su cita:{% endif %}</p>
+  </td></tr>
+  <tr><td style="padding:0 28px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{% if tipo == 'cancelada' %}#F4F5F7{% else %}#E9F7F2{% endif %};border-left:4px solid {% if tipo == 'cancelada' %}#9AA3AF{% else %}#95C8B9{% endif %};border-radius:8px;">
+      <tr><td style="padding:16px 20px;font-size:16px;line-height:1.6;">
+        <div style="font-family:Poppins,Arial,Helvetica,sans-serif;font-size:20px;font-weight:600;{% if tipo == 'cancelada' %}text-decoration:line-through;color:#6B7480;{% endif %}">{{ fecha }}</div>
+        <div style="font-size:18px;{% if tipo == 'cancelada' %}text-decoration:line-through;color:#6B7480;{% endif %}">{{ hora }}{% if tipo != "cancelada" %} a {{ hora_fin }}{% endif %}</div>
+        {% if profesional %}<div style="margin-top:6px;">Con <strong>{{ profesional }}</strong></div>{% endif %}
+        {% if direccion and tipo != "cancelada" %}<div style="margin-top:6px;">{{ direccion }}{% if mapa %} · <a href="{{ mapa }}" style="color:#2C6E62;">Ver en el mapa</a>{% endif %}</div>{% endif %}
+        {% if anterior %}<div style="margin-top:10px;font-size:14px;color:#6B7480;">Antes: <span style="text-decoration:line-through;">{{ anterior.fecha }}, {{ anterior.hora }}{% if anterior.profesional %}, con {{ anterior.profesional }}{% endif %}</span></div>{% endif %}
+      </td></tr>
+    </table>
+  </td></tr>
+  {% if tipo != "cancelada" %}
+  <tr><td style="padding:24px 28px 4px 28px;font-size:15px;line-height:1.5;">
+    <p style="margin:0 0 12px 0;font-family:Poppins,Arial,Helvetica,sans-serif;font-weight:600;">Guárdela en su calendario</p>
+    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+      <td style="padding:0 8px 8px 0;"><a href="{{ enlace_google }}" style="display:inline-block;background:#3E4A5A;color:#ffffff;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:8px;">Agregar a Google Calendar</a></td>
+      <td style="padding:0 0 8px 0;"><a href="{{ enlace_outlook }}" style="display:inline-block;background:#ffffff;color:#3E4A5A;text-decoration:none;font-weight:600;padding:10px 17px;border-radius:8px;border:1px solid #3E4A5A;">Agregar a Outlook</a></td>
+    </tr></table>
+    <p style="margin:4px 0 0 0;font-size:14px;color:#6B7480;">En iPhone u otro calendario, abra el archivo adjunto <strong>cita.ics</strong>.{% if tipo == "cambio" %} Ese archivo reemplaza la cita anterior; si la había agregado con un botón, bórrela a mano.{% endif %}</p>
+  </td></tr>
+  {% else %}
+  <tr><td style="padding:20px 28px 0 28px;font-size:14px;line-height:1.5;color:#6B7480;">
+    Si ya la tenía en su calendario, el archivo adjunto <strong>cita.ics</strong> la quita. Si la había agregado con el botón de Google u Outlook, bórrela a mano.
+  </td></tr>
+  {% endif %}
+  <tr><td style="padding:20px 28px 28px 28px;font-size:15px;line-height:1.5;">
+    {% if tipo == "cancelada" %}Para agendar otra fecha{% else %}Si necesita cambiarla{% endif %}, responda este correo{% if telefono %} o llámenos al <a href="tel:{{ telefono|cut:' '|cut:'-' }}" style="color:#2C6E62;">{{ telefono }}</a>{% endif %}.
+  </td></tr>
+  <tr><td style="background:#F4F5F7;padding:16px 28px;font-size:13px;line-height:1.5;color:#6B7480;">
+    <strong style="color:#3E4A5A;">{{ consultorio }}</strong>{% if direccion %}<br>{{ direccion }}{% endif %}{% if telefono %}<br>{{ telefono }}{% endif %}
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{% autoescape off %}Hola, {{ paciente }}:
+
+{% if tipo == "cancelada" %}Su cita en {{ consultorio }} fue cancelada:
+
+  {{ fecha }}, {{ hora }}{% if profesional %}
+  Con {{ profesional }}{% endif %}
+
+Si ya la tenía en su calendario, el archivo adjunto (cita.ics) la quita. Si la había agregado con el botón de Google u Outlook, bórrela a mano.
+Para agendar otra fecha, responda este correo{% if telefono %} o llámenos al {{ telefono }}{% endif %}.
+{% else %}{% if tipo == "cambio" %}Su cita cambió. La nueva fecha es:{% else %}Le confirmamos su cita en {{ consultorio }}:{% endif %}
+
+  {{ fecha }}
+  {{ hora }} a {{ hora_fin }}{% if profesional %}
+  Con {{ profesional }}{% endif %}{% if direccion %}
+  {{ direccion }}{% endif %}
+{% if anterior %}
+  (Antes: {{ anterior.fecha }}, {{ anterior.hora }}{% if anterior.profesional %}, con {{ anterior.profesional }}{% endif %})
+{% endif %}
+Guárdela en su calendario:
+  - Abra el archivo adjunto cita.ics (iPhone, Outlook y la mayoría de los calendarios){% if tipo == "cambio" %}; reemplaza la cita anterior{% endif %}.
+  - Google Calendar: {{ enlace_google }}
+  - Outlook: {{ enlace_outlook }}
+{% if tipo == "cambio" %}  Si la cita anterior la agregó con el botón de Google u Outlook, bórrela a mano.
+{% endif %}
+Si necesita cambiarla, responda este correo{% if telefono %} o llámenos al {{ telefono }}{% endif %}.
+{% endif %}
+{{ consultorio }}{% if direccion %}
+{{ direccion }}{% endif %}{% if telefono %}
+{{ telefono }}{% endif %}
+{% endautoescape %}

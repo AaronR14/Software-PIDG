@@ -48,6 +48,13 @@ class Cita(Auditado):
     google_error = models.CharField(max_length=300, blank=True, editable=False)
     google_sincronizado_en = models.DateTimeField(null=True, blank=True, editable=False)
 
+    # Correo al paciente con la cita y un .ics (ver apps/agenda/correo.py).
+    enviar_correo = models.BooleanField("enviar la cita por correo al paciente", default=False)
+    correo_enviado_en = models.DateTimeField(null=True, blank=True, editable=False)
+    correo_error = models.CharField(max_length=300, blank=True, editable=False)
+    # Versión del .ics: el calendario del paciente reemplaza la cita por la de mayor número.
+    correo_secuencia = models.PositiveIntegerField(default=0, editable=False)
+
     class Meta:
         ordering = ["inicio"]
         indexes = [models.Index(fields=["inicio"])]
