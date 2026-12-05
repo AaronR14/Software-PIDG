@@ -54,3 +54,14 @@ class InicioYPestanasTests(TestCase):
         self.client.force_login(self.rec)
         r = self.client.get(reverse("inicio"))
         self.assertRegex(r.content.decode(), r'css/app\.css\?v=[0-9a-f]{10}"')
+
+
+class FilasClicablesTests(TestCase):
+    def test_fila_de_paciente_abre_su_ficha(self):
+        from apps.pacientes.models import Paciente
+        rec = Usuario.objects.create_user("rec2", password="x-clave-larga-1", rol=Rol.RECEPCION)
+        p = Paciente.objects.create(nombres="Ana", apellidos="Pérez", cedula="V-1")
+        self.client.force_login(rec)
+        r = self.client.get(reverse("pacientes:lista"))
+        self.assertContains(r, f'<tr data-href="{reverse("pacientes:detalle", args=[p.pk])}"', html=False)
+        self.assertContains(r, "js/filas-enlace.js")

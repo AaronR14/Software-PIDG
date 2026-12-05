@@ -18,7 +18,7 @@
   <thead><tr><th>Paciente</th><th>Cédula</th><th>Teléfono</th><th class="num">Saldo pendiente</th></tr></thead>
   <tbody>
   {% for p in pagina %}
-    <tr{% if not p.activo %} class="inactivo"{% endif %}>
+    <tr data-href="{% url 'pacientes:detalle' p.pk %}"{% if not p.activo %} class="inactivo"{% endif %}>
       <td><a href="{% url 'pacientes:detalle' p.pk %}">{{ p.apellidos }}, {{ p.nombres }}</a>{% if not p.activo %} <small>(inactivo)</small>{% endif %}</td>
       <td>{{ p.cedula|default:"—" }}</td>
       <td>{{ p.telefono|default:"—" }}</td>
