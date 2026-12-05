@@ -19,6 +19,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.agenda.forms import ProximaCitaForm, resumen_pendientes
+from apps.agenda import correo
 from apps.agenda.google_calendar import avisar_google
 from apps.agenda.google_calendar import configurado as google_configurado
 from apps.agenda.models import EstadoCita
@@ -266,6 +267,7 @@ def evoluciones(request, pk):
         if cita:
             messages.success(request, f"Próxima cita agendada: {timezone.localtime(cita.inicio):%d/%m/%Y %H:%M} con {cita.profesional}.")
             avisar_google(request, cita)
+            correo.avisar(request, cita)
         return redirect("clinica:evoluciones", paciente.pk)
     lista = (paciente.evoluciones.select_related("profesional", "cita", "anulado_por", "plan")
              .prefetch_related("archivos", "items_realizados__prestacion", "anexos_revisados"))

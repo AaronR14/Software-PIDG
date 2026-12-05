@@ -49,6 +49,7 @@ Pruebas: `python manage.py test tests`
 | `docs/anexos-clinicos.md` | Anexos por especialidad: endodoncia, periodontograma, ortodoncia, cirugía y rehabilitación |
 | `docs/plan-tratamiento.md` | Plan de tratamiento, presupuesto en PDF y cómo cargar la lista de precios |
 | `docs/google-calendar.md` | Agendar la próxima cita desde la evolución y copia de las citas en Google Calendar |
+| `docs/correo-citas.md` | Correo al paciente con su cita (botones de Google/Outlook y .ics) y cómo configurar el Gmail del consultorio |
 | `docs/caja.md` | Cobros, medios de pago, recibo, caja del día, cierre y supuestos |
 | `docs/despliegue-nube.md` | App en cada PC y datos en la nube: costos, seguridad, respaldos e instalación |
 

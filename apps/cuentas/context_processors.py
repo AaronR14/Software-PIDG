@@ -31,6 +31,7 @@ _ZONA_POR_RUTA = {
     "inicio": "semana",
     "agenda:dia": "hoy",
     "agenda:google": "google",
+    "agenda:correo": "correo",
     "clinica:prestaciones": "precios",
     "clinica:prestaciones_precios": "precios",
     "clinica:prestacion_nueva": "precios",
