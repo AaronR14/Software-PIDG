@@ -1,0 +1,31 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<div class="encabezado">
+  <h2>Récipe N.º {{ r.pk|stringformat:"06d" }} {% if r.anulado %}<span class="etiqueta-anulado">Anulado</span>{% endif %}</h2>
+  <div class="acciones">
+    {% for clave, nombre in formatos.items %}<a class="boton{% if not forloop.first %} secundario{% endif %}" href="{% url 'recetas:pdf' paciente.pk r.pk clave %}" target="_blank" rel="noopener">PDF {{ nombre|lower }}</a>{% endfor %}
+  </div>
+</div>
+<p class="nota">{{ r.datos_profesional.nombre|default:r.profesional }} · {{ r.fecha|date:"d/m/Y" }} · emitido el {{ r.creado_en|fecha_hora }}{% if r.evolucion %} · <a href="{% url 'clinica:evoluciones' paciente.pk %}#evolucion-{{ r.evolucion.pk }}">evolución del {{ r.evolucion.fecha|date:"d/m/Y" }}</a>{% endif %} · <a href="{% url 'recetas:recipes' paciente.pk %}">todos los récipes</a></p>
+<p class="nota">Alergias al emitirlo: {{ r.alergias|default:"—" }}</p>
+<div class="rejilla-2">
+  <section class="tarjeta">
+    <h3>Récipe</h3>
+    {% for i in r.items_ordenados %}
+      <p><strong>{{ forloop.counter }}. {{ i.medicamento }}</strong><br><span class="nota">{{ i.presentacion|capfirst }}{% if i.presentacion %} · {% endif %}Cantidad: {{ i.cantidad }}</span></p>
+    {% empty %}<p class="vacio">Sin medicamentos: solo indicaciones.</p>{% endfor %}
+  </section>
+  <section class="tarjeta">
+    <h3>Indicaciones</h3>
+    {% for i in r.items_ordenados %}<p><strong>{{ forloop.counter }}. {{ i.medicamento }}:</strong> {{ i.indicacion }}</p>{% endfor %}
+    {% if r.indicaciones %}
+      {% if r.titulo_indicaciones %}<p><strong>Cuidados después de: {{ r.titulo_indicaciones }}</strong></p>{% endif %}
+      <ul class="indicaciones-lista">{% for vineta, texto in r.lineas_indicaciones %}{% if vineta %}<li>{{ texto }}</li>{% else %}</ul><p>{{ texto }}</p><ul class="indicaciones-lista">{% endif %}{% endfor %}</ul>
+    {% endif %}
+  </section>
+</div>
+<section class="tarjeta">
+  {% if r.anulado %}<p class="nota">Anulado el {{ r.anulado_en|fecha_hora }} por {{ r.anulado_por }}: {{ r.motivo_anulacion }}</p>
+  {% else %}<p class="nota">¿Tiene un error? Anúlalo y <a href="{% url 'recetas:recipe_nuevo' paciente.pk %}">haz uno nuevo</a>.</p>{% url 'recetas:anular' paciente.pk r.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}
+</section>
+{% endblock %}

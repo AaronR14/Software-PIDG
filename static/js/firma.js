@@ -61,6 +61,7 @@
 
     form.addEventListener("submit", function (e) {
       if (e.submitter && e.submitter.hasAttribute("formnovalidate")) return;
+      if (vacio && caja.hasAttribute("data-opcional")) return;
       if (vacio) { e.preventDefault(); if (aviso) aviso.hidden = false; return; }
       campo.value = lienzo.toDataURL("image/png");
     });

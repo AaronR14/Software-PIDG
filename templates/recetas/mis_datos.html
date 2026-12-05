@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% load static %}
+{% block titulo %}Mis datos para récipes · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Mis datos para récipes</h1>
+  <div class="acciones"><a class="boton secundario" href="{% url 'recetas:medicamentos' %}">Medicamentos e indicaciones</a></div>
+</div>
+<p class="nota">Salen en el encabezado y en la firma de tus récipes. Cada récipe guarda una copia el día que se emite: si cambias algo aquí, los ya emitidos no cambian.</p>
+<form method="post" class="formulario receta">
+  {% csrf_token %}
+  <div class="rejilla-2">
+    <section class="tarjeta">
+      <h2>Datos profesionales</h2>
+      <div class="dos-campos">
+        {% with campo=form.prefijo %}{% include "pacientes/_campo.html" %}{% endwith %}
+        {% with campo=form.especialidad %}{% include "pacientes/_campo.html" %}{% endwith %}
+      </div>
+      <div class="dos-campos">
+        {% with campo=form.first_name %}{% include "pacientes/_campo.html" %}{% endwith %}
+        {% with campo=form.last_name %}{% include "pacientes/_campo.html" %}{% endwith %}
+      </div>
+      {% with campo=form.cedula_identidad %}{% include "pacientes/_campo.html" %}{% endwith %}
+      <div class="dos-campos">
+        {% with campo=form.cov %}{% include "pacientes/_campo.html" %}{% endwith %}
+        {% with campo=form.mpps %}{% include "pacientes/_campo.html" %}{% endwith %}
+      </div>
+    </section>
+    <section class="tarjeta">
+      <h2>Mi firma</h2>
+      {% if tiene_firma %}
+        <p class="firma-guardada"><img src="{% url 'recetas:mi_firma' %}" alt="Tu firma guardada" style="max-height:90px"></p>
+        <p class="nota">Para cambiarla, firma de nuevo abajo.</p>
+        <label class="casilla-linea"><input type="checkbox" name="quitar_firma" value="1"> Quitar mi firma (el récipe saldrá con la línea en blanco para firmar a mano)</label>
+      {% else %}
+        <p class="nota">Firma una sola vez; se imprime sobre la línea de firma de tus récipes. Si prefieres firmar cada récipe a mano, déjalo en blanco.</p>
+      {% endif %}
+      {% if error_firma %}<p class="aviso error">{{ error_firma }}</p>{% endif %}
+      <div class="recuadro-firma" data-firma data-opcional>
+        <canvas aria-label="Recuadro para firmar"></canvas>
+        <span class="linea-firma" aria-hidden="true">Firme aquí</span>
+        <button type="button" class="mini borrar-firma" data-borrar>Borrar y repetir</button>
+      </div>
+      <input type="hidden" name="trazo">
+    </section>
+  </div>
+  <div class="acciones"><button type="submit">Guardar</button></div>
+</form>
+<script src="{% static 'js/firma.js' %}?v={{ VERSION_ESTILOS }}" defer></script>
+{% endblock %}

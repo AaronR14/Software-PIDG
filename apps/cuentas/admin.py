@@ -8,7 +8,9 @@ from .models import Usuario
 class UsuarioAdmin(UserAdmin):
     list_display = ("username", "first_name", "last_name", "rol", "porcentaje_clinica", "is_active")
     list_filter = ("rol", "is_active")
-    fieldsets = UserAdmin.fieldsets + (("Consultorio", {"fields": ("rol", "porcentaje_clinica")}),)
+    fieldsets = UserAdmin.fieldsets + (("Consultorio", {"fields": ("rol", "porcentaje_clinica")}),
+                                          ("Datos para récipes", {"fields": ("prefijo", "especialidad",
+                                                                             "cedula_identidad", "cov", "mpps")}))
     add_fieldsets = UserAdmin.add_fieldsets + (("Consultorio", {"fields": ("rol", "first_name", "last_name")}),)
 
 

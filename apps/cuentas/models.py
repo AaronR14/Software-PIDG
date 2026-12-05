@@ -24,6 +24,17 @@ class Usuario(AbstractUser):
         help_text="Parte de lo que cobra este odontólogo que queda para la clínica (0 a 100).",
     )
 
+    # Datos profesionales que salen en los récipes e indicaciones.
+    prefijo = models.CharField("tratamiento", max_length=20, default="Od.", blank=True,
+                               help_text="Va antes del nombre en el récipe: Od., Dr., Dra., Esp.")
+    especialidad = models.CharField(max_length=120, blank=True, help_text="Ej.: Endodoncista, Ortodoncista.")
+    cedula_identidad = models.CharField("cédula de identidad", max_length=20, blank=True)
+    cov = models.CharField("N.º COV", max_length=20, blank=True,
+                           help_text="Inscripción en el Colegio de Odontólogos de Venezuela.")
+    mpps = models.CharField("N.º MPPS (antes MSDS)", max_length=20, blank=True,
+                            help_text="Registro en el Ministerio del Poder Popular para la Salud.")
+    firma_recipe = models.BinaryField("firma para récipes (PNG)", null=True, blank=True, editable=False)
+
     class Meta:
         verbose_name = "usuario"
         verbose_name_plural = "usuarios"
@@ -38,6 +49,21 @@ class Usuario(AbstractUser):
 
     def __str__(self):
         return self.get_full_name() or self.username
+
+    @property
+    def nombre_profesional(self):
+        return " ".join(x for x in (self.prefijo.strip(), str(self)) if x)
+
+    @property
+    def registros_profesionales(self):
+        """'C.I. V-123 · COV 4567 · MPPS 8910' con lo que esté cargado."""
+        partes = [(f"C.I. {self.cedula_identidad}" if self.cedula_identidad else ""),
+                  (f"COV {self.cov}" if self.cov else ""), (f"MPPS {self.mpps}" if self.mpps else "")]
+        return " · ".join(p for p in partes if p)
+
+    @property
+    def faltan_datos_recipe(self):
+        return [n for n, v in (("COV", self.cov), ("MPPS", self.mpps), ("firma", self.firma_recipe)) if not v]
 
 
 class RegistroAcceso(models.Model):
