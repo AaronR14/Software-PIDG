@@ -164,6 +164,7 @@ def _con_color(registros):
     mapa = HallazgoOdontograma.mapa()
     for r in registros:
         r.color = odontograma.color_de(r, mapa)
+        r.estilo = odontograma.estilo_muestra(r.color)
     return registros
 
 

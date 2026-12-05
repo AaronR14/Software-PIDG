@@ -21,6 +21,22 @@ from django.utils.safestring import mark_safe
 from . import fdi
 
 COLORES = {"diagnostico": "#d92d20", "realizado": "#1f5fbf", "existente": "#1a7f37"}
+ROJO, AZUL = COLORES["diagnostico"], COLORES["realizado"]
+
+# Color especial: relleno azul con borde rojo (restauración en mal estado).
+MAL_ESTADO = "azul-rojo"
+
+
+def trazo(color):
+    """Color para líneas y letras (X, círculo, abreviatura)."""
+    return ROJO if color == MAL_ESTADO else color
+
+
+def estilo_muestra(color):
+    """CSS de la muestra de color en tablas y listas."""
+    if color == MAL_ESTADO:
+        return f"background:{AZUL};box-shadow:inset 0 0 0 2px {ROJO}"
+    return f"background:{color}"
 
 LADO = 40            # tamaño del cuadro del diente
 PASO = 46            # distancia entre dientes
@@ -111,28 +127,33 @@ def _diente_svg(diente, x, y, superior, estado, interactivo):
     num_y = -6 if superior else LADO + 14
     txt_y = LADO + 13 if superior else -5
     partes.append(f'<text class="num" x="{LADO / 2}" y="{num_y}" text-anchor="middle">{diente}</text>')
-    for pos, puntos in POLIGONOS.items():
+    # Las caras en mal estado se dibujan al final para que su borde rojo quede encima.
+    orden = sorted(POLIGONOS.items(), key=lambda par: bool(estado) and estado["caras"].get(caras[par[0]]) == MAL_ESTADO)
+    for pos, puntos in orden:
         cara = caras[pos]
         relleno = estado["caras"].get(cara, "#ffffff") if estado else "#ffffff"
+        extra = ""
+        if relleno == MAL_ESTADO:
+            relleno, extra = AZUL, f' style="stroke:{ROJO};stroke-width:2.5;stroke-linejoin:round"'
         titulo = f"{diente} · {fdi.CARAS[cara]}"
         partes.append(
-            f'<polygon class="cara" data-cara="{cara}" points="{puntos}" fill="{relleno}">'
+            f'<polygon class="cara" data-cara="{cara}" points="{puntos}" fill="{relleno}"{extra}>'
             f"<title>{escape(titulo)}</title></polygon>"
         )
     if estado:
         if estado["circulo"]:
             partes.append(f'<circle cx="{LADO / 2}" cy="{LADO / 2}" r="{LADO / 2 + 3}" fill="none" '
-                          f'stroke="{estado["circulo"]}" stroke-width="2.5" pointer-events="none"/>')
+                          f'stroke="{trazo(estado["circulo"])}" stroke-width="2.5" pointer-events="none"/>')
         if estado["x"]:
             partes.append(f'<path d="M-2,-2 L{LADO + 2},{LADO + 2} M{LADO + 2},-2 L-2,{LADO + 2}" '
-                          f'stroke="{estado["x"]}" stroke-width="3" pointer-events="none"/>')
+                          f'stroke="{trazo(estado["x"])}" stroke-width="3" pointer-events="none"/>')
         if estado["textos"]:
             abrevs = estado["textos"][:3]
             ancho = LADO / len(abrevs)
             for i, (abrev, color) in enumerate(abrevs):
                 partes.append(
                     f'<text class="abrev" x="{ancho * i + ancho / 2}" y="{txt_y}" text-anchor="middle" '
-                    f'fill="{color}">{escape(abrev)}</text>'
+                    f'fill="{trazo(color)}">{escape(abrev)}</text>'
                 )
     partes.append("</g>")
     return "".join(partes)
