@@ -461,6 +461,13 @@ button.grande { width: 100%; padding: .9rem; font-size: 1.1rem; border-radius: 1
 .receta .dos-campos > .campo { min-width: 0; }
 .indicaciones-lista { margin: .3rem 0 0; padding-left: 1.2rem; }
 .indicaciones-lista li { margin-bottom: .3rem; }
+/* Órdenes de laboratorio */
+.tres-campos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 .75rem; }
+@media (max-width: 700px) { .tres-campos, .dos-campos { grid-template-columns: 1fr; } }
+.casillas-lab .etiqueta-campo { display: block; font-weight: 600; margin-bottom: .3rem; }
+.casillas-lab > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .25rem .75rem; }
+.casillas-lab label { font-weight: 400; display: flex; gap: .4rem; align-items: center; }
+.etiqueta-lab { font-size: .7rem; padding: .05rem .4rem; border-radius: 999px; background: #dbeafe; color: #1e40af; font-weight: 700; margin-right: .3rem; white-space: nowrap; }
 
 /* ---- Controles (recall) ---- */
 .zonas .contador, .pestanas-controles .contador { display: inline-block; min-width: 1.3em; padding: 0 .35rem; margin-left: .2rem; border-radius: 999px; background: #c2410c; color: #fff; font-size: .72rem; font-weight: 700; line-height: 1.35rem; text-align: center; }
@@ -490,3 +497,8 @@ a.telefono { font-weight: 700; white-space: nowrap; }
 .estado.control-descartado { background: #f3f4f6; color: var(--suave); }
 .control-evol .dos-campos > .campo { min-width: 0; }
 .control-evol .dos-campos input { width: 100%; box-sizing: border-box; }
+/* Órdenes de exámenes de laboratorio */
+.grupos-examenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .75rem 1rem; margin-bottom: .75rem; }
+.grupos-examenes fieldset { border: 1px solid var(--borde); border-radius: 10px; padding: .4rem .8rem .6rem; margin: 0; }
+.grupos-examenes legend { font-family: var(--titulos); font-weight: 600; color: var(--acento); padding: 0 .3rem; }
+.grupos-examenes label { display: flex; gap: .45rem; align-items: center; padding: .15rem 0; font-weight: 400; }

@@ -1,0 +1,27 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<div class="encabezado">
+  <h2>Exámenes de laboratorio</h2>
+  <div class="acciones"><a class="boton" href="{% url 'examenes:orden_nueva' paciente.pk %}">Nueva orden de exámenes</a></div>
+</div>
+<section class="tarjeta">
+  <div class="tabla-envoltura">
+  <table class="tabla">
+    <thead><tr><th>N.º</th><th>Fecha</th><th>Exámenes</th><th>Motivo</th><th>Odontólogo</th><th></th></tr></thead>
+    <tbody>
+    {% for o in ordenes %}
+    <tr class="{% if o.anulado %}anulado{% endif %}" data-href="{% url 'examenes:orden' paciente.pk o.pk %}">
+      <td><a href="{% url 'examenes:orden' paciente.pk o.pk %}">{{ o.pk|stringformat:"06d" }}</a></td>
+      <td>{{ o.fecha|date:"d/m/Y" }}</td>
+      <td>{{ o.resumen }}</td>
+      <td>{{ o.motivo|default:"—" }}</td>
+      <td>{{ o.profesional }}</td>
+      <td>{% if o.anulado %}<span class="etiqueta-anulado">Anulada</span>{% else %}<a href="{% url 'examenes:orden_pdf' paciente.pk o.pk %}" target="_blank" rel="noopener">PDF</a>{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="6" class="vacio">Sin órdenes de exámenes.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+<p class="nota"><a href="{% url 'examenes:lista' %}">Lista de exámenes</a> · <a href="{% url 'recetas:mis_datos' %}">Mis datos y firma</a> (los mismos de los récipes)</p>
+{% endblock %}

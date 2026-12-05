@@ -1,0 +1,29 @@
+categoria;nombre;preoperatorio
+hematologia;Hematología completa;1
+hematologia;Contaje de plaquetas;0
+hematologia;Velocidad de sedimentación globular (VSG);0
+hematologia;Grupo sanguíneo y factor Rh;0
+coagulacion;Tiempo de protrombina (PT);1
+coagulacion;Tiempo parcial de tromboplastina (PTT);1
+coagulacion;INR;0
+coagulacion;Fibrinógeno;0
+coagulacion;Tiempo de sangría;0
+quimica;Glicemia en ayunas;1
+quimica;Glicemia posprandial;0
+quimica;Hemoglobina glicosilada (HbA1c);0
+quimica;Urea;1
+quimica;Creatinina;1
+quimica;Calcio;0
+quimica;Fósforo;0
+quimica;Fosfatasa alcalina;0
+quimica;Perfil lipídico;0
+quimica;Transaminasas (TGO / TGP);0
+quimica;Vitamina D;0
+serologia;VIH;1
+serologia;VDRL;1
+serologia;Hepatitis B (HBsAg);0
+serologia;Hepatitis C (anti-VHC);0
+hormonas;TSH;0
+hormonas;Prueba de embarazo (β-HCG);0
+orina;Examen de orina;0
+otros;Cultivo y antibiograma;0

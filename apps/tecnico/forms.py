@@ -1,0 +1,53 @@
+from django import forms
+
+from apps.cuentas.models import Rol, Usuario
+
+from .models import ADJUNTOS, Tecnico, OrdenTecnico
+
+FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+HORA = forms.TimeInput(attrs={"type": "time", "step": 900}, format="%H:%M")
+
+
+class OrdenForm(forms.ModelForm):
+    adjuntos = forms.MultipleChoiceField(choices=ADJUNTOS, required=False, label="Se envía",
+                                         widget=forms.CheckboxSelectMultiple)
+
+    class Meta:
+        model = OrdenTecnico
+        fields = ["tecnico", "odontologo", "item_plan", "trabajo", "dientes", "material", "color", "adjuntos",
+                  "instrucciones", "fecha_orden", "entrega_fecha", "entrega_hora"]
+        widgets = {
+            "trabajo": forms.TextInput(attrs={"list": "lista-trabajos", "autocomplete": "off"}),
+            "material": forms.TextInput(attrs={"list": "lista-materiales", "autocomplete": "off"}),
+            "dientes": forms.TextInput(attrs={"placeholder": "Ej.: 16 o 11, 21", "inputmode": "numeric"}),
+            "color": forms.TextInput(attrs={"placeholder": "Ej.: A2"}),
+            "instrucciones": forms.Textarea(attrs={"rows": 4, "placeholder": "Forma, anatomía, márgenes, "
+                                                   "translucidez, ajustes… lo que el técnico debe saber."}),
+            "fecha_orden": FECHA, "entrega_fecha": FECHA, "entrega_hora": HORA,
+        }
+
+    def __init__(self, *args, paciente=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        activos = Tecnico.objects.filter(activo=True)
+        if self.instance.pk:
+            activos = Tecnico.objects.filter(pk=self.instance.laboratorio_id) | activos
+        self.fields["tecnico"].queryset = activos.distinct()
+        self.fields["tecnico"].empty_label = "Elige el técnico dental"
+        self.fields["odontologo"].queryset = Usuario.objects.filter(rol=Rol.ODONTOLOGO, is_active=True)
+        from apps.clinica.models import ItemPlan
+
+        items = ItemPlan.objects.vigentes().filter(plan__paciente=paciente).exclude(plan__estado="no_aceptado").select_related(
+            "prestacion", "plan")
+        self.fields["item_plan"].queryset = items
+        self.fields["item_plan"].required = False
+        self.fields["item_plan"].empty_label = "Ninguno"
+        self.fields["item_plan"].label_from_instance = lambda i: (
+            f"{i.prestacion.nombre}{f' · {i.diente}' if i.diente else ''} ({i.plan.nombre}, {i.plan.creado_en:%d/%m/%Y})")
+        self.fields["item_plan"].help_text = "Para ver la orden junto al tratamiento en el plan."
+
+
+class TecnicoForm(forms.ModelForm):
+    class Meta:
+        model = Tecnico
+        fields = ["nombre", "contacto", "telefono", "correo", "direccion", "dias_habituales", "notas", "activo"]
+        widgets = {"notas": forms.Textarea(attrs={"rows": 3})}
