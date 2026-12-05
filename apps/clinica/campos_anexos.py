@@ -13,9 +13,9 @@ Tablas especiales (no son campos sueltos):
     conductos=True        tabla de conductos con longitudes de trabajo (endodoncia)
     periodontograma=True  periodontograma completo (periodoncia)
 
-`copiar_excepto`: al crear un anexo nuevo del mismo tipo (y del mismo diente,
-si el anexo es por diente) se parte de lo que se anotó la vez anterior, salvo
-estas claves, que son propias de cada sesión.
+Cada anexo (tipo + diente) es un solo ítem que se actualiza: «Actualizar» abre
+el formulario con todo lo anotado y guarda una versión nueva (la vieja queda en
+el historial del anexo).
 """
 
 from dataclasses import dataclass, field
@@ -488,7 +488,6 @@ class TipoAnexo:
     diente: str = "no"  # "obligatorio", "opcional" o "no"
     conductos: bool = False
     periodontograma: bool = False
-    copiar_excepto: tuple = ()
     descripcion: str = ""
     extra: dict = field(default_factory=dict)
 
@@ -504,12 +503,10 @@ ESPECIALIDADES = [
 TIPOS = [
     TipoAnexo(
         "endodoncia", "Endodoncia", "endodoncia", ENDODONCIA, diente="obligatorio", conductos=True,
-        copiar_excepto=("sesion", "anestesia", "etapas", "complicaciones", "indicaciones", "obturacion_rx"),
         descripcion="Dolor, examen, pruebas de sensibilidad, Rx, diagnóstico AAE, conductos y longitudes de trabajo.",
     ),
     TipoAnexo(
         "periodoncia", "Periodontograma", "periodoncia", PERIODONCIA, periodontograma=True,
-        copiar_excepto=tuple(c.clave for s in PERIODONCIA for c in s.campos),
         descripcion="Sondaje, margen gingival, nivel de inserción, sangrado, placa, movilidad y furcas; "
                     "diagnóstico AAP/EFP 2017.",
     ),
@@ -519,8 +516,6 @@ TIPOS = [
     ),
     TipoAnexo(
         "ortodoncia_control", "Ortodoncia: control", "ortodoncia", ORTODONCIA_CONTROL,
-        copiar_excepto=("cambio_arco", "brackets", "molestias", "avance", "proximo_paso", "alineador",
-                        "desgaste_interproximal", "otros_ajustes"),
         descripcion="Arcos, elásticos y ajustes de cada visita.",
     ),
     TipoAnexo(
@@ -529,12 +524,21 @@ TIPOS = [
     ),
     TipoAnexo(
         "rehabilitacion", "Rehabilitación", "rehabilitacion", REHABILITACION, diente="opcional",
-        copiar_excepto=("etapa", "verificado", "envio", "entrega", "indicaciones"),
         descripcion="Coronas, puentes, carillas y prótesis: etapa, materiales, impresión, color y cementación.",
     ),
 ]
 
 TIPOS_POR_CLAVE = {t.clave: t for t in TIPOS}
+
+# Qué se muestra en la columna «Resumen» de la lista de anexos (si están vacíos, lo primero anotado).
+RESUMEN = {
+    "endodoncia": ("dx_pulpar", "dx_periapical", "tratamiento", "sesion"),
+    "periodoncia": ("diagnostico_texto", "condicion", "momento"),
+    "ortodoncia_inicio": ("aparatologia", "diagnostico"),
+    "ortodoncia_control": ("arco_sup", "arco_inf", "avance"),
+    "cirugia": ("procedimiento", "dientes", "indicacion"),
+    "rehabilitacion": ("tipo_trabajo", "dientes", "etapa", "material"),
+}
 CHOICES = [(t.clave, t.nombre) for t in TIPOS]
 
 
