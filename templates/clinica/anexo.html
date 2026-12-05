@@ -11,7 +11,7 @@
     </div>
   </div>
   <p class="nota">{{ anexo.fecha|date:"d/m/Y" }} · {{ anexo.profesional }}{% if anexo.reemplazado and not anexo.anulado %} · <strong>esta es una versión anterior</strong>{% endif %}{% if revisiones %} · corroborado al día en {{ revisiones|length }} sesión{{ revisiones|length|pluralize:"es" }}, la última el {{ revisiones.0.fecha|date:"d/m/Y" }}{% endif %}</p>
-  {% if anexo.anulado %}<p class="aviso error">Anulado el {{ anexo.anulado_en|date:"d/m/Y H:i" }} por {{ anexo.anulado_por }}: {{ anexo.motivo_anulacion }}</p>{% endif %}
+  {% if anexo.anulado %}<p class="aviso error">Anulado el {{ anexo.anulado_en|fecha_hora }} por {{ anexo.anulado_por }}: {{ anexo.motivo_anulacion }}</p>{% endif %}
 
   {% if config.periodontograma %}
   <h3>Periodontograma</h3>

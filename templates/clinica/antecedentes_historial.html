@@ -5,7 +5,7 @@
   <p class="nota">Cada vez que se guardan los antecedentes queda una versión. La primera de la lista es la vigente.</p>
   {% for v in versiones %}
   <details class="version" {% if forloop.first %}open{% endif %}>
-    <summary>{{ v.creado_en|date:"d/m/Y H:i" }}{% if v.creado_por %} · {{ v.creado_por }}{% endif %}{% if forloop.first %} · <strong>vigente</strong>{% endif %}</summary>
+    <summary>{{ v.creado_en|fecha_hora }}{% if v.creado_por %} · {{ v.creado_por }}{% endif %}{% if forloop.first %} · <strong>vigente</strong>{% endif %}</summary>
     {% include "clinica/_datos.html" with secciones=v.secciones_con_valores %}
   </details>
   {% empty %}

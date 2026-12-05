@@ -17,6 +17,7 @@ from django.utils import timezone
 from apps.cuentas.mixins import Anulable, AnulableQuerySet, Auditado
 
 from . import campos_anexos, campos_ficha, fdi
+from apps.cuentas.formato import fecha_hora
 
 CERO = Decimal("0")
 DINERO = dict(max_digits=12, decimal_places=2, validators=[MinValueValidator(CERO)])
@@ -178,7 +179,7 @@ class Antecedentes(FichaConDatos, Auditado):
         get_latest_by = ["creado_en", "id"]
 
     def __str__(self):
-        return f"Antecedentes de {self.paciente} · {timezone.localtime(self.creado_en):%d/%m/%Y %H:%M}"
+        return f"Antecedentes de {self.paciente} · {fecha_hora(self.creado_en)}"
 
     def save(self, *args, **kwargs):
         if self.pk:

@@ -373,7 +373,7 @@ tr[data-href]:hover > td { background: var(--menta-suave); }
 .fecha-con-calendario input { flex: 1; width: 9.5em; padding-right: 2.1rem !important; }
 .cal-boton { position: absolute; right: 3px; background: none; color: var(--suave); padding: .25rem .35rem; border-radius: 6px; line-height: 0; }
 .cal-boton:hover { background: var(--menta-suave); color: var(--pizarra); }
-input.campo-hora { width: 6.5em; }
+input.campo-hora { width: 8.5em; }
 .campo input.campo-hora { width: auto; }
 .fecha-y-hora { display: flex; gap: .5rem; }
 .fecha-y-hora .fecha-con-calendario { flex: 1; }

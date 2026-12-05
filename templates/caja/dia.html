@@ -13,7 +13,7 @@
 </div>
 
 {% if cierre %}
-<p class="aviso cerrada">Caja cerrada por {{ cierre.creado_por }} el {{ cierre.creado_en|date:"d/m/Y H:i" }}. No se pueden registrar ni anular pagos de este día.</p>
+<p class="aviso cerrada">Caja cerrada por {{ cierre.creado_por }} el {{ cierre.creado_en|fecha_hora }}. No se pueden registrar ni anular pagos de este día.</p>
 {% endif %}
 
 <div class="cifras">
@@ -57,7 +57,7 @@
     <tbody>
       {% for p in pagos %}
       <tr data-href="{% url 'caja:pago' p.pk %}" class="{% if p.anulado %}anulado{% endif %}">
-        <td>{{ p.fecha|time:"H:i" }}</td>
+        <td>{{ p.fecha|hora }}</td>
         <td><a href="{% url 'caja:pago' p.pk %}">{{ p.numero }}</a></td>
         <td><a href="{% url 'caja:cuenta' p.paciente_id %}">{{ p.paciente }}</a></td>
         <td>{{ p.get_medio_display }}</td>
@@ -95,7 +95,7 @@
     <button type="submit">Cerrar la caja del {{ dia|date:"d/m" }}</button>
   </form>
   {% endif %}
-  {% for c in cierres_anulados %}<p class="nota">Cierre de las {{ c.creado_en|date:"H:i" }} reabierto por {{ c.anulado_por }} el {{ c.anulado_en|date:"d/m H:i" }}: {{ c.motivo_anulacion }}</p>{% endfor %}
+  {% for c in cierres_anulados %}<p class="nota">Cierre de las {{ c.creado_en|hora }} reabierto por {{ c.anulado_por }} el {{ c.anulado_en|fecha_hora:"d/m" }}: {{ c.motivo_anulacion }}</p>{% endfor %}
 </section>
 
 <div class="rejilla-2 no-imprimir">

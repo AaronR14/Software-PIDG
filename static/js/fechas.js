@@ -2,9 +2,10 @@
 //
 // Chrome y Edge dibujan <input type="date"> y "time" según el idioma del sistema
 // (mm/dd/yyyy y AM/PM), sin importar el lang de la página. Aquí cada uno se reemplaza
-// por un campo de texto dd/mm/aaaa (con calendario propio) o hh:mm de 24 horas. El
+// por un campo de texto dd/mm/aaaa (con calendario propio) o una hora con a. m./p. m. El
 // campo original queda oculto con el mismo nombre y sigue enviando el valor como antes
 // (aaaa-mm-dd, hh:mm), así que el servidor no cambia. Sin JavaScript se ve el nativo.
+// La hora se muestra en 12 horas con a. m. / p. m. (9:30 a. m.).
 //
 // También traduce los avisos de validación del navegador ("Please fill out this field").
 (function () {
@@ -31,17 +32,28 @@
     return d.getDate() === +m[1] && d.getMonth() === +m[2] - 1 ? d : undefined;
   }
 
-  // "9", "930", "9:30", "14.30", "2:30 pm" → "09:30"; null si vacía; undefined si no vale.
+  // Lo que se envía (24 h, "14:30") → lo que se ve ("2:30 p. m.").
+  function aDoce(v) {
+    var m = /^(\d{2}):(\d{2})/.exec(v || "");
+    if (!m) return "";
+    var h = +m[1];
+    return (h % 12 || 12) + ":" + m[2] + (h < 12 ? " a. m." : " p. m.");
+  }
+
+  // "9:30 a. m.", "2:30 pm", "930", "14:30" → "09:30" / "14:30"; null si vacía; undefined si no vale.
+  // Sin a. m./p. m., de 1 a 6 se entiende de la tarde (el consultorio no atiende de madrugada).
   function leerHora(t) {
     t = (t || "").trim().toLowerCase();
     if (!t) return null;
-    var pm = /p\.?\s*m\.?$/.test(t), am = /a\.?\s*m\.?$/.test(t);
-    t = t.replace(/[ap]\.?\s*m\.?$/, "").trim();
+    var pm = /p\.?\s*m?\.?$/.test(t), am = /a\.?\s*m?\.?$/.test(t);
+    t = t.replace(/[ap]\.?\s*m?\.?$/, "").trim();
     var m = /^(\d{1,2})(?:\D+(\d{2}))?$/.exec(t) || /^(\d{1,2})(\d{2})$/.exec(t);
     if (!m) return undefined;
     var h = +m[1], mi = m[2] ? +m[2] : 0;
+    if ((pm || am) && (h < 1 || h > 12)) return undefined;
     if (pm && h < 12) h += 12;
     if (am && h === 12) h = 0;
+    if (!pm && !am && h >= 1 && h <= 6) h += 12;
     if (h > 23 || mi > 59) return undefined;
     return dos(h) + ":" + dos(mi);
   }
@@ -176,7 +188,7 @@
     horasSugeridas = document.createElement("datalist");
     horasSugeridas.id = "horas-sugeridas";
     for (var m = 7 * 60; m <= 21 * 60; m += 15) {
-      var o = document.createElement("option"); o.value = dos(Math.floor(m / 60)) + ":" + dos(m % 60);
+      var o = document.createElement("option"); o.value = aDoce(dos(Math.floor(m / 60)) + ":" + dos(m % 60));
       horasSugeridas.appendChild(o);
     }
     document.body.appendChild(horasSugeridas);
@@ -186,16 +198,15 @@
   function campoHora(original) {
     var visible = document.createElement("input");
     visible.type = "text";
-    visible.inputMode = "numeric";
     visible.autocomplete = "off";
-    visible.placeholder = "hh:mm";
-    visible.value = (original.value || "").slice(0, 5);
+    visible.placeholder = "9:30 a. m.";
+    visible.value = aDoce(original.value);
     visible.setAttribute("list", listaHoras());
     copiar(original, visible);
     visible.classList.add("campo-hora");
     function sincronizar(final) {
-      var h = validar(visible, leerHora, "Hora no válida. Escríbela en 24 horas, por ejemplo 09:30 o 15:00.");
-      if (final && h) visible.value = h;
+      var h = validar(visible, leerHora, "Hora no válida. Escríbela así: 9:30 a. m. o 3:00 p. m.");
+      if (final && h) visible.value = aDoce(h);
       original.value = h || "";
     }
     visible.addEventListener("input", function () { sincronizar(false); });

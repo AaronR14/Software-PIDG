@@ -9,7 +9,7 @@
   {% for ex in examenes %}
   <details class="version{% if ex.anulado %} anulado{% endif %}" {% if forloop.first and not ex.anulado %}open{% endif %}>
     <summary>{{ ex.fecha|date:"d/m/Y" }} · {{ ex.profesional }}{% if ex.anulado %} · <span class="etiqueta-anulado">Anulado</span>{% endif %}</summary>
-    {% if ex.anulado %}<p class="nota">Anulado el {{ ex.anulado_en|date:"d/m/Y H:i" }} por {{ ex.anulado_por }}: {{ ex.motivo_anulacion }}</p>{% endif %}
+    {% if ex.anulado %}<p class="nota">Anulado el {{ ex.anulado_en|fecha_hora }} por {{ ex.anulado_por }}: {{ ex.motivo_anulacion }}</p>{% endif %}
     {% include "clinica/_datos.html" with secciones=ex.secciones_con_valores %}
     {% if not ex.anulado %}{% url 'clinica:examen_anular' paciente.pk ex.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}
   </details>

@@ -75,3 +75,21 @@ class FechasEnEspanolTests(TestCase):
         self.assertContains(r, "js/fechas.js")
         # El servidor sigue recibiendo aaaa-mm-dd y hh:mm (el script solo cambia lo que se ve).
         self.assertContains(r, 'type="date"')
+
+
+class Hora12Tests(TestCase):
+    def test_formatos(self):
+        from datetime import datetime, time
+
+        from django.template import Context, Template
+
+        from apps.cuentas.formato import fecha_hora, hora12, rango_horas
+        self.assertEqual(hora12(time(9, 30)), "9:30 a. m.")
+        self.assertEqual(hora12(time(12, 0)), "12:00 p. m.")
+        self.assertEqual(hora12(time(0, 5)), "12:05 a. m.")
+        self.assertEqual(hora12(time(15, 0)), "3:00 p. m.")
+        self.assertEqual(fecha_hora(datetime(2026, 12, 4, 14, 15)), "04/12/2026 2:15 p. m.")
+        self.assertEqual(rango_horas(time(9, 0), time(9, 45)), "9:00–9:45 a. m.")
+        self.assertEqual(rango_horas(time(11, 30), time(12, 15)), "11:30 a. m.–12:15 p. m.")
+        t = Template('{{ h|hora }} · {{ d|fecha_hora:"D j/m" }}')
+        self.assertEqual(t.render(Context({"h": time(16, 0), "d": datetime(2026, 12, 4, 8, 0)})), "4:00\u00a0p.\u00a0m. · vie 4/12 8:00\u00a0a.\u00a0m.")

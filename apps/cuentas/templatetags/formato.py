@@ -1,0 +1,30 @@
+from django import template
+
+from apps.cuentas import formato
+
+register = template.Library()
+
+# En pantalla, "p. m." no se corta entre líneas: espacios no separables entre la hora y el sufijo.
+_NBSP = "\u00a0"
+
+
+def _junto(texto):
+    return texto.replace(" a. m.", _NBSP + "a." + _NBSP + "m.").replace(" p. m.", _NBSP + "p." + _NBSP + "m.")
+
+
+@register.filter
+def hora(valor):
+    """{{ cita.inicio|hora }} → 9:30 a. m."""
+    return _junto(formato.hora12(valor))
+
+
+@register.filter
+def fecha_hora(valor, fmt="d/m/Y"):
+    """{{ pago.fecha|fecha_hora }} → 04/12/2026 9:30 a. m.; acepta otro formato de fecha."""
+    return _junto(formato.fecha_hora(valor, fmt))
+
+
+@register.filter
+def rango_horas(inicio, fin):
+    """{{ c.inicio|rango_horas:c.fin }} → 9:00–9:45 a. m."""
+    return _junto(formato.rango_horas(inicio, fin))

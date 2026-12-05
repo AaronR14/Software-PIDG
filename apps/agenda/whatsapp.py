@@ -11,6 +11,7 @@ from urllib.parse import quote
 from django.conf import settings
 from django.utils import timezone
 from django.utils.formats import date_format
+from apps.cuentas.formato import hora12
 
 
 def normalizar_telefono(telefono, codigo_pais=None):
@@ -41,7 +42,7 @@ def normalizar_telefono(telefono, codigo_pais=None):
 def mensaje_recordatorio(cita):
     inicio = timezone.localtime(cita.inicio)
     dia = date_format(inicio, r"l j \d\e F")
-    hora = date_format(inicio, "H:i")
+    hora = hora12(inicio)
     return (
         f"Hola {cita.paciente.nombres}, le recordamos su cita en {settings.CONSULTORIO_NOMBRE} "
         f"el {dia} a las {hora}. Por favor, responda SÍ para confirmar o avísenos si necesita "
