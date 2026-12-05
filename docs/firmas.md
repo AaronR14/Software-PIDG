@@ -53,16 +53,17 @@ Para que el teléfono abra el enlace, tiene que poder llegar al programa:
 
 - **En la nube (Render)**: funciona desde cualquier lugar, sin configurar nada.
 - **Hoy, en una sola PC (`127.0.0.1`)**: el teléfono no puede llegar. La pantalla del QR lo avisa.
-- **En la red del consultorio**: con el teléfono en la misma Wi-Fi que la PC donde corre el programa:
+- **En la red del consultorio**, con el teléfono en la misma Wi-Fi que la PC donde corre el programa, basta con
+  abrirlo así:
 
   ```bash
-  # IP de la PC: ipconfig (Windows) o ip addr (Linux/macOS); por ejemplo 192.168.1.20
-  set DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,192.168.1.20
-  set CONSULTORIO_URL_FIRMAS=http://192.168.1.20:8000
   python manage.py runserver 0.0.0.0:8000
   ```
 
-  (En Linux/macOS, `export` en lugar de `set`.) Puede que el firewall de Windows pida permiso la primera vez.
+  El programa detecta la IP de la PC en la Wi-Fi y el QR sale con esa dirección, sin configurar nada más. Puede que
+  el firewall de Windows pregunte la primera vez: permite el acceso en redes privadas. Si la detección falla, se
+  puede fijar la dirección a mano con `CONSULTORIO_URL_FIRMAS=http://192.168.1.20:8000` (y esa IP en
+  `DJANGO_ALLOWED_HOSTS`).
 
 `CONSULTORIO_URL_FIRMAS` es opcional en la nube: si no se define, el QR usa la misma dirección con que se abrió el
 programa.

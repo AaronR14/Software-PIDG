@@ -1,5 +1,6 @@
 import base64
 from datetime import timedelta
+from unittest import mock
 from decimal import Decimal
 from io import BytesIO
 
@@ -216,3 +217,17 @@ class FirmaTelefonoTests(Base):
             r = self.client.get(f"{self.firmar_url('consentimiento', self.c)}?solicitud={s.pk}")
         self.assertNotContains(r, "no podrá abrir")
         self.assertContains(r, f"https://pidg.onrender.com/firmas/f/{s.token}/")
+
+    def test_si_el_programa_escucha_en_la_red_el_qr_usa_la_ip_de_la_pc(self):
+        s = self.pedir()
+        with mock.patch("apps.firmas.views._ip_local", return_value="192.168.1.20"), \
+             mock.patch("apps.firmas.views._escucha_en", return_value=True):
+            r = self.client.get(f"{self.firmar_url('consentimiento', self.c)}?solicitud={s.pk}", HTTP_HOST="127.0.0.1:8000")
+        self.assertNotContains(r, "no podrá abrir")
+        self.assertContains(r, f"http://192.168.1.20:8000/firmas/f/{s.token}/")
+
+    def test_abierto_solo_para_la_pc_avisa(self):
+        s = self.pedir()
+        with mock.patch("apps.firmas.views._escucha_en", return_value=False):
+            r = self.client.get(f"{self.firmar_url('consentimiento', self.c)}?solicitud={s.pk}", HTTP_HOST="127.0.0.1:8000")
+        self.assertContains(r, "runserver 0.0.0.0:8000")
