@@ -60,6 +60,11 @@ class Prestacion(Auditado):
         help_text="Al realizarla en un diente, se marca así en el odontograma (p. ej. «Obturación de resina»). "
                   "Vacío = no marca nada.",
     )
+    control_meses = models.PositiveSmallIntegerField(
+        "citar a control a los (meses)", null=True, blank=True,
+        help_text="Al realizarlo, el paciente entra en la lista de Controles para llamarlo pasados estos meses "
+                  "(p. ej. limpieza: 6). Vacío = no pide control.",
+    )
     activo = models.BooleanField(default=True)
 
     class Meta:

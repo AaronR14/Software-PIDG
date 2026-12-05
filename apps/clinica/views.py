@@ -24,6 +24,9 @@ from apps.agenda.google_calendar import avisar_google
 from apps.agenda.google_calendar import configurado as google_configurado
 from apps.agenda.models import EstadoCita
 
+from apps.controles import servicios as controles
+from apps.controles.forms import ControlEnEvolucionForm
+from apps.controles.models import Control
 from apps.cuentas.models import registrar_acceso
 from apps.cuentas.permisos import solo_odontologo
 from apps.pacientes.models import EDAD_MIXTA_DESDE, EDAD_PERMANENTE_DESDE, Denticion, Paciente
@@ -252,7 +255,9 @@ def evoluciones(request, pk):
         inicial["items"] = request.GET.getlist("item")
     form = EvolucionForm(request.POST or None, paciente=paciente, initial=inicial)
     proxima = _form_proxima_cita(request, paciente)
-    if request.method == "POST" and form.is_valid() and (not proxima.is_bound or proxima.is_valid()):
+    control = ControlEnEvolucionForm(request.POST or None, paciente=paciente)
+    if (request.method == "POST" and form.is_valid() and (not proxima.is_bound or proxima.is_valid())
+            and control.is_valid()):
         with transaction.atomic():
             evolucion = form.save(commit=False)
             evolucion.paciente = paciente
@@ -263,12 +268,15 @@ def evoluciones(request, pk):
             evolucion.marcar_items(items, request.user)
             evolucion.anexos_revisados.set(form.anexos_revisados)
             cita = _guardar_proxima_cita(request, proxima)
+            nuevos = _guardar_controles(request, evolucion, items, control)
         n = len(items)
         messages.success(request, "Evolución registrada." + (f" {n} ítem{'s' if n != 1 else ''} del plan marcado{'s' if n != 1 else ''} como realizado{'s' if n != 1 else ''}." if n else ""))
         if cita:
             messages.success(request, f"Próxima cita agendada: {fecha_hora(cita.inicio)} con {cita.profesional}.")
             avisar_google(request, cita)
             correo.avisar(request, cita)
+        for c in nuevos:
+            messages.success(request, f"Control en la lista para llamarlo el {c.fecha:%d/%m/%Y}: {c.motivo}.")
         return redirect("clinica:evoluciones", paciente.pk)
     lista = (paciente.evoluciones.select_related("profesional", "cita", "anulado_por", "plan")
              .prefetch_related("archivos", "items_realizados__prestacion", "anexos_revisados", "firmas", "recipes"))
@@ -281,7 +289,7 @@ def evoluciones(request, pk):
     ]
     return render(request, "clinica/evoluciones.html",
                   _contexto(request, paciente, "evoluciones", "evoluciones", form=form, evoluciones=lista,
-                            proxima=proxima, proximas=proximas, pendientes=pendientes,
+                            proxima=proxima, proximas=proximas, pendientes=pendientes, control=control,
                             google_calendar=google_configurado()))
 
 
@@ -296,6 +304,18 @@ def _form_proxima_cita(request, paciente):
         return form
     motivo, _ = resumen_pendientes(items_pendientes(paciente))
     return ProximaCitaForm(paciente=paciente, initial={"profesional": request.user, "motivo": motivo})
+
+
+def _guardar_controles(request, evolucion, items, form):
+    """Controles de la sesión: los que piden los tratamientos hechos, el que fijó el odontólogo y los cumplidos."""
+    controles.cumplidos_en_evolucion(evolucion, form.cleaned_data.get("cumplidos") or [], request.user)
+    nuevos = controles.controles_por_tratamientos(evolucion, items, request.user)
+    if form.cleaned_data.get("fecha"):
+        nuevos.append(Control.objects.create(
+            paciente=evolucion.paciente, fecha=form.cleaned_data["fecha"], motivo=form.cleaned_data["motivo"],
+            profesional=request.user, evolucion=evolucion, creado_por=request.user,
+        ))
+    return nuevos
 
 
 def _guardar_proxima_cita(request, form):

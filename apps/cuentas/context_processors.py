@@ -47,7 +47,7 @@ _ZONA_POR_RUTA = {
     "firmas:plantilla_nueva": "precios",
     "firmas:plantilla_editar": "precios",
 }
-_ZONA_POR_APP = {"agenda": "semana", "pacientes": "pacientes", "clinica": "pacientes", "caja": "caja", "firmas": "pacientes"}
+_ZONA_POR_APP = {"agenda": "semana", "pacientes": "pacientes", "clinica": "pacientes", "caja": "caja", "firmas": "pacientes", "controles": "controles"}
 
 
 def zona_actual(request):
@@ -56,4 +56,13 @@ def zona_actual(request):
     if match is None:
         return {}
     zona = _ZONA_POR_RUTA.get(match.view_name) or _ZONA_POR_APP.get(match.namespace, "")
-    return {"zona": zona}
+    return {"zona": zona, "controles_por_llamar": _controles_por_llamar(request)}
+
+
+def _controles_por_llamar(request):
+    """Número en la pestaña Controles: pacientes a quienes ya les toca y nadie ha agendado."""
+    if not getattr(request, "user", None) or not request.user.is_authenticated:
+        return 0
+    from apps.controles.models import Control
+
+    return Control.objects.vencidos().count()

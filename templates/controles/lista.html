@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block titulo %}Controles · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Controles</h1>
+  <a class="boton" href="{% url 'controles:nuevo' %}?siguiente={{ volver|urlencode }}">Nuevo control</a>
+</div>
+<p class="nota">Pacientes a quienes toca llamar para un control o una limpieza. Llama, anota qué pasó y, si acepta, agenda la cita desde aquí.</p>
+
+<nav class="pestanas-controles" aria-label="Controles">
+  {% for clave, texto in pestanas %}
+  <a href="?ver={{ clave }}&{{ filtros_sin_ver }}"{% if ver == clave %} class="actual" aria-current="page"{% endif %}>{{ texto }}{% if clave == "por_contactar" %} <span class="contador">{{ conteos.por_contactar }}</span>{% elif clave == "agendados" %} <span class="contador suave">{{ conteos.agendados }}</span>{% endif %}</a>
+  {% endfor %}
+</nav>
+
+<form method="get" class="buscador">
+  <input type="hidden" name="ver" value="{{ ver }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Paciente, cédula, teléfono o motivo" aria-label="Buscar">
+  {% if ver == "por_contactar" %}
+  <select name="periodo" aria-label="Cuándo le toca">{% for v, t in periodos %}<option value="{{ v }}"{% if v == periodo %} selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  {% else %}<input type="hidden" name="periodo" value="{{ periodo }}">{% endif %}
+  <select name="profesional" aria-label="Odontólogo">
+    <option value="">Todos los odontólogos</option>
+    {% for o in odontologos %}<option value="{{ o.pk }}"{% if profesional.pk == o.pk %} selected{% endif %}>{{ o }}</option>{% endfor %}
+  </select>
+  {% if ver == "por_contactar" %}<label><input type="checkbox" name="sin_contactar" value="1"{% if sin_contactar %} checked{% endif %}> Solo los que nadie ha llamado</label>{% endif %}
+  <button type="submit">Filtrar</button>
+</form>
+
+<div class="tabla-envoltura">
+<table class="tabla controles">
+{% if ver == "por_contactar" %}
+  <thead><tr><th>Paciente</th><th>Teléfono</th><th>Para qué</th><th>Le toca</th><th>Llamadas</th><th>Acciones</th></tr></thead>
+  <tbody>
+  {% for c in pagina %}
+  <tr id="control-{{ c.pk }}">
+    <td><a href="{% url 'pacientes:detalle' c.paciente_id %}">{{ c.paciente.apellidos }}, {{ c.paciente.nombres }}</a>{% if c.profesional %}<br><small class="nota">{{ c.profesional }}</small>{% endif %}</td>
+    <td>{% with p=c.paciente %}{% include "controles/_telefono.html" %}{% endwith %}</td>
+    <td>{{ c.motivo }}{% if c.cita_caida %}<br><span class="estado estado-no_asistio">La cita del {{ c.cita.inicio|date:"d/m" }} {% if c.cita.estado == "cancelada" %}se canceló{% else %}no asistió{% endif %}</span>{% endif %}{% if c.notas %}<br><small class="nota">{{ c.notas }}</small>{% endif %}</td>
+    <td>
+      {{ c.fecha|date:"d/m/Y" }}
+      {% if c.proximo_contacto %}<br><small class="nota">Volver a llamar el {{ c.proximo_contacto|date:"d/m/Y" }}</small>{% endif %}
+      <br>{% with d=c.dias_vencido %}{% if d > 0 %}<span class="estado estado-no_asistio">hace {{ d }} día{{ d|pluralize }}</span>{% elif d == 0 %}<span class="estado estado-confirmada">hoy</span>{% else %}<span class="estado">en {{ c.dias_faltan }} día{{ c.dias_faltan|pluralize }}</span>{% endif %}{% endwith %}
+    </td>
+    <td>{% if c.ultimo %}{{ c.ultimo.get_resultado_display }}<br><small class="nota">{{ c.ultimo.creado_en|date:"d/m" }} · {{ c.ultimo.creado_por.first_name|default:c.ultimo.creado_por }}{% if c.n_contactos > 1 %} · {{ c.n_contactos }} intentos{% endif %}</small>{% else %}<span class="nota">Nadie ha llamado</span>{% endif %}</td>
+    <td class="acciones-control">
+      {% if c.cita_futura %}
+      <form method="post" action="{% url 'controles:vincular' c.pk %}" class="ya-tiene-cita">
+        {% csrf_token %}<input type="hidden" name="siguiente" value="{{ volver }}"><input type="hidden" name="cita" value="{{ c.cita_futura.pk }}">
+        <small>Ya tiene cita el {{ c.cita_futura.inicio|fecha_hora:"D d/m" }}{% if c.cita_futura.motivo %} ({{ c.cita_futura.motivo }}){% endif %}.</small>
+        <button type="submit" class="mini">Es para este control</button>
+      </form>
+      {% endif %}
+      <a class="boton mini-boton" href="{% url 'agenda:nueva' %}?control={{ c.pk }}&siguiente={{ volver|urlencode }}">Agendar cita</a>
+      {% include "controles/_contacto.html" %}
+      <a href="{% url 'controles:detalle' c.pk %}?siguiente={{ volver|urlencode }}" class="nota">Ver</a>
+    </td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="6" class="vacio">{% if q or profesional or sin_contactar %}Ningún control coincide con el filtro.{% elif periodo == "vencidos" %}A nadie le toca todavía. 🎉{% else %}No hay pacientes por llamar en este período.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+{% elif ver == "agendados" %}
+  <thead><tr><th>Paciente</th><th>Para qué</th><th>Cita</th><th>Odontólogo</th><th></th></tr></thead>
+  <tbody>
+  {% for c in pagina %}
+  <tr>
+    <td><a href="{% url 'pacientes:detalle' c.paciente_id %}">{{ c.paciente.apellidos }}, {{ c.paciente.nombres }}</a></td>
+    <td>{{ c.motivo }}</td>
+    <td>{% if c.cita %}<a href="{% url 'agenda:editar' c.cita_id %}">{{ c.cita.inicio|fecha_hora:"D d/m/Y" }}</a> <span class="estado estado-{{ c.cita.estado }}">{{ c.cita.get_estado_display }}</span>{% endif %}</td>
+    <td>{{ c.cita.profesional|default:"—" }}</td>
+    <td><a href="{% url 'controles:detalle' c.pk %}?siguiente={{ volver|urlencode }}">Ver</a></td>
+  </tr>
+  {% empty %}<tr><td colspan="5" class="vacio">No hay controles con cita pendiente.</td></tr>{% endfor %}
+  </tbody>
+{% else %}
+  <thead><tr><th>Paciente</th><th>Para qué</th><th>Le tocaba</th><th>Cómo terminó</th><th></th></tr></thead>
+  <tbody>
+  {% for c in pagina %}
+  <tr>
+    <td><a href="{% url 'pacientes:detalle' c.paciente_id %}">{{ c.paciente.apellidos }}, {{ c.paciente.nombres }}</a></td>
+    <td>{{ c.motivo }}</td>
+    <td>{{ c.fecha|date:"d/m/Y" }}</td>
+    <td><span class="estado control-{{ c.estado }}">{{ c.get_estado_display }}</span> {{ c.cerrado_en|date:"d/m/Y" }}{% if c.cerrado_por %} · {{ c.cerrado_por }}{% endif %}{% if c.motivo_cierre %}<br><small class="nota">{{ c.motivo_cierre }}</small>{% endif %}</td>
+    <td>
+      <form method="post" action="{% url 'controles:reabrir' c.pk %}">{% csrf_token %}<input type="hidden" name="siguiente" value="{{ volver }}"><button type="submit" class="mini">Volver a abrir</button></form>
+    </td>
+  </tr>
+  {% empty %}<tr><td colspan="5" class="vacio">Todavía no hay controles cerrados.</td></tr>{% endfor %}
+  </tbody>
+{% endif %}
+</table>
+</div>
+
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="paginacion">
+  {% if pagina.has_previous %}<a href="?{{ filtros }}&pagina={{ pagina.previous_page_number }}">« Anterior</a>{% endif %}
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}<a href="?{{ filtros }}&pagina={{ pagina.next_page_number }}">Siguiente »</a>{% endif %}
+</nav>
+{% endif %}
+<p class="nota">Los tratamientos que piden control (p. ej. limpieza a los 6 meses) agregan al paciente solos al realizarse; los meses se cambian en <a href="{% url 'clinica:prestaciones' %}">Precios</a>. El odontólogo también puede fijar un control en la evolución. Cuando la cita del control se marca como atendida, sale de la lista; si se cancela o no asiste, vuelve.</p>
+{% endblock %}

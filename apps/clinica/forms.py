@@ -416,7 +416,8 @@ class PrestacionForm(forms.ModelForm):
 
     class Meta:
         model = Prestacion
-        fields = ["nombre", "categoria", "codigo", "precio", "por_diente", "usa_caras", "hallazgo_odontograma", "activo"]
+        fields = ["nombre", "categoria", "codigo", "precio", "por_diente", "usa_caras", "hallazgo_odontograma",
+                  "control_meses", "activo"]
         labels = {"por_diente": "Se cobra por diente", "usa_caras": "Pide las caras del diente (resinas, sellantes…)",
                   "activo": "Activa (se puede usar en planes nuevos)"}
 
