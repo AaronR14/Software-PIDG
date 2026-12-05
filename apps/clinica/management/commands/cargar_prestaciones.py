@@ -5,7 +5,8 @@
     python manage.py cargar_prestaciones --si-vacio       # solo si no hay ninguna (lo usa build.sh)
 
 Columnas: codigo, nombre, categoria, precio, por_diente (si/no), usa_caras (si/no) y
-marca_odontograma (opcional, un hallazgo del odontograma). Se busca por
+marca_odontograma (opcional, un hallazgo del odontograma) y control_meses (opcional:
+a los cuántos meses llamar al paciente a control; vacío = no pide control). Se busca por
 código: si existe se actualiza, si no se crea. Las prestaciones que no
 están en el CSV no se tocan (desactívalas desde Administración).
 Los precios ya puestos en un plan no cambian: cada ítem guarda su precio.
@@ -22,6 +23,18 @@ from apps.clinica.models import Prestacion
 
 EJEMPLO = Path(__file__).resolve().parents[2] / "datos" / "prestaciones_ejemplo.csv"
 SI = {"si", "sí", "s", "x", "1", "true", "verdadero"}
+
+
+def _control(fila, n):
+    """Columna opcional control_meses: si el CSV no la trae, no se toca lo que ya hay."""
+    if "control_meses" not in fila:
+        return {}
+    valor = fila["control_meses"]
+    if not valor:
+        return {"control_meses": None}
+    if not valor.isdigit():
+        raise CommandError(f"Línea {n}: control_meses inválido «{valor}» (debe ser un número de meses).")
+    return {"control_meses": int(valor)}
 
 
 class Command(BaseCommand):
@@ -57,6 +70,7 @@ class Command(BaseCommand):
                     "por_diente": fila.get("por_diente", "si").lower() in SI,
                     "usa_caras": fila.get("usa_caras", "no").lower() in SI,
                     "hallazgo_odontograma": fila.get("marca_odontograma", ""),
+                    **_control(fila, n),
                     "activo": True,
                 })
                 creadas += creada

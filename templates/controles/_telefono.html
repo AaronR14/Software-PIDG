@@ -1,0 +1,1 @@
+{% if p.telefono %}<a href="tel:{{ p.telefono|cut:' ' }}" class="telefono">{{ p.telefono }}</a>{% else %}<span class="nota">Sin teléfono</span>{% endif %}{% if p.email %}<br><small class="nota">{{ p.email }}</small>{% endif %}

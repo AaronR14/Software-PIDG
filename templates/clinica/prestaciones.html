@@ -16,22 +16,23 @@
 {% if puede_editar %}<form method="post" action="{% url 'clinica:prestaciones_precios' %}">{% csrf_token %}{% if ver_inactivas %}<input type="hidden" name="inactivas" value="1">{% endif %}{% endif %}
 <div class="tabla-envoltura">
 <table class="tabla compacta lista-precios">
-  <thead><tr><th>Tratamiento</th><th>Se cobra</th><th>Marca en odontograma</th><th class="num">Precio</th>{% if puede_editar %}<th></th>{% endif %}</tr></thead>
+  <thead><tr><th>Tratamiento</th><th>Se cobra</th><th>Marca en odontograma</th><th>Control</th><th class="num">Precio</th>{% if puede_editar %}<th></th>{% endif %}</tr></thead>
   <tbody>
   {% regroup prestaciones by categoria as grupos %}
   {% for g in grupos %}
-  <tr class="grupo"><th colspan="{% if puede_editar %}5{% else %}4{% endif %}">{{ g.grouper|default:"Sin categoría" }}</th></tr>
+  <tr class="grupo"><th colspan="{% if puede_editar %}6{% else %}5{% endif %}">{{ g.grouper|default:"Sin categoría" }}</th></tr>
   {% for p in g.list %}
   <tr{% if not p.activo %} class="inactivo"{% endif %}>
     <td>{{ p.nombre }}{% if p.codigo %} <span class="nota">{{ p.codigo }}</span>{% endif %}{% if not p.activo %} <span class="etiqueta-anulado">Desactivada</span>{% endif %}</td>
     <td>{% if p.por_diente %}Por diente{% if p.usa_caras %}, con caras{% endif %}{% else %}Boca completa{% endif %}</td>
     <td class="nota">{{ p.hallazgo_odontograma|default:"—" }}</td>
+    <td class="nota">{% if p.control_meses %}a los {{ p.control_meses }} mes{{ p.control_meses|pluralize:"es" }}{% else %}—{% endif %}</td>
     <td class="num">{% if puede_editar %}<input class="precio" type="number" name="precio_{{ p.pk }}" value="{{ p.precio|stringformat:'.2f' }}" min="0" step="0.01" required aria-label="Precio de {{ p.nombre }}">{% else %}{{ p.precio|floatformat:2 }}{% endif %}</td>
     {% if puede_editar %}<td><a href="{% url 'clinica:prestacion_editar' p.pk %}">Editar</a></td>{% endif %}
   </tr>
   {% endfor %}
   {% empty %}
-  <tr><td colspan="5" class="vacio">No hay tratamientos cargados.</td></tr>
+  <tr><td colspan="6" class="vacio">No hay tratamientos cargados.</td></tr>
   {% endfor %}
   </tbody>
 </table>

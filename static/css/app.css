@@ -483,3 +483,32 @@ tr.fila-atrasada td { background: #fff4f2; }
 .pasos-orden button.mini.secundario-btn { background: var(--tarjeta); color: var(--acento); }
 .etiqueta-lab { font-size: .7rem; padding: .05rem .4rem; border-radius: 999px; background: #dbeafe; color: #1e40af; font-weight: 700; margin-right: .3rem; white-space: nowrap; }
 .buscador select { padding: .35rem .4rem; border: 1px solid var(--borde); border-radius: 6px; font: inherit; margin-left: .3rem; }
+
+/* ---- Controles (recall) ---- */
+.zonas .contador, .pestanas-controles .contador { display: inline-block; min-width: 1.3em; padding: 0 .35rem; margin-left: .2rem; border-radius: 999px; background: #c2410c; color: #fff; font-size: .72rem; font-weight: 700; line-height: 1.35rem; text-align: center; }
+.pestanas-controles .contador.suave { background: var(--agua); color: var(--pizarra); }
+.pestanas-controles { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
+.pestanas-controles a { padding: .4rem .9rem; border-radius: 999px; text-decoration: none; color: var(--pizarra); background: var(--tarjeta); border: 1px solid var(--borde); font-weight: 600; }
+.pestanas-controles a.actual { background: var(--pizarra); color: #fff; border-color: var(--pizarra); }
+.buscador select { padding: .5rem; border: 1px solid var(--borde); border-radius: 6px; font: inherit; }
+.tabla.controles td { vertical-align: top; }
+.acciones-control { min-width: 15rem; }
+.acciones-control > * { margin: 0 0 .35rem; }
+.ya-tiene-cita { background: var(--menta-suave); border-radius: 8px; padding: .35rem .5rem; }
+.ya-tiene-cita small { display: block; margin-bottom: .25rem; }
+details.accion-control { font-size: .88rem; }
+details.accion-control > summary { cursor: pointer; color: var(--acento); font-weight: 600; }
+details.accion-control.descartar > summary { color: #b42318; font-weight: 400; }
+.formulario-mini { display: grid; gap: .35rem; margin: .4rem 0 .6rem; padding: .6rem; background: #f7faf9; border: 1px solid var(--borde); border-radius: 8px; }
+.formulario-mini label { display: grid; gap: .1rem; font-size: .8rem; color: var(--suave); }
+.formulario-mini input, .formulario-mini select { padding: .35rem; border: 1px solid var(--borde); border-radius: 6px; font: inherit; font-size: .88rem; }
+.formulario-mini button { justify-self: start; }
+a.telefono { font-weight: 700; white-space: nowrap; }
+.plazos { display: flex; flex-wrap: wrap; gap: .35rem; margin: -.4rem 0 .8rem; }
+.plazos button.elegido { background: var(--menta); }
+.estado.control-pendiente { background: #ffedd5; color: #9a3412; }
+.estado.control-agendado { background: #dbeafe; color: #1e40af; }
+.estado.control-hecho { background: #dcfce7; color: #166534; }
+.estado.control-descartado { background: #f3f4f6; color: var(--suave); }
+.control-evol .dos-campos > .campo { min-width: 0; }
+.control-evol .dos-campos input { width: 100%; box-sizing: border-box; }

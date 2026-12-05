@@ -4,6 +4,7 @@
 <h1>{% if cita %}Cita de {{ cita.paciente.nombre_completo }}{% else %}Nueva cita{% endif %}</h1>
 <form method="post" class="tarjeta formulario">
   {% csrf_token %}
+  {% if control %}<p class="aviso">Cita para el control: <strong>{{ control.motivo }}</strong> (le tocaba el {{ control.fecha|date:"d/m/Y" }}). Al guardar, sale de la lista de pacientes por llamar.</p>{% endif %}
   {% if form.non_field_errors %}<div class="aviso error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
   {% for campo in form.visible_fields %}{% include "pacientes/_campo.html" %}{% endfor %}
   {% for campo in form.hidden_fields %}{{ campo }}{% endfor %}

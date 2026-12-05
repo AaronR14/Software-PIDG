@@ -40,6 +40,7 @@
       <a href="{% url 'agenda:dia' %}"{% if zona == "hoy" %} class="actual" aria-current="page"{% endif %}>Citas de hoy</a>
       <a href="{% url 'agenda:semana' %}"{% if zona == "semana" %} class="actual" aria-current="page"{% endif %}>Agenda de la semana</a>
       <a href="{% url 'pacientes:lista' %}"{% if zona == "pacientes" %} class="actual" aria-current="page"{% endif %}>Pacientes</a>
+      <a href="{% url 'controles:lista' %}"{% if zona == "controles" %} class="actual" aria-current="page"{% endif %}>Controles{% if controles_por_llamar %} <span class="contador" title="Pacientes a quienes ya les toca control">{{ controles_por_llamar }}</span>{% endif %}</a>
       <a href="{% url 'caja:dia' %}"{% if zona == "caja" %} class="actual" aria-current="page"{% endif %}>Caja del día</a>
       <a href="{% url 'laboratorio:lista' %}"{% if zona == "laboratorio" %} class="actual" aria-current="page"{% endif %}>Laboratorio</a>
     </nav>

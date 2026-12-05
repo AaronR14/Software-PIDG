@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     "apps.firmas",
     "apps.recetas",
     "apps.laboratorio",
+    "apps.controles",
 ]
 
 MIDDLEWARE = [
