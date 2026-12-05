@@ -10,6 +10,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from apps.clinica.presupuesto import BORDE, GRIS, _esc, _estilos, dinero
+from apps.cuentas.formato import fecha_hora
 
 MEDIA_CARTA = (215.9 * mm, 139.7 * mm)
 
@@ -34,7 +35,7 @@ def generar(pago, comprimir=True):
 
     encabezado = Table([[
         Paragraph(_esc(settings.CONSULTORIO_NOMBRE), e["titulo"]),
-        Paragraph(f"<b>Recibo N.º {pago.numero}</b><br/>{fecha:%d/%m/%Y %H:%M}", e["derecha"]),
+        Paragraph(f"<b>Recibo N.º {pago.numero}</b><br/>{fecha_hora(fecha)}", e["derecha"]),
     ]], colWidths=[120 * mm, 60 * mm])
     encabezado.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]))
     historia = [encabezado, Paragraph("Recibo de pago", e["sub"]), Spacer(1, 4 * mm)]

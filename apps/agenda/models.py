@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 from apps.cuentas.mixins import Auditado
+from apps.cuentas.formato import fecha_hora
 
 
 class EstadoCita(models.TextChoices):
@@ -60,7 +61,7 @@ class Cita(Auditado):
         indexes = [models.Index(fields=["inicio"])]
 
     def __str__(self):
-        return f"{self.paciente} · {self.inicio:%d/%m/%Y %H:%M}"
+        return f"{self.paciente} · {fecha_hora(self.inicio)}"
 
     def clean(self):
         if self.inicio and self.fin and self.fin <= self.inicio:

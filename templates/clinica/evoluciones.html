@@ -30,7 +30,7 @@
     {% endfor %}
     <fieldset class="proxima-cita" id="proxima-cita">
       <legend>Próxima cita</legend>
-      {% if proximas %}<p class="nota">Ya tiene: {% for c in proximas %}{{ c.inicio|date:"D d/m H:i" }} con {{ c.profesional|default:"sin odontólogo" }}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
+      {% if proximas %}<p class="nota">Ya tiene: {% for c in proximas %}{{ c.inicio|fecha_hora:"D d/m" }} con {{ c.profesional|default:"sin odontólogo" }}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
       {% if proxima.non_field_errors %}<div class="aviso error">{% for e in proxima.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
       {% with campo=proxima.agendar %}{% include "pacientes/_campo.html" %}{% endwith %}
       <div class="proxima-campos">
@@ -48,7 +48,7 @@
     {% for e in evoluciones %}
     <article class="evolucion{% if e.anulado %} anulado{% endif %}" id="evolucion-{{ e.pk }}">
       <header>
-        <strong>{{ e.fecha|date:"d/m/Y H:i" }}</strong> · {{ e.profesional }}
+        <strong>{{ e.fecha|fecha_hora }}</strong> · {{ e.profesional }}
         {% if e.cita %}<span class="nota">· cita del {{ e.cita.inicio|date:"d/m/Y" }}</span>{% endif %}
         {% if e.anulado %}<span class="etiqueta-anulado">Anulada</span>{% endif %}
       </header>
@@ -56,9 +56,9 @@
       {% if e.items_realizados.all %}<p class="nota">Realizado del plan{% if e.plan %} <a href="{% url 'clinica:plan' paciente.pk e.plan.pk %}">{{ e.plan.nombre }}</a>{% endif %}: {% for i in e.items_realizados.all %}{{ i.prestacion.nombre }}{% if i.diente %} ({{ i.diente }}{{ i.caras }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
       {% with revisados=e.anexos_revisados.all %}{% if revisados %}<p class="anexos-evol">Anexos corroborados: {% for a in revisados %}<a class="chip-anexo esp-{{ a.especialidad }}" href="{% url 'clinica:anexo' paciente.pk a.pk %}">{{ a.titulo }} ({{ a.fecha|date:"d/m/y" }})</a>{% endfor %}</p>{% endif %}{% endwith %}
       {% if e.archivos.all %}<p class="nota">Adjuntos: {% for a in e.archivos.all %}<a href="{% url 'clinica:archivo_ver' paciente.pk a.pk %}" target="_blank" rel="noopener">{{ a }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-      {% if not e.anulado %}<p class="firma-evol">{% with f=e.firmas.all|first %}{% if f and not f.anulado %}<span class="firma-mini"><img src="{% url 'firmas:firma_imagen' f.pk %}" alt="Firma"> <span class="nota">Firmó {{ f.firmante }} · {{ f.firmado_en|date:"d/m H:i" }} · <a href="{% url 'firmas:pdf' paciente.pk 'evolucion' e.pk %}" target="_blank" rel="noopener">PDF</a></span></span>{% else %}<a class="mini-boton boton secundario" href="{% url 'firmas:firmar' paciente.pk 'evolucion' e.pk %}">Firma del paciente</a>{% endif %}{% endwith %}</p>{% endif %}
+      {% if not e.anulado %}<p class="firma-evol">{% with f=e.firmas.all|first %}{% if f and not f.anulado %}<span class="firma-mini"><img src="{% url 'firmas:firma_imagen' f.pk %}" alt="Firma"> <span class="nota">Firmó {{ f.firmante }} · {{ f.firmado_en|fecha_hora:"d/m" }} · <a href="{% url 'firmas:pdf' paciente.pk 'evolucion' e.pk %}" target="_blank" rel="noopener">PDF</a></span></span>{% else %}<a class="mini-boton boton secundario" href="{% url 'firmas:firmar' paciente.pk 'evolucion' e.pk %}">Firma del paciente</a>{% endif %}{% endwith %}</p>{% endif %}
       {% if e.anulado %}
-        <p class="nota">Anulada el {{ e.anulado_en|date:"d/m/Y H:i" }} por {{ e.anulado_por }}: {{ e.motivo_anulacion }}</p>
+        <p class="nota">Anulada el {{ e.anulado_en|fecha_hora }} por {{ e.anulado_por }}: {{ e.motivo_anulacion }}</p>
       {% else %}
         {% url 'clinica:evolucion_anular' paciente.pk e.pk as accion %}{% include "clinica/_anular.html" %}
       {% endif %}

@@ -12,7 +12,7 @@
 <section class="tarjeta">
   <dl class="datos">
     <dt>Paciente</dt><dd><a href="{% url 'pacientes:detalle' pago.paciente_id %}">{{ pago.paciente.nombre_completo }}</a>{% if pago.paciente.cedula %} · C.I. {{ pago.paciente.cedula }}{% endif %}</dd>
-    <dt>Fecha</dt><dd>{{ pago.fecha|date:"d/m/Y H:i" }}</dd>
+    <dt>Fecha</dt><dd>{{ pago.fecha|fecha_hora }}</dd>
     <dt>Monto</dt><dd><strong>{{ pago.monto|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong></dd>
     <dt>Medio</dt><dd>{{ pago.get_medio_display }}{% if pago.referencia %} · ref. {{ pago.referencia }}{% endif %}</dd>
     {% if pago.monto_bs %}<dt>En bolívares</dt><dd>Bs {{ pago.monto_bs|floatformat:"2g" }} a {{ pago.tasa|floatformat:-4 }} Bs/USD</dd>{% endif %}
@@ -23,7 +23,7 @@
     {% if sin_aplicar > 0 and not pago.anulado %}<dt>Queda a favor</dt><dd class="a-favor">{{ sin_aplicar|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }} de este pago, sin aplicar a ningún tratamiento</dd>{% endif %}
     {% if saldo_a_favor > 0 %}<dt>Saldo a favor total</dt><dd class="a-favor">{{ saldo_a_favor|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</dd>{% endif %}
     <dt>Saldo del paciente</dt><dd class="{% if paciente.saldo_db > 0 %}deuda{% elif paciente.saldo_db < 0 %}a-favor{% endif %}">{{ paciente.saldo_db|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</dd>
-    {% if pago.anulado %}<dt>Anulado</dt><dd>por {{ pago.anulado_por }} el {{ pago.anulado_en|date:"d/m/Y H:i" }}: {{ pago.motivo_anulacion }}</dd>{% endif %}
+    {% if pago.anulado %}<dt>Anulado</dt><dd>por {{ pago.anulado_por }} el {{ pago.anulado_en|fecha_hora }}: {{ pago.motivo_anulacion }}</dd>{% endif %}
   </dl>
   {% if pagados %}
   <h2>Tratamientos que paga</h2>

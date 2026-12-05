@@ -55,7 +55,7 @@
   <table class="tabla compacta">
     <thead><tr><th>Fecha</th><th>Recibo</th><th>Paciente</th><th>Medio</th><th class="num">Cobrado</th><th class="num">%</th><th class="num">Clínica</th><th class="num">Le toca</th></tr></thead>
     <tbody>{% for d in detalle %}
-      <tr data-href="{% url 'caja:pago' d.pago.pk %}"><td>{{ d.pago.fecha|date:"d/m/Y H:i" }}</td><td><a href="{% url 'caja:pago' d.pago.pk %}">{{ d.pago.numero }}</a></td><td>{{ d.pago.paciente }}</td><td>{{ d.pago.get_medio_display }}</td>
+      <tr data-href="{% url 'caja:pago' d.pago.pk %}"><td>{{ d.pago.fecha|fecha_hora }}</td><td><a href="{% url 'caja:pago' d.pago.pk %}">{{ d.pago.numero }}</a></td><td>{{ d.pago.paciente }}</td><td>{{ d.pago.get_medio_display }}</td>
         <td class="num">{{ d.pago.monto|floatformat:"2g" }}</td><td class="num">{{ d.pct|floatformat:"-2" }}%</td><td class="num">{{ d.clinica|floatformat:"2g" }}</td><td class="num">{{ d.odontologo|floatformat:"2g" }}</td></tr>
     {% endfor %}</tbody>
   </table>

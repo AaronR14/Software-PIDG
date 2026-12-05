@@ -3,7 +3,7 @@
   <img src="{% url 'firmas:firma_imagen' firma.pk %}" alt="Firma de {{ firma.firmante }}">
   <figcaption>
     <strong>{{ firma.firmante }}</strong>{% if firma.calidad == "representante" %} · representante legal{% endif %}{% if firma.cedula_firmante %} · C.I. {{ firma.cedula_firmante }}{% endif %}<br>
-    <span class="nota">Firmado el {{ firma.firmado_en|date:"d/m/Y H:i" }} · {{ firma.get_medio_display|lower }} · recogida por {{ firma.recogida_por }}</span>
+    <span class="nota">Firmado el {{ firma.firmado_en|fecha_hora }} · {{ firma.get_medio_display|lower }} · recogida por {{ firma.recogida_por }}</span>
     {% if not firma.documento_vigente %}<br><span class="estado estado-no_asistio">El documento cambió después de la firma</span>{% if firmar_url %} <a href="{{ firmar_url }}">Pedir firma nueva</a>{% endif %}{% endif %}
     {% if user.is_superuser or user.es_odontologo %}<br><a class="nota" href="{% url 'firmas:firma' firma.pk %}">Detalle y verificación</a>{% endif %}
   </figcaption>

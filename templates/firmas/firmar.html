@@ -5,7 +5,7 @@
   <h1>Firma del paciente <small class="nota">{{ paciente.nombre_completo }}{% if paciente.cedula %} · {{ paciente.cedula }}{% endif %}</small></h1>
   <div class="acciones"><a class="boton secundario" href="{{ volver }}">Volver</a></div>
 </div>
-{% if firma %}<p class="aviso">Este documento ya tiene la firma de {{ firma.firmante }} del {{ firma.firmado_en|date:"d/m/Y H:i" }}.{% if not firma.documento_vigente %} El documento cambió después: una firma nueva confirma la versión actual.{% endif %}</p>{% endif %}
+{% if firma %}<p class="aviso">Este documento ya tiene la firma de {{ firma.firmante }} del {{ firma.firmado_en|fecha_hora }}.{% if not firma.documento_vigente %} El documento cambió después: una firma nueva confirma la versión actual.{% endif %}</p>{% endif %}
 
 <div class="rejilla-firma">
   <section class="tarjeta documento-firma">
@@ -29,7 +29,7 @@
         <h3>Con el teléfono</h3>
         {% if solicitud and solicitud.abierta %}
           <div class="qr-firma">{{ qr|safe }}</div>
-          <p class="nota centro">Escanea con la cámara del teléfono. Sirve una sola vez y vence a las {{ solicitud.expira_en|date:"H:i" }}.</p>
+          <p class="nota centro">Escanea con la cámara del teléfono. Sirve una sola vez y vence a las {{ solicitud.expira_en|hora }}.</p>
           <p class="esperando" id="esperando"><span class="punto"></span> Esperando la firma de {{ solicitud.firmante }}…</p>
           {% if enlace_local %}
           <div class="aviso error">

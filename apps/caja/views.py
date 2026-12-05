@@ -27,6 +27,7 @@ from . import recibo
 from .forms import CierreForm, PagoForm
 from .models import MEDIOS_EN_BS, CierreCaja, Pago
 from .resumen import pagos_del_dia, rango_del_dia, resumen_del_dia, resumen_para_guardar
+from apps.cuentas.formato import fecha_hora
 
 
 def _dia(request):
@@ -423,7 +424,7 @@ def _liquidacion_csv(pagos, materiales, desde, hasta):
     coma = lambda v: "" if v is None else str(v).replace(".", ",")  # noqa: E731
     for p in pagos:
         pct, clinica, odo = liquidacion_calc.partes(p)
-        w.writerow([timezone.localtime(p.fecha).strftime("%d/%m/%Y %H:%M"), "Pago", p.numero, str(p.paciente),
+        w.writerow([fecha_hora(p.fecha), "Pago", p.numero, str(p.paciente),
                     str(p.odontologo or "Sin asignar"), p.get_medio_display(), coma(p.monto), "", coma(pct),
                     coma(clinica), coma(odo)])
     for m in materiales:

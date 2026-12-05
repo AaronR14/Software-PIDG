@@ -10,7 +10,7 @@
       </div>
     </div>
     {% if antecedentes %}
-      <p class="nota">Actualizados el {{ antecedentes.creado_en|date:"d/m/Y H:i" }}{% if antecedentes.creado_por %} por {{ antecedentes.creado_por }}{% endif %}.</p>
+      <p class="nota">Actualizados el {{ antecedentes.creado_en|fecha_hora }}{% if antecedentes.creado_por %} por {{ antecedentes.creado_por }}{% endif %}.</p>
       {% include "clinica/_datos.html" with secciones=antecedentes.secciones_con_valores %}
     {% else %}
       <p class="vacio">Todavía no se registraron antecedentes.</p>

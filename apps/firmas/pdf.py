@@ -9,6 +9,7 @@ from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from apps.cuentas.formato import hora12
 from apps.clinica.presupuesto import ACENTO, BORDE, GRIS, _esc, _estilos
 
 from .documentos import texto_de, titulo_de
@@ -27,7 +28,7 @@ def bloque_firma(firma, estilos=None):
     datos = (
         f"<b>{_esc(firma.firmante)}</b>{_esc(calidad)}"
         + (f" · C.I. {_esc(firma.cedula_firmante)}" if firma.cedula_firmante else "")
-        + f"<br/>Firmado el {cuando:%d/%m/%Y a las %H:%M}"
+        + f"<br/>Firmado el {cuando:%d/%m/%Y} a las {hora12(cuando)}"
         + f"<br/>Recogida por {_esc(firma.recogida_por)} · {_esc(firma.get_medio_display())}"
         + f"<br/><font size='6.5'>Huella del documento (SHA-256): {firma.hash_documento}</font>"
     )
