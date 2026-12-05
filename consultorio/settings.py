@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "apps.agenda",
     "apps.clinica",
     "apps.caja",
+    "apps.firmas",
 ]
 
 MIDDLEWARE = [
@@ -168,6 +169,10 @@ CONSULTORIO_VALIDEZ_PRESUPUESTO_DIAS = int(os.environ.get("CONSULTORIO_VALIDEZ_P
 # Código de país para los enlaces de WhatsApp cuando el teléfono se guardó
 # sin él (por ejemplo 0414-1234567). Supuesto: Venezuela (58).
 CONSULTORIO_CODIGO_PAIS = os.environ.get("CONSULTORIO_CODIGO_PAIS", "58")
+# Dirección con la que los teléfonos abren el programa para firmar (código QR).
+# Vacío = la misma con que se abrió en la PC. En la nube no hace falta; en red
+# local, por ejemplo http://192.168.1.20:8000 (ver docs/firmas.md).
+CONSULTORIO_URL_FIRMAS = os.environ.get("CONSULTORIO_URL_FIRMAS", "")
 
 # Google Calendar del consultorio (opcional, ver docs/google-calendar.md).
 # Vacío = no se conecta. Las credenciales nunca van en el repositorio:

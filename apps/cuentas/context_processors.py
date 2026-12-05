@@ -1,4 +1,5 @@
 import hashlib
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib.staticfiles import finders
@@ -8,11 +9,12 @@ def _version_estilos():
     """Huella de app.css y los scripts: cambia con cada versión, así el navegador (o la app
     instalada) no usa una copia vieja."""
     huella = hashlib.md5(usedforsecurity=False)
-    for nombre in ("css/app.css", "js/sin-rueda.js", "js/filas-enlace.js", "js/fechas.js"):
-        ruta = finders.find(nombre)
+    rutas = [finders.find("css/app.css")]
+    for carpeta in settings.STATICFILES_DIRS:
+        rutas += sorted(Path(carpeta).glob("js/*.js"))
+    for ruta in rutas:
         if ruta:
-            with open(ruta, "rb") as f:
-                huella.update(f.read())
+            huella.update(Path(ruta).read_bytes())
     return huella.hexdigest()[:10]
 
 
@@ -41,8 +43,11 @@ _ZONA_POR_RUTA = {
     "caja:liquidacion": "liquidacion",
     "caja:porcentajes": "liquidacion",
     "respaldo": "respaldo",
+    "firmas:plantillas": "precios",
+    "firmas:plantilla_nueva": "precios",
+    "firmas:plantilla_editar": "precios",
 }
-_ZONA_POR_APP = {"agenda": "semana", "pacientes": "pacientes", "clinica": "pacientes", "caja": "caja"}
+_ZONA_POR_APP = {"agenda": "semana", "pacientes": "pacientes", "clinica": "pacientes", "caja": "caja", "firmas": "pacientes"}
 
 
 def zona_actual(request):

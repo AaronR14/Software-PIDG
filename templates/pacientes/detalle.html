@@ -67,6 +67,7 @@
       · presupuesto PDF: <a href="{% url 'clinica:presupuesto' paciente.pk p.pk 'detallado' %}" target="_blank" rel="noopener">detallado</a>,
       <a href="{% url 'clinica:presupuesto' paciente.pk p.pk 'total' %}" target="_blank" rel="noopener">solo total</a>,
       <a href="{% url 'clinica:presupuesto' paciente.pk p.pk 'sin_montos' %}" target="_blank" rel="noopener">sin montos</a>
+      · {% with f=p.firmas.all|first %}{% if f and not f.anulado %}<span class="estado estado-atendida">Firmado {{ f.firmado_en|date:"d/m" }}</span>{% else %}<a href="{% url 'firmas:firmar' paciente.pk 'plan' p.pk %}">pedir firma</a>{% endif %}{% endwith %}
     </li>
     {% empty %}<li>Sin planes de tratamiento.</li>{% endfor %}
   </ul>

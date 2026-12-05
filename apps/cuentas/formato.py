@@ -20,18 +20,19 @@ def hora_sin_sufijo(valor):
     return f"{v.hour % 12 or 12}:{v.minute:02d}"
 
 
-def hora12(valor):
-    """9:30 a. m. · 2:15 p. m. · 12:00 p. m. (mediodía)."""
+def hora12(valor, segundos=False):
+    """9:30 a. m. · 2:15 p. m. · 12:00 p. m. (mediodía). Con segundos: 9:30:05 a. m."""
     if valor in (None, ""):
         return ""
-    return f"{hora_sin_sufijo(valor)} {sufijo(valor)}"
+    seg = f":{_local(valor).second:02d}" if segundos else ""
+    return f"{hora_sin_sufijo(valor)}{seg} {sufijo(valor)}"
 
 
-def fecha_hora(valor, formato="d/m/Y"):
+def fecha_hora(valor, formato="d/m/Y", segundos=False):
     """Fecha con el formato de Django indicado + hora de 12 horas: 04/12/2026 9:30 a. m."""
     if valor in (None, ""):
         return ""
-    return f"{formato_fecha(_local(valor), formato)} {hora12(valor)}"
+    return f"{formato_fecha(_local(valor), formato)} {hora12(valor, segundos)}"
 
 
 def rango_horas(inicio, fin):

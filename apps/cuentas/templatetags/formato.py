@@ -25,6 +25,12 @@ def fecha_hora(valor, fmt="d/m/Y"):
 
 
 @register.filter
+def fecha_hora_seg(valor, fmt="d/m/Y"):
+    """{{ firma.firmado_en|fecha_hora_seg }} → 04/12/2026 9:30:05 a. m. (constancia de firma)."""
+    return _junto(formato.fecha_hora(valor, fmt, segundos=True))
+
+
+@register.filter
 def rango_horas(inicio, fin):
     """{{ c.inicio|rango_horas:c.fin }} → 9:00–9:45 a. m."""
     return _junto(formato.rango_horas(inicio, fin))

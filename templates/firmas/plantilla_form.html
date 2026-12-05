@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}{% if plantilla %}{{ plantilla.nombre }}{% else %}Nueva plantilla{% endif %} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>{% if plantilla %}Plantilla: {{ plantilla.nombre }}{% else %}Nueva plantilla de consentimiento{% endif %}</h1>
+  <div class="acciones"><a class="boton secundario" href="{% url 'firmas:plantillas' %}">Volver</a></div>
+</div>
+<form method="post" class="tarjeta formulario ancho">
+  {% csrf_token %}
+  {% for campo in form %}{% include "pacientes/_campo.html" %}{% endfor %}
+  <p class="nota">Marcadores: {% for m in marcadores %}<code>{{ "{" }}{{ m }}{{ "}" }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+  <div class="acciones"><button type="submit">Guardar</button></div>
+</form>
+{% endblock %}

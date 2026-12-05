@@ -4,7 +4,7 @@
 <div class="encabezado">
   <h1>Lista de precios</h1>
   <div class="acciones">
-    {% if user.is_superuser or user.es_odontologo %}<a href="{% url 'clinica:hallazgos' %}">Hallazgos del odontograma</a>{% endif %}
+    {% if user.is_superuser or user.es_odontologo %}<a href="{% url 'clinica:hallazgos' %}">Hallazgos del odontograma</a> <a href="{% url 'firmas:plantillas' %}">Plantillas de consentimiento</a>{% endif %}
   {% if puede_editar %}
     {% if ver_inactivas %}<a href="{% url 'clinica:prestaciones' %}">Ocultar desactivadas</a>{% elif n_inactivas %}<a href="?inactivas=1">Ver desactivadas ({{ n_inactivas }})</a>{% endif %}
     <a class="boton" href="{% url 'clinica:prestacion_nueva' %}">Agregar tratamiento</a>

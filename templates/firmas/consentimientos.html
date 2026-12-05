@@ -1,0 +1,38 @@
+{% extends "clinica/_base.html" %}
+{% block ficha %}
+<div class="rejilla-evol">
+  <form method="post" class="tarjeta formulario">
+    {% csrf_token %}
+    <h2>Nuevo consentimiento</h2>
+    {% if hay_plantillas %}
+      {% for campo in form %}{% include "pacientes/_campo.html" %}{% endfor %}
+      <div class="acciones"><button type="submit">Generar</button></div>
+      <p class="nota">Se genera con el texto de la plantilla y los datos del paciente. Después se firma en la pantalla o con el teléfono.</p>
+    {% else %}
+      <p class="vacio">Todavía no hay plantillas.</p>
+    {% endif %}
+    <p class="nota"><a href="{% url 'firmas:plantillas' %}">Plantillas de consentimiento</a></p>
+  </form>
+
+  <section class="tarjeta">
+    <h2>Consentimientos informados</h2>
+    <div class="tabla-envoltura">
+    <table class="tabla">
+      <thead><tr><th>Fecha</th><th>Tratamiento</th><th>Odontólogo</th><th>Firma</th></tr></thead>
+      <tbody>
+      {% for c in consentimientos %}
+      <tr class="{% if c.anulado %}anulado{% endif %}" data-href="{% url 'firmas:consentimiento' paciente.pk c.pk %}">
+        <td>{{ c.fecha|date:"d/m/Y" }}</td>
+        <td><a href="{% url 'firmas:consentimiento' paciente.pk c.pk %}">{{ c.titulo }}</a>{% if c.detalle %} <span class="nota">· {{ c.detalle }}</span>{% endif %}</td>
+        <td>{{ c.profesional }}</td>
+        <td>{% if c.anulado %}<span class="etiqueta-anulado">Anulado</span>{% elif c.firma_actual %}<span class="estado estado-atendida">Firmado {{ c.firma_actual.firmado_en|date:"d/m" }}</span>{% else %}<a class="estado estado-no_asistio" href="{% url 'firmas:firmar' paciente.pk 'consentimiento' c.pk %}">Sin firmar</a>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="vacio">Sin consentimientos.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

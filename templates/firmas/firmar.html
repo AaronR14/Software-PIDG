@@ -1,0 +1,77 @@
+{% extends "base.html" %}{% load static %}
+{% block titulo %}Firmar · {{ paciente.nombre_completo }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Firma del paciente <small class="nota">{{ paciente.nombre_completo }}{% if paciente.cedula %} · {{ paciente.cedula }}{% endif %}</small></h1>
+  <div class="acciones"><a class="boton secundario" href="{{ volver }}">Volver</a></div>
+</div>
+{% if firma %}<p class="aviso">Este documento ya tiene la firma de {{ firma.firmante }} del {{ firma.firmado_en|fecha_hora }}.{% if not firma.documento_vigente %} El documento cambió después: una firma nueva confirma la versión actual.{% endif %}</p>{% endif %}
+
+<div class="rejilla-firma">
+  <section class="tarjeta documento-firma">
+    <h2>{{ titulo }}</h2>
+    <div class="texto-documento">{{ texto }}</div>
+  </section>
+
+  <form method="post" class="tarjeta formulario firmar">
+    {% csrf_token %}
+    <h2>¿Quién firma?</h2>
+    {% if menor %}<p class="aviso">El paciente es menor de edad: firma su representante legal.</p>{% endif %}
+    {% for e in form.non_field_errors %}<p class="aviso error">{{ e }}</p>{% endfor %}
+    {% with campo=form.firmante %}{% include "pacientes/_campo.html" %}{% endwith %}
+    <div class="dos-campos">
+      {% with campo=form.calidad %}{% include "pacientes/_campo.html" %}{% endwith %}
+      {% with campo=form.cedula_firmante %}{% include "pacientes/_campo.html" %}{% endwith %}
+    </div>
+
+    <div class="opciones-firma">
+      <section id="telefono" class="opcion-firma">
+        <h3>Con el teléfono</h3>
+        {% if solicitud and solicitud.abierta %}
+          <div class="qr-firma">{{ qr|safe }}</div>
+          <p class="nota centro">Escanea con la cámara del teléfono. Sirve una sola vez y vence a las {{ solicitud.expira_en|hora }}.</p>
+          <p class="esperando" id="esperando"><span class="punto"></span> Esperando la firma de {{ solicitud.firmante }}…</p>
+          {% if enlace_local %}
+          <div class="aviso error">
+            <strong>Este teléfono no podrá abrir el código todavía.</strong> El programa está corriendo solo en esta PC
+            ({{ request.get_host }}). Para firmar con el teléfono en la misma Wi-Fi, abre el programa con
+            <code>runserver 0.0.0.0:{{ puerto }}</code> y define <code>CONSULTORIO_URL_FIRMAS=http://{{ ip_local|default:"IP-de-esta-PC" }}:{{ puerto }}</code>
+            (detalles en <code>docs/firmas.md</code>). Cuando el programa esté en la nube funcionará desde cualquier lugar.
+          </div>
+          {% endif %}
+          <details class="version"><summary>Ver el enlace</summary><p class="nota enlace-largo">{{ enlace }}</p></details>
+          <button type="submit" formaction="{% url 'firmas:solicitud_cancelar' solicitud.pk %}" formnovalidate class="mini">Cancelar código</button>
+          {{ solicitud.pk|json_script:"solicitud-id" }}
+          <script>
+          (function () {
+            var url = "{% url 'firmas:solicitud_estado' solicitud.pk %}";
+            var texto = document.getElementById("esperando");
+            function revisar() {
+              fetch(url, { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
+                if (d.estado === "firmada") { texto.textContent = "¡Firmado! Abriendo…"; location.href = d.url; return; }
+                if (d.estado !== "pendiente") { texto.textContent = d.estado === "vencida" ? "El código venció. Pide uno nuevo." : "Código cancelado."; return; }
+                setTimeout(revisar, 2000);
+              }).catch(function () { setTimeout(revisar, 4000); });
+            }
+            setTimeout(revisar, 2000);
+          })();
+          </script>
+        {% else %}
+          {% if solicitud %}<p class="aviso">{% if solicitud.estado == "firmada" %}Ya se firmó con el teléfono.{% elif solicitud.estado == "vencida" %}El código anterior venció.{% else %}El código anterior se canceló.{% endif %}</p>{% endif %}
+          <p class="nota">Muestra un código QR para que el paciente firme con el dedo en el teléfono del odontólogo. Esta pantalla se actualiza sola cuando termina.</p>
+          <button type="submit" formaction="{% url 'firmas:solicitar' paciente.pk tipo obj.pk %}" formnovalidate class="boton-telefono">Mostrar código QR</button>
+        {% endif %}
+      </section>
+
+      <section class="opcion-firma">
+        <h3>En esta pantalla</h3>
+        <p class="nota">Si la pantalla es táctil, con el dedo o el lápiz; si no, con el ratón.</p>
+        {% include "firmas/_recuadro.html" %}
+        <div class="acciones"><button type="submit">Guardar firma</button></div>
+      </section>
+    </div>
+    <p class="nota">Se guarda la imagen de la firma con la fecha y hora, quién la recogió, el equipo y la huella del texto firmado. No es una firma electrónica certificada.</p>
+  </form>
+</div>
+<script src="{% static 'js/firma.js' %}?v={{ VERSION_ESTILOS }}" defer></script>
+{% endblock %}

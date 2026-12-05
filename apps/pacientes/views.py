@@ -87,5 +87,5 @@ def detalle(request, pk):
         "proximas": citas.filter(inicio__gte=ahora).order_by("inicio")[:10],
         "pasadas": citas.filter(inicio__lt=ahora).order_by("-inicio")[:10],
         "pagos": Pago.objects.vigentes().filter(paciente=paciente).order_by("-fecha")[:10],
-        "planes": paciente.planes.select_related("profesional").prefetch_related("items"),
+        "planes": paciente.planes.select_related("profesional").prefetch_related("items", "firmas"),
     })
