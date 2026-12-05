@@ -147,3 +147,12 @@ class MigracionPagosAntiguosTests(Base):
         self.assertEqual(ea.estado_pago, "pagado")
         self.assertEqual(eb.estado_pago, "pagado")
         self.assertEqual(aplicaciones.saldo_a_favor(self.pac), D("10"))
+
+
+class MontoInicialTests(Base):
+    def test_sin_tratamientos_marcados_el_monto_viene_vacio(self):
+        self.realizar("30")
+        ItemPlan.objects.update(evolucion=None)  # hecho otro día: no viene marcado
+        r = self.client.get(reverse("caja:cobrar", args=[self.pac.pk]))
+        self.assertFalse(any(i.marcado for i in r.context["cobrables"]))
+        self.assertFalse(r.context["form"].initial.get("monto"))
