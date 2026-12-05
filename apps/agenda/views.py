@@ -162,6 +162,12 @@ def nueva(request):
         inicial["profesional"] = odontologos().filter(pk=request.GET["profesional"]).first()
     elif request.user.es_odontologo:
         inicial["profesional"] = request.user
+    control = _control_a_agendar(request)
+    if control:
+        inicial.setdefault("paciente", control.paciente)
+        inicial.setdefault("motivo", control.motivo)
+        if control.profesional_id and "profesional" not in request.GET:
+            inicial["profesional"] = control.profesional
     form = CitaForm(request.POST or None, initial=inicial)
     if request.method == "POST" and form.is_valid():
         cita = form.save(commit=False)
@@ -170,8 +176,22 @@ def nueva(request):
         messages.success(request, f"Cita agendada para {cita.paciente.nombre_completo}.")
         avisar_google(request, cita)
         correo.avisar(request, cita)
+        if control and control.paciente_id == cita.paciente_id:
+            control.vincular_cita(cita)
+            return redirect(_volver(request, _semana_de(cita)))
         return redirect(_semana_de(cita))
-    return render(request, "agenda/form.html", {"form": form})
+    return render(request, "agenda/form.html", {"form": form, "control": control})
+
+
+def _control_a_agendar(request):
+    """Control (recall) desde el que se agenda: la cita queda unida a él."""
+    from apps.controles.models import Control
+
+    pk = request.GET.get("control", "")
+    if not pk.isdigit():
+        return None
+    control = Control.objects.select_related("paciente", "profesional").filter(pk=pk).first()
+    return control if control and control.abierto else None
 
 
 @cualquier_rol

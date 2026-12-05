@@ -1,0 +1,19 @@
+<details class="accion-control">
+  <summary>Anotar llamada</summary>
+  <form method="post" action="{% url 'controles:contacto' c.pk %}" class="formulario-mini">
+    {% csrf_token %}<input type="hidden" name="siguiente" value="{{ volver }}">
+    <label>Cómo <select name="medio">{% for v, t in contacto_form.fields.medio.choices %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></label>
+    <label>Qué pasó <select name="resultado" required>{% for v, t in contacto_form.fields.resultado.choices %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></label>
+    <label>Volver a llamar el <input type="date" name="proximo_contacto"></label>
+    <label>Nota <input type="text" name="nota" maxlength="300" placeholder="Opcional"></label>
+    <button type="submit" class="mini">Guardar</button>
+  </form>
+</details>
+<details class="accion-control descartar">
+  <summary>Descartar</summary>
+  <form method="post" action="{% url 'controles:descartar' c.pk %}" class="formulario-mini">
+    {% csrf_token %}<input type="hidden" name="siguiente" value="{{ volver }}">
+    <input type="text" name="motivo" required maxlength="300" placeholder="Motivo (se mudó, lo ve otro odontólogo…)">
+    <button type="submit" class="mini">Descartar</button>
+  </form>
+</details>

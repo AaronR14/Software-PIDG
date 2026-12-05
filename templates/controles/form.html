@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Nuevo control · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<h1>Nuevo control{% if paciente %} <small class="nota">{{ paciente.nombre_completo }}</small>{% endif %}</h1>
+<form method="post" class="tarjeta formulario">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="aviso error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+  <input type="hidden" name="siguiente" value="{{ volver }}">
+  {% for campo in form.visible_fields %}
+    {% include "pacientes/_campo.html" %}
+    {% if campo.name == "fecha" %}<div class="plazos" data-plazos="id_fecha">{% for meses, texto in form.plazos %}<button type="button" class="mini secundario" data-meses="{{ meses }}">En {{ texto }}</button>{% endfor %}</div>{% endif %}
+  {% endfor %}
+  <div class="acciones">
+    <button type="submit">Guardar</button>
+    <a href="{{ volver }}">Cancelar</a>
+  </div>
+</form>
+<script src="{% static 'js/plazos.js' %}?v={{ VERSION_ESTILOS }}" defer></script>
+{% endblock %}

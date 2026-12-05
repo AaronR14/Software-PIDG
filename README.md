@@ -43,6 +43,7 @@ Pruebas: `python manage.py test tests`
 | `apps/agenda/` | Cita |
 | `apps/clinica/` | Prestación, plan, ítem, evolución, odontograma, archivo |
 | `apps/caja/` | Pago, recibo y cierre de caja |
+| `apps/controles/` | Controles (recall) y registro de llamadas |
 | `apps/firmas/` | Consentimientos informados, firmas de pacientes (PC o teléfono con QR) |
 | `templates/` | Plantillas HTML |
 | `docs/modelo-datos.md` | Modelo de datos, anulación, versiones y roles |
@@ -52,13 +53,14 @@ Pruebas: `python manage.py test tests`
 | `docs/google-calendar.md` | Agendar la próxima cita desde la evolución y copia de las citas en Google Calendar |
 | `docs/firmas.md` | Firmas de pacientes en la PC o con el teléfono, consentimientos y red para el QR |
 | `docs/correo-citas.md` | Correo al paciente con su cita (botones de Google/Outlook y .ics) y cómo configurar el Gmail del consultorio |
+| `docs/controles.md` | Controles (recall): a quién llamar para control o limpieza, anotar llamadas y agendar |
 | `docs/caja.md` | Cobros, medios de pago, recibo, caja del día, cierre y supuestos |
 | `docs/despliegue-nube.md` | App en cada PC y datos en la nube: costos, seguridad, respaldos e instalación |
 
 ## Navegación
 
 Al entrar se abre directamente la agenda de la semana. Debajo de la barra superior hay una fila fija de
-pestañas para lo de todos los días: **Citas de hoy**, **Agenda de la semana**, **Pacientes** y **Caja del día**.
+pestañas para lo de todos los días: **Citas de hoy**, **Agenda de la semana**, **Pacientes**, **Controles** y **Caja del día**.
 La barra superior queda para lo de menor uso: Precios, Liquidación y, según el permiso, Administración,
 Respaldo y Google Calendar.
 

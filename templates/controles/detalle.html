@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Control · {{ control.paciente.nombre_completo }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Control de {{ control.paciente.nombre_completo }} <span class="estado control-{{ control.estado }}">{{ control.get_estado_display }}</span></h1>
+  <div class="acciones">
+    {% if control.abierto %}<a class="boton" href="{% url 'agenda:nueva' %}?control={{ control.pk }}&siguiente={{ volver|urlencode }}">Agendar cita</a>{% endif %}
+    <a class="boton secundario" href="{% url 'pacientes:detalle' control.paciente_id %}">Ver paciente</a>
+    <a class="boton secundario" href="{{ volver }}">Volver</a>
+  </div>
+</div>
+
+<div class="rejilla-2">
+  <section class="tarjeta">
+    <h2>Datos del control</h2>
+    <dl class="datos">
+      <dt>Teléfono</dt><dd>{% with p=control.paciente %}{% include "controles/_telefono.html" %}{% endwith %}</dd>
+      {% if control.evolucion %}<dt>Origen</dt><dd>Sesión del {{ control.evolucion.fecha|date:"d/m/Y" }}{% if control.prestacion %} ({{ control.prestacion }}){% endif %}</dd>{% endif %}
+      {% if control.cita %}<dt>Cita</dt><dd><a href="{% url 'agenda:editar' control.cita_id %}">{{ control.cita.inicio|fecha_hora:"D d/m/Y" }}</a> <span class="estado estado-{{ control.cita.estado }}">{{ control.cita.get_estado_display }}</span></dd>{% endif %}
+      {% if not control.abierto %}<dt>Cerrado</dt><dd>{{ control.cerrado_en|fecha_hora }}{% if control.cerrado_por %} · {{ control.cerrado_por }}{% endif %}{% if control.motivo_cierre %}<br>{{ control.motivo_cierre }}{% endif %}</dd>{% endif %}
+    </dl>
+    {% if control.abierto %}
+    {% if cita_futura and cita_futura != control.cita %}
+    <form method="post" action="{% url 'controles:vincular' control.pk %}" class="aviso">
+      {% csrf_token %}<input type="hidden" name="siguiente" value="{{ volver }}"><input type="hidden" name="cita" value="{{ cita_futura.pk }}">
+      Ya tiene cita el {{ cita_futura.inicio|fecha_hora:"D d/m/Y" }}{% if cita_futura.motivo %} ({{ cita_futura.motivo }}){% endif %}.
+      <button type="submit" class="mini">Es para este control</button>
+    </form>
+    {% endif %}
+    <form method="post" class="formulario">
+      {% csrf_token %}<input type="hidden" name="siguiente" value="{{ volver }}">
+      {% for campo in form.visible_fields %}
+        {% include "pacientes/_campo.html" %}
+        {% if campo.name == "fecha" %}<div class="plazos" data-plazos="id_fecha">{% for meses, texto in form.plazos %}<button type="button" class="mini secundario" data-meses="{{ meses }}">En {{ texto }}</button>{% endfor %}</div>{% endif %}
+      {% endfor %}
+      <div class="acciones"><button type="submit">Guardar cambios</button></div>
+    </form>
+    {% else %}
+    <form method="post" action="{% url 'controles:reabrir' control.pk %}">{% csrf_token %}<input type="hidden" name="siguiente" value="{{ request.get_full_path }}"><button type="submit" class="mini">Volver a abrir</button></form>
+    {% endif %}
+  </section>
+
+  <section class="tarjeta">
+    <h2>Llamadas</h2>
+    {% if control.abierto %}{% with c=control volver=request.get_full_path %}{% include "controles/_contacto.html" %}{% endwith %}{% endif %}
+    <ul class="lista-simple">
+      {% for x in contactos %}<li><strong>{{ x.get_resultado_display }}</strong> · {{ x.get_medio_display }} · {{ x.creado_en|fecha_hora:"d/m/Y" }} · {{ x.creado_por }}{% if x.nota %}<br><small class="nota">{{ x.nota }}</small>{% endif %}</li>{% empty %}<li>Nadie ha llamado todavía.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+<script src="{% static 'js/plazos.js' %}?v={{ VERSION_ESTILOS }}" defer></script>
+{% endblock %}
