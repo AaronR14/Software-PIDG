@@ -171,6 +171,7 @@ class FirmaTelefonoTests(Base):
         s = self.pedir()
         r = self.client.get(f"{self.firmar_url('consentimiento', self.c)}?solicitud={s.pk}", HTTP_HOST="127.0.0.1:8000")
         self.assertContains(r, "<svg")
+        self.assertContains(r, "viewBox=")  # sin viewBox el CSS recorta el QR
         self.assertContains(r, "no podrá abrir")  # corre en 127.0.0.1 en las pruebas
         estado = reverse("firmas:solicitud_estado", args=[s.pk])
         self.assertEqual(self.client.get(estado).json()["estado"], "pendiente")

@@ -168,7 +168,7 @@ def firmar(request, pk, tipo, objeto_id):
     }
     if solicitud and solicitud.abierta:
         url, local = _enlace_telefono(request, solicitud)
-        ctx.update(enlace=url, qr=segno.make(url, error="m").svg_inline(scale=6, border=2, dark="#2f3946"),
+        ctx.update(enlace=url, qr=segno.make(url, error="m").svg_inline(scale=6, border=2, dark="#2f3946", omitsize=True),
                    enlace_local=local, ip_local=_ip_local() if local else None,
                    puerto=request.get_port())
     if tipo != TipoDocumento.PLAN:
