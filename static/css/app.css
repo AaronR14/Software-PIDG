@@ -24,8 +24,8 @@ main { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1rem; }
 .login label { display: block; margin-bottom: 1rem; font-weight: 600; }
 .login input { display: block; width: 100%; padding: .6rem; margin-top: .3rem; border: 1px solid var(--borde-campo); border-radius: 8px; font: inherit; }
 .login button { width: 100%; padding: .65rem; }
-.aviso { padding: .55rem .85rem; border-radius: 8px; background: var(--menta-suave); border-left: 4px solid var(--agua); }
-.aviso.error { background: #fbe9e9; border-left-color: #e5a3a3; }
+.aviso { padding: .55rem .85rem; border-radius: 8px; background: var(--menta-suave); border: 1px solid var(--agua); }
+.aviso.error { background: #fbe9e9; border-color: #f4b6b0; }
 .marcador { color: var(--suave); font-style: italic; }
 .login input { box-sizing: border-box; }
 
@@ -202,7 +202,7 @@ a.estado { text-decoration: none; color: var(--texto); }
 
 /* ---- Caja ---- */
 .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
-.cifra { background: var(--tarjeta); border: 1px solid var(--borde); border-top: 4px solid var(--menta); border-radius: 14px; box-shadow: var(--sombra); padding: .9rem 1.1rem; display: flex; flex-direction: column; gap: .15rem; }
+.cifra { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; box-shadow: var(--sombra); padding: .9rem 1.1rem; display: flex; flex-direction: column; gap: .15rem; }
 .cifra span { color: var(--suave); font-size: .85rem; }
 .cifra strong { font-size: 1.45rem; font-family: var(--titulos); font-weight: 600; color: var(--pizarra); }
 .cifra small { color: var(--suave); font-size: .8rem; }
@@ -706,7 +706,7 @@ input.decimal { text-align: right; font-variant-numeric: tabular-nums; }
   background-repeat: no-repeat; background-position: right .55rem center; background-size: 16px; }
 select:disabled, input:disabled, textarea:disabled { background-color: var(--fondo); color: var(--suave); cursor: not-allowed; }
 input[type=checkbox], input[type=radio] { accent-color: var(--acento); width: 1rem; height: 1rem; }
-::placeholder { color: #7b8790; }
+::placeholder { color: #66737c; }
 .campo input:not([type=checkbox]), .campo select, .campo textarea { padding: .55rem .7rem; }
 .oculto-accesible { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .archivo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
@@ -736,11 +736,8 @@ button.secundario-btn:hover { background: var(--menta-suave); }
 .tabla:has(> tbody > tr:only-child > td.vacio) > thead { display: none; }
 
 /* ---- Avisos y cifras sin barra de color a un lado (tinte completo) ---- */
-.aviso { border-left: 0; border: 1px solid var(--agua); }
-.aviso.error { border-color: #f4b6b0; }
 .aviso.cerrada, .aviso.warning { border-color: #f0d58a; }
 .aviso.success { border-color: #a6dcb8; }
-.cifra { border-top: 1px solid var(--borde); }
 .cifra strong { font-variant-numeric: tabular-nums; }
 .tabla td.num, .tabla th.num { font-variant-numeric: tabular-nums; }
 select:not([multiple]) { padding-right: 2rem; }
