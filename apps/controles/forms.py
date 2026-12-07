@@ -3,6 +3,7 @@ from django.utils import timezone
 
 from apps.agenda.forms import odontologos
 from apps.pacientes.models import Paciente
+from apps.pacientes.widgets import BuscadorPaciente
 
 from .intervalos import Unidad, sumar
 from .models import Control, ContactoControl, ResultadoContacto
@@ -30,7 +31,7 @@ class ControlForm(forms.ModelForm):
     class Meta:
         model = Control
         fields = ["paciente", "motivo", "fecha", "profesional", "notas"]
-        widgets = {"fecha": FechaInput(), "motivo": forms.TextInput(attrs={"placeholder": "Limpieza, control de ortodoncia…"})}
+        widgets = {"paciente": BuscadorPaciente, "fecha": FechaInput(), "motivo": forms.TextInput(attrs={"placeholder": "Limpieza, control de ortodoncia…"})}
         help_texts = {"fecha": "Desde esta fecha aparece en la lista para llamarlo."}
 
     def __init__(self, *args, paciente=None, **kwargs):

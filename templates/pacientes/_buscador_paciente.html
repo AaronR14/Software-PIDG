@@ -1,0 +1,38 @@
+{% with id=widget.attrs.id %}
+<div class="buscador-paciente"{% if not widget.value %} data-enfocar{% endif %} data-url-buscar="{{ url_buscar }}" data-url-nuevo="{{ url_nuevo }}">
+  <input type="hidden" name="{{ widget.name }}" value="{{ widget.value|default:'' }}" class="bp-valor"
+         {% if paciente %}data-email="{{ paciente.email }}" data-nombres="{{ paciente.nombres }}"{% endif %}>
+  <div class="bp-elegido"{% if not paciente %} hidden{% endif %}>
+    <span class="bp-nombre">{% if paciente %}<strong>{{ paciente.nombre_completo }}</strong>
+      {% if paciente.cedula or paciente.telefono %}<small>{% if paciente.cedula %}{{ paciente.cedula }}{% endif %}{% if paciente.cedula and paciente.telefono %} · {% endif %}{{ paciente.telefono }}</small>{% endif %}{% endif %}</span>
+    <button type="button" class="boton secundario bp-cambiar">Cambiar</button>
+  </div>
+  <div class="bp-buscar"{% if paciente %} hidden{% endif %}>
+    <input type="text" id="{{ id }}" class="bp-texto" autocomplete="off" spellcheck="false"
+           placeholder="Nombre, apellido, cédula o teléfono"
+           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ id }}_lista"
+           aria-describedby="{{ id }}_estado">
+    <ul class="bp-lista" id="{{ id }}_lista" role="listbox" hidden></ul>
+    <div class="bp-pie">
+      <small class="bp-estado" id="{{ id }}_estado" aria-live="polite">Escribe al menos 2 letras o números.</small>
+      <button type="button" class="enlace bp-abrir-nuevo">¿Es nuevo? Registrarlo aquí</button>
+    </div>
+  </div>
+  <div class="bp-nuevo formulario-mini" hidden>
+    <strong>Paciente nuevo</strong>
+    <div class="bp-nuevo-campos">
+      <label>Nombres *<input data-campo="nombres" autocomplete="off"></label>
+      <label>Apellidos *<input data-campo="apellidos" autocomplete="off"></label>
+      <label>Cédula<input data-campo="cedula" placeholder="V-12345678" autocomplete="off"></label>
+      <label>Teléfono<input data-campo="telefono" placeholder="+58 414 1234567" inputmode="tel" autocomplete="off"></label>
+      <label class="ancho">Correo<input data-campo="email" type="email" autocomplete="off"></label>
+    </div>
+    <small class="error bp-errores" role="alert"></small>
+    <div class="acciones">
+      <button type="button" class="bp-guardar-nuevo">Registrar y elegir</button>
+      <button type="button" class="enlace bp-cancelar-nuevo">Cancelar</button>
+    </div>
+    <small>Los demás datos se completan luego en la ficha del paciente.</small>
+  </div>
+</div>
+{% endwith %}

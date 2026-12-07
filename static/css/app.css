@@ -746,6 +746,36 @@ select:not([multiple]) { padding-right: 2rem; }
 .ag-horas, .ag-esquina { position: sticky; left: 0; z-index: 4; background: var(--tarjeta); }
 .ag-esquina { z-index: 7; border-radius: 14px 0 0 0; }
 
+/* ---- Buscador de pacientes (nueva cita, nuevo control) ---- */
+.buscador-paciente { position: relative; }
+.buscador-paciente [hidden] { display: none !important; }
+.buscador-paciente .bp-texto { width: 100%; box-sizing: border-box; font-size: 1rem; }
+.bp-pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; margin-top: .25rem; }
+.bp-pie button.enlace { font-size: .85rem; font-weight: 600; }
+.bp-estado.error { color: #b42318; }
+.bp-lista { position: absolute; z-index: 20; left: 0; right: 0; top: calc(2.6rem + 2px); margin: 0; padding: .3rem; list-style: none;
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; box-shadow: 0 8px 24px rgba(62, 74, 90, .14);
+  max-height: 22rem; overflow-y: auto; }
+.bp-lista li { display: flex; flex-direction: column; padding: .45rem .6rem; border: 1px solid transparent; border-radius: 7px; cursor: pointer; }
+.bp-lista li small { color: var(--suave); font-size: .82rem; }
+.bp-lista li strong { font-weight: 600; color: var(--texto); }
+.bp-lista li[aria-selected="true"], .bp-lista li:hover { background: var(--menta-suave); }
+.bp-lista li[aria-selected="true"] { border-color: var(--agua); }
+.bp-lista li + li.bp-opcion-nuevo { margin-top: .3rem; border-top-color: var(--borde); border-radius: 0 0 7px 7px; }
+.bp-lista li.bp-opcion-nuevo[aria-selected="true"] { border-color: var(--agua); border-radius: 7px; }
+.bp-lista li.bp-opcion-nuevo strong { color: var(--acento); }
+.bp-elegido { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .45rem .5rem .45rem .75rem;
+  border: 1px solid var(--agua); background: var(--menta-suave); border-radius: 8px; }
+.bp-elegido .bp-nombre { display: flex; flex-direction: column; }
+.bp-elegido .bp-nombre small { color: var(--suave); }
+.bp-elegido .boton { padding: .3rem .75rem; font-size: .88rem; }
+.bp-nuevo { margin-top: .5rem; }
+.bp-nuevo-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .75rem; }
+.bp-nuevo-campos .ancho { grid-column: 1 / -1; }
+.bp-nuevo .acciones { display: flex; align-items: center; gap: 1rem; }
+.bp-nuevo .bp-errores:empty { display: none; }
+.bp-nuevo .bp-errores button { margin-left: .4rem; font-size: inherit; }
+@media (max-width: 520px) { .bp-nuevo-campos { grid-template-columns: 1fr; } }
 /* ---- Flechas de las pestañas del paciente: solo si no caben (sin barras de desplazamiento) ---- */
 .pestanas-flecha { position: absolute; top: 0; bottom: 1px; z-index: 2; display: flex; align-items: center; width: 3.25rem; padding: 0; border: 0; border-radius: 0; color: var(--pizarra); cursor: pointer; }
 .pestanas-flecha[hidden] { display: none; }
