@@ -83,6 +83,12 @@ class CabeceraTests(Base):
         r = self.ver(self.dra, "caja:cuenta")
         self.assertContains(r, "Alergia: Penicilina", count=1)
 
+    def test_pestanas_con_flechas_en_vez_de_barras(self):
+        r = self.ver(self.dra)
+        self.assertContains(r, 'class="pestanas-envoltura"')
+        self.assertContains(r, 'aria-label="Ver más pestañas"')
+        self.assertContains(r, "js/pestanas.js")
+
     def test_sin_telefono_ni_correo(self):
         self.pac.telefono = ""
         self.pac.email = ""
