@@ -1,6 +1,11 @@
+from pathlib import Path
+
 from django import forms
 
 from .models import Paciente
+
+FORMATOS_FOTO = (".jpg", ".jpeg", ".png", ".webp")
+FOTO_MAX_MB = 5
 
 
 class PacienteForm(forms.ModelForm):
@@ -10,13 +15,15 @@ class PacienteForm(forms.ModelForm):
         model = Paciente
         fields = [
             "nombres", "apellidos", "cedula", "fecha_nacimiento", "sexo", "telefono", "email",
-            "direccion", "contacto_emergencia", "denticion", "notas", "activo",
+            "direccion", "contacto_emergencia", "foto", "denticion", "notas", "activo",
         ]
         widgets = {
             "fecha_nacimiento": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "telefono": forms.TextInput(attrs={"placeholder": "+58 414 1234567", "inputmode": "tel"}),
             "cedula": forms.TextInput(attrs={"placeholder": "V-12345678"}),
             "notas": forms.Textarea(attrs={"rows": 2}),
+            # Se dibuja a mano en pacientes/_campo_foto.html (botón en español y vista previa en círculo).
+            "foto": forms.ClearableFileInput,
         }
 
     def __init__(self, *args, ver_clinico=False, **kwargs):
@@ -30,6 +37,15 @@ class PacienteForm(forms.ModelForm):
     def clean_cedula(self):
         cedula = (self.cleaned_data.get("cedula") or "").strip().upper()
         return cedula or None  # vacío -> NULL, para que la unicidad no choque
+
+    def clean_foto(self):
+        foto = self.cleaned_data.get("foto")
+        if foto and hasattr(foto, "content_type"):  # recién subida (no la que ya tenía)
+            if Path(foto.name).suffix.lower() not in FORMATOS_FOTO:
+                raise forms.ValidationError("La foto debe ser JPG, PNG o WEBP.")
+            if foto.size > FOTO_MAX_MB * 1024 * 1024:
+                raise forms.ValidationError(f"La foto pesa más de {FOTO_MAX_MB} MB.")
+        return foto
 
     def clean(self):
         datos = super().clean()

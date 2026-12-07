@@ -23,7 +23,7 @@
       <td>{{ p.cedula|default:"—" }}</td>
       <td>{{ p.telefono|default:"—" }}</td>
       <td class="num {% if p.saldo_db > 0 %}deuda{% elif p.saldo_db < 0 %}a-favor{% endif %}">
-        {% if p.saldo_db %}{{ p.saldo_db|floatformat:2 }} {{ CONSULTORIO_MONEDA }}{% else %}—{% endif %}
+        {% if p.saldo_db %}{{ p.saldo_db|saldo_texto:CONSULTORIO_MONEDA }}{% else %}—{% endif %}
       </td>
     </tr>
   {% empty %}
@@ -40,5 +40,5 @@
   {% if pagina.has_next %}<a href="?{{ filtros }}&pagina={{ pagina.next_page_number }}">Siguiente »</a>{% endif %}
 </nav>
 {% endif %}
-<p class="nota">Saldo pendiente = tratamientos realizados menos pagos. Un saldo negativo es dinero a favor del paciente.</p>
+<p class="nota">Saldo = tratamientos realizados menos pagos.</p>
 {% endblock %}

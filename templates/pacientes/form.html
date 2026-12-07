@@ -2,12 +2,12 @@
 {% block titulo %}{% if paciente %}Editar paciente{% else %}Nuevo paciente{% endif %} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
 {% block contenido %}
 <h1>{% if paciente %}Editar a {{ paciente.nombre_completo }}{% else %}Nuevo paciente{% endif %}</h1>
-<form method="post" class="tarjeta formulario">
+<form method="post" class="tarjeta formulario" enctype="multipart/form-data">
   {% csrf_token %}
   {{ form.non_field_errors }}
   <fieldset>
     <legend>Datos personales</legend>
-    {% for campo in form.campos_basicos %}{% include "pacientes/_campo.html" %}{% endfor %}
+    {% for campo in form.campos_basicos %}{% if campo.name == "foto" %}{% include "pacientes/_campo_foto.html" %}{% else %}{% include "pacientes/_campo.html" %}{% endif %}{% endfor %}
   </fieldset>
   {% if form.campos_clinicos %}
   <fieldset>

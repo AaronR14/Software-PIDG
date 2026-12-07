@@ -1,0 +1,71 @@
+<section class="cabecera-paciente" aria-label="Datos principales del paciente">
+  <div class="cp-identidad">
+    {% if paciente.foto %}
+      <img class="cp-foto" src="{% url 'pacientes:foto' paciente.pk %}" alt="Foto de {{ paciente.nombre_completo }}">
+    {% else %}
+      <a class="cp-foto cp-iniciales" href="{% url 'pacientes:editar' paciente.pk %}" title="Agregar foto">{{ paciente.iniciales }}</a>
+    {% endif %}
+    <div class="cp-nombre">
+      <span class="cp-historia">Historia N.º {{ paciente.historia }}{% if paciente.cedula %} · {{ paciente.cedula }}{% endif %}</span>
+      <h1>{{ paciente.nombres }} {{ paciente.apellidos }}{% if not paciente.activo %} <small>(inactivo)</small>{% endif %}</h1>
+      <span class="cp-sub"><span class="nota">{% if paciente.edad is not None %}{{ paciente.edad }} años{% if paciente.fecha_nacimiento %} · {{ paciente.fecha_nacimiento|date:"d/m/Y" }}{% endif %}{% else %}Sin fecha de nacimiento{% endif %}</span>
+        <a class="cp-editar" href="{% url 'pacientes:editar' paciente.pk %}">Editar datos</a></span>
+      {% if alertas %}
+      <div class="cp-alerta" role="alert"><strong>Alerta médica</strong>{% for a in alertas %}<span>{{ a }}</span>{% endfor %}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="cp-acciones">
+    <a class="cp-accion" href="{% url 'agenda:nueva' %}?paciente={{ paciente.pk }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v4M10 15h4"/></svg>Agendar
+    </a>
+    {% if whatsapp %}
+    <a class="cp-accion" href="{{ whatsapp }}" target="_blank" rel="noopener" title="Escribir por WhatsApp">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.9z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a3.5 3.5 0 0 1-1.8-1.8l.8-1-1-2z"/></svg>WhatsApp
+    </a>
+    {% else %}<span class="cp-accion inactivo" aria-disabled="true" title="Sin teléfono para WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.9z"/></svg>WhatsApp</span>{% endif %}
+    {% if paciente.email %}
+    <a class="cp-accion" href="mailto:{{ paciente.email }}" title="Escribir un correo a {{ paciente.email }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>Correo
+    </a>
+    {% else %}<span class="cp-accion inactivo" aria-disabled="true" title="Sin correo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>Correo</span>{% endif %}
+    {% if tel %}
+    <a class="cp-accion" href="tel:{{ tel }}" title="Llamar al {{ paciente.telefono }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3.5l1.5 4-2 1.3a10 10 0 0 0 6.7 6.7L16 14l4 1.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/></svg>Llamar
+    </a>
+    {% else %}<span class="cp-accion inactivo" aria-disabled="true" title="Sin teléfono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3.5l1.5 4-2 1.3a10 10 0 0 0 6.7 6.7L16 14l4 1.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/></svg>Llamar</span>{% endif %}
+    {% if ve_clinico %}
+    <a class="boton cp-principal" href="{% url 'clinica:evoluciones' paciente.pk %}#nueva-evolucion">Nueva evolución</a>
+    {% else %}
+    <a class="boton cp-principal" href="{% url 'caja:cobrar' paciente.pk %}">Cobrar</a>
+    {% endif %}
+  </div>
+
+  <dl class="cp-datos">
+    <div><dt>Odontólogo tratante</dt><dd>{{ tratante|default:"Sin asignar" }}</dd></div>
+    <div><dt>Teléfono</dt><dd>{{ paciente.telefono|default:"—" }}</dd></div>
+    <div><dt>Última cita</dt><dd>{% if ultima %}{{ ultima.inicio|date:"d/m/Y" }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Próxima cita</dt><dd>{% if proxima %}<a href="{% url 'agenda:editar' proxima.pk %}">{{ proxima.inicio|fecha_hora:"d/m/Y" }}</a>{% else %}<span class="cp-nada">Sin cita</span> <a class="cp-link" href="{% url 'agenda:nueva' %}?paciente={{ paciente.pk }}">Agendar</a>{% endif %}</dd></div>
+    <div><dt>Saldo</dt><dd>{% if saldo > 0 %}<a href="{% url 'caja:cuenta' paciente.pk %}" class="deuda">Debe {{ saldo|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</a>{% elif saldo < 0 %}<a href="{% url 'caja:cuenta' paciente.pk %}" class="a-favor">A favor {{ saldo|abs_valor|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</a>{% else %}<a href="{% url 'caja:cuenta' paciente.pk %}" class="cp-aldia">Al día</a>{% endif %}
+      {% if ve_clinico and saldo > 0 %}<a class="cp-link" href="{% url 'caja:cobrar' paciente.pk %}">Cobrar</a>{% endif %}</dd></div>
+  </dl>
+</section>
+
+<nav class="pestanas">
+  <a href="{% url 'pacientes:detalle' paciente.pk %}" {% if pestana == "paciente" %}class="activa"{% endif %}>Resumen</a>
+  {% if ve_clinico %}
+  <a href="{% url 'clinica:ficha' paciente.pk %}" title="Ficha y antecedentes" {% if pestana == "resumen" %}class="activa"{% endif %}>Antecedentes</a>
+  <a href="{% url 'clinica:examenes' paciente.pk %}" title="Examen clínico" {% if pestana == "examen" %}class="activa"{% endif %}>Examen</a>
+  <a href="{% url 'clinica:odontograma' paciente.pk %}" {% if pestana == "odontograma" %}class="activa"{% endif %}>Odontograma</a>
+  <a href="{% url 'clinica:planes' paciente.pk %}" title="Planes y presupuestos" {% if pestana == "planes" %}class="activa"{% endif %}>Planes</a>
+  <a href="{% url 'clinica:evoluciones' paciente.pk %}" {% if pestana == "evoluciones" %}class="activa"{% endif %}>Evoluciones</a>
+  <a href="{% url 'clinica:anexos' paciente.pk %}" {% if pestana == "anexos" %}class="activa"{% endif %}>Anexos</a>
+  <a href="{% url 'recetas:recipes' paciente.pk %}" {% if pestana == "recipes" %}class="activa"{% endif %}>Récipes</a>
+  <a href="{% url 'tecnico:ordenes_paciente' paciente.pk %}" title="Órdenes al técnico dental" {% if pestana == "tecnico" %}class="activa"{% endif %}>Técnico</a>
+  <a href="{% url 'examenes:ordenes' paciente.pk %}" title="Órdenes de exámenes de laboratorio" {% if pestana == "examenes" %}class="activa"{% endif %}>Laboratorio</a>
+  <a href="{% url 'firmas:consentimientos' paciente.pk %}" {% if pestana == "consentimientos" %}class="activa"{% endif %}>Consentimientos</a>
+  <a href="{% url 'clinica:archivos' paciente.pk %}" {% if pestana == "archivos" %}class="activa"{% endif %}>Rx y archivos</a>
+  {% endif %}
+  <a href="{% url 'caja:cuenta' paciente.pk %}" title="Estado de cuenta" {% if pestana == "cuenta" %}class="activa"{% endif %}>Cuenta</a>
+</nav>

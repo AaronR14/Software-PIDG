@@ -13,7 +13,7 @@
 </div>
 
 {% if cierre %}
-<p class="aviso cerrada">Caja cerrada por {{ cierre.creado_por }} el {{ cierre.creado_en|fecha_hora }}. No se pueden registrar ni anular pagos de este día.</p>
+<p class="aviso cerrada">Caja cerrada el {{ cierre.creado_en|fecha_hora }} por {{ cierre.creado_por }}. No se pueden registrar ni anular pagos de este día.</p>
 {% endif %}
 
 <div class="cifras">
@@ -114,7 +114,7 @@
   </section>
   <section class="tarjeta">
     <h2>Pacientes con deuda</h2>
-    <p>{{ n_con_deuda }} paciente{{ n_con_deuda|pluralize }} deben en total <strong class="deuda">{{ deuda_total|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong>.</p>
+    <p>{{ n_con_deuda }} paciente{{ n_con_deuda|pluralize }} {{ n_con_deuda|pluralize:"debe,deben" }} en total <strong class="deuda">{{ deuda_total|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong>.</p>
     <table class="tabla compacta">
       <tbody>
       {% for p in con_deuda %}

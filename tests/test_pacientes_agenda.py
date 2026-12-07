@@ -86,8 +86,7 @@ class SaldoPacientesTests(Base):
 
     def test_detalle_muestra_saldo(self):
         r = self.client.get(reverse("pacientes:detalle", args=[self.ana.pk]))
-        self.assertContains(r, "50,00")
-        self.assertContains(r, "pendiente")
+        self.assertContains(r, "Debe 50,00")
 
 
 class AltaPacientesTests(Base):

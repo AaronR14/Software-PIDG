@@ -14,7 +14,7 @@ from .models import HallazgoOdontograma, Prestacion, RegistroOdontograma
 def hallazgos(request):
     ver_inactivos = request.GET.get("inactivos") == "1"
     lista = HallazgoOdontograma.objects.all() if ver_inactivos else HallazgoOdontograma.objects.filter(activo=True)
-    usos = dict(RegistroOdontograma.objects.filter(anulado=False).values_list("hallazgo")
+    usos = dict(RegistroOdontograma.objects.filter(anulado=False).order_by().values_list("hallazgo")
                 .annotate(n=Count("id")).values_list("hallazgo", "n"))
     filas = [(h, usos.get(h.nombre, 0)) for h in lista]
     return render(request, "clinica/hallazgos.html", {

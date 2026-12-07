@@ -1,14 +1,12 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load cabecera %}
 {% block titulo %}Cuenta de {{ paciente.nombre_completo }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
 {% block contenido %}
-<div class="encabezado">
-  <h1>Estado de cuenta · <a href="{% url 'pacientes:detalle' paciente.pk %}">{{ paciente.nombre_completo }}</a></h1>
-  <div class="acciones"><a class="boton" href="{% url 'caja:cobrar' paciente.pk %}">Cobrar</a></div>
-</div>
+{% cabecera_paciente paciente %}
+<h2>Estado de cuenta</h2>
 <div class="cifras">
   <div class="cifra"><span>Realizado</span><strong>{{ paciente.total_realizado_db|floatformat:"2g" }}</strong><small>tratamientos hechos</small></div>
   <div class="cifra"><span>Pagado</span><strong>{{ paciente.total_pagado_db|floatformat:"2g" }}</strong><small>pagos vigentes</small></div>
-  <div class="cifra"><span>Saldo</span><strong class="{% if paciente.saldo_db > 0 %}deuda{% elif paciente.saldo_db < 0 %}a-favor{% endif %}">{{ paciente.saldo_db|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong><small>{% if paciente.saldo_db > 0 %}pendiente{% elif paciente.saldo_db < 0 %}a favor{% else %}al día{% endif %}</small></div>
+  <div class="cifra"><span>Saldo</span><strong class="{% if paciente.saldo_db > 0 %}deuda{% elif paciente.saldo_db < 0 %}a-favor{% endif %}">{{ paciente.saldo_db|saldo_texto:CONSULTORIO_MONEDA }}</strong><small>realizado menos pagado</small></div>
   <div class="cifra"><span>Saldo a favor</span><strong class="{% if saldo_a_favor > 0 %}a-favor{% endif %}">{{ saldo_a_favor|floatformat:"2g" }}</strong><small>{% if saldo_a_favor > 0 %}<a href="{% url 'caja:cobrar' paciente.pk %}">usar en tratamientos</a>{% else %}pagado sin tratamiento asignado{% endif %}</small></div>
 </div>
 

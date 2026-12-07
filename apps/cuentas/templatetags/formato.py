@@ -34,3 +34,29 @@ def fecha_hora_seg(valor, fmt="d/m/Y"):
 def rango_horas(inicio, fin):
     """{{ c.inicio|rango_horas:c.fin }} → 9:00–9:45 a. m."""
     return _junto(formato.rango_horas(inicio, fin))
+
+
+@register.filter
+def hora_corta(valor):
+    """{{ cita.inicio|hora_corta }} → 9:30 (sin a. m./p. m., para espacios muy angostos con la hora al lado)."""
+    return formato.hora_sin_sufijo(valor) if valor not in (None, "") else ""
+
+
+@register.filter
+def abs_valor(valor):
+    """{{ saldo|abs_valor }} → el monto sin signo (para «A favor 35,00»)."""
+    try:
+        return abs(valor)
+    except TypeError:
+        return valor
+
+
+@register.filter
+def saldo_texto(valor, moneda=""):
+    """{{ p.saldo_db|saldo_texto:"USD" }} → «Debe 75,00 USD», «A favor 35,00 USD» o «Al día» (sin signos que descifrar)."""
+    from django.template.defaultfilters import floatformat
+
+    if not valor:
+        return "Al día"
+    monto = f"{floatformat(abs(valor), '2g')} {moneda}".strip()
+    return f"Debe {monto}" if valor > 0 else f"A favor {monto}"

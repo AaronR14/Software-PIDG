@@ -24,16 +24,62 @@
 </nav>
 {% if otras %}<p class="aviso">Esta semana hay {{ otras }} cita{{ otras|pluralize }} de otros odontólogos que no se muestra{{ otras|pluralize:"n" }} aquí. <a href="?fecha={{ lunes|date:'Y-m-d' }}&profesional=todos">Ver todas</a></p>{% endif %}
 
-<div class="semana" style="--dias: {{ dias|length }}">
-  {% for d in dias %}
-  <section class="dia{% if d.es_hoy %} hoy{% endif %}">
-    <header>
-      <a href="{% url 'agenda:dia' %}?fecha={{ d.fecha|date:'Y-m-d' }}{{ param_profesional }}">{{ d.fecha|date:"l" }} <strong>{{ d.fecha|date:"j" }}</strong></a>
-      <a class="mas" href="{% url 'agenda:nueva' %}?fecha={{ d.fecha|date:'Y-m-d' }}{{ param_profesional }}" title="Nueva cita este día">+</a>
-    </header>
-    {% for c in d.citas %}{% include "agenda/_cita.html" %}{% empty %}<p class="vacio">Sin citas</p>{% endfor %}
-  </section>
-  {% endfor %}
+{% if colores and not profesional %}
+<ul class="leyenda-odontologos" aria-label="Colores de cada odontólogo">
+  {% for o, color in colores %}<li><a class="{{ color }}" href="?fecha={{ lunes|date:'Y-m-d' }}&profesional={{ o.pk }}" title="Ver solo a {{ o }}"><i></i>{{ o }}</a></li>{% endfor %}
+</ul>
+{% endif %}
+<div class="agenda-grilla" style="--dias: {{ dias|length }}; --alto: {{ grilla.alto }}">
+  <div class="ag-cabeza">
+    <span class="ag-esquina"></span>
+    {% for d in dias %}
+    <div class="ag-dia-cab{% if d.es_hoy %} hoy{% endif %}">
+      <a href="{% url 'agenda:dia' %}?fecha={{ d.fecha|date:'Y-m-d' }}{{ param_profesional }}" title="Ver el día con todos sus botones">
+        <span>{{ d.fecha|date:"D" }}</span> <strong>{{ d.fecha|date:"j" }}</strong>
+      </a>
+      <small>{{ d.en_grilla|length }} cita{{ d.en_grilla|length|pluralize }}{% if d.canceladas %} · {{ d.canceladas }} cancelada{{ d.canceladas|pluralize }}{% endif %}</small>
+      <a class="mas" href="{% url 'agenda:nueva' %}?fecha={{ d.fecha|date:'Y-m-d' }}{{ param_profesional }}" title="Nueva cita este día" aria-label="Nueva cita el {{ d.fecha|date:'l j' }}">+</a>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="ag-cuerpo">
+    <div class="ag-horas" aria-hidden="true">
+      {% for f in grilla.filas %}{% if f.entera %}<span style="--m: {{ f.minuto }}">{{ f.hora|hora }}</span>{% endif %}{% endfor %}
+    </div>
+    {% for d in dias %}
+    <section class="ag-dia{% if d.es_hoy %} hoy{% endif %}" aria-label="{{ d.fecha|date:'l j \d\e F' }}">
+      {% for f in grilla.filas %}<a class="hueco{% if f.entera %} entera{% endif %}" style="--m: {{ f.minuto }}" tabindex="-1" href="{% url 'agenda:nueva' %}?fecha={{ d.fecha|date:'Y-m-d' }}&amp;hora={{ f.hora|time:'H:i' }}{{ param_profesional }}" title="Nueva cita a las {{ f.hora|hora }}"></a>{% endfor %}
+      {% if d.ahora is not None %}<span class="ag-ahora" style="--m: {{ d.ahora }}" title="Ahora"></span>{% endif %}
+      {% for c in d.en_grilla %}
+      <details class="cita-g {{ c.color }} estado-{{ c.estado }}{% if forloop.parentloop.counter > 3 %} abre-izquierda{% endif %}" style="--ini: {{ c.g_top }}; --dur: {{ c.g_alto }}; --carril: {{ c.carril }}; --carriles: {{ c.carriles }}">
+        <summary title="{{ c.inicio|rango_horas:c.fin }} · {{ c.paciente.nombre_completo }}{% if c.motivo %} · {{ c.motivo }}{% endif %}{% if not profesional %} · {{ c.profesional|default:'Sin odontólogo' }}{% endif %}">
+          <span class="cg-hora"><span class="larga">{{ c.inicio|hora }}{% if c.estado == "confirmada" %} · Confirmada{% elif c.estado == "atendida" %} · Atendida{% elif c.estado == "no_asistio" %} · No asistió{% endif %}</span><span class="corta">{{ c.inicio|hora_corta }}</span></span>
+          <strong class="cg-paciente">{{ c.paciente.nombre_completo }}</strong>
+          {% if c.motivo %}<span class="cg-motivo">{{ c.motivo }}</span>{% endif %}
+        </summary>
+        <div class="cita-pop">{% include "agenda/_cita.html" %}</div>
+      </details>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
 </div>
+<script>
+  // Una sola cita abierta a la vez; se cierra al hacer clic fuera o con Esc.
+  (function () {
+    var citas = document.querySelectorAll(".cita-g");
+    citas.forEach(function (d) {
+      d.addEventListener("toggle", function () {
+        if (d.open) citas.forEach(function (o) { if (o !== d) o.open = false; });
+      });
+    });
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".cita-g")) citas.forEach(function (o) { o.open = false; });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") citas.forEach(function (o) { o.open = false; });
+    });
+  })();
+</script>
 {% include "agenda/_script.html" %}
 {% endblock %}

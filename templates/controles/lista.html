@@ -9,7 +9,7 @@
 
 <nav class="pestanas-controles" aria-label="Controles">
   {% for clave, texto in pestanas %}
-  <a href="?ver={{ clave }}&{{ filtros_sin_ver }}"{% if ver == clave %} class="actual" aria-current="page"{% endif %}>{{ texto }}{% if clave == "por_contactar" %} <span class="contador">{{ conteos.por_contactar }}</span>{% elif clave == "agendados" %} <span class="contador suave">{{ conteos.agendados }}</span>{% endif %}</a>
+  <a href="?ver={{ clave }}&{{ filtros_sin_ver }}"{% if ver == clave %} class="actual" aria-current="page"{% endif %}>{{ texto }}{% if clave == "por_contactar" and conteos.por_contactar %} <span class="contador">{{ conteos.por_contactar }}</span>{% elif clave == "agendados" and conteos.agendados %} <span class="contador suave">{{ conteos.agendados }}</span>{% endif %}</a>
   {% endfor %}
 </nav>
 
@@ -99,5 +99,5 @@
   {% if pagina.has_next %}<a href="?{{ filtros }}&pagina={{ pagina.next_page_number }}">Siguiente »</a>{% endif %}
 </nav>
 {% endif %}
-<p class="nota">Los tratamientos que piden control (p. ej. limpieza a los 6 meses) agregan al paciente solos al marcarse como realizados en la evolución; el tiempo se fija en <a href="{% url 'clinica:prestaciones' %}">Precios</a> y se puede cambiar en cada plan. El odontólogo también puede fijar un control en la evolución. Cuando la cita del control se marca como atendida, sale de la lista; si se cancela o no asiste, vuelve.</p>
+<details class="plegable"><summary>¿Cómo entra un paciente aquí?</summary><p>Los tratamientos que piden control (p. ej. limpieza a los 6 meses) agregan al paciente solos al marcarse como realizados en la evolución; el tiempo se fija en <a href="{% url 'clinica:prestaciones' %}">Precios</a> y se puede cambiar en cada plan. El odontólogo también puede fijar un control en la evolución. Cuando la cita del control se marca como atendida, sale de la lista; si se cancela o no asiste, vuelve.</p></details>
 {% endblock %}

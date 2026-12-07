@@ -1,4 +1,6 @@
+import uuid
 from datetime import date
+from pathlib import Path
 from decimal import Decimal
 
 from django.db import models
@@ -32,6 +34,11 @@ def denticion_por_edad(edad):
     return Denticion.PERMANENTE
 
 
+def ruta_foto(instancia, nombre):
+    """Nombre al azar: la foto no se adivina por el número del paciente."""
+    return f"pacientes/fotos/{uuid.uuid4().hex}{Path(nombre).suffix.lower()}"
+
+
 class Paciente(Auditado):
     """Datos del paciente.
 
@@ -59,6 +66,10 @@ class Paciente(Auditado):
         help_text="Vacío: se decide por la edad (primaria hasta 5 años, mixta de 6 a 12, permanente desde 13).",
     )
 
+    foto = models.FileField(
+        "foto", upload_to=ruta_foto, blank=True,
+        help_text="Opcional. Sale en un círculo en la cabecera del paciente. JPG, PNG o WEBP de hasta 5 MB.",
+    )
     notas = models.TextField("notas administrativas", blank=True)
     activo = models.BooleanField(default=True)
 
@@ -77,6 +88,16 @@ class Paciente(Auditado):
     @property
     def nombre_completo(self):
         return f"{self.nombres} {self.apellidos}"
+
+    @property
+    def iniciales(self):
+        """«Rachel Cohen Méndez» -> «RC»: va en el círculo cuando no hay foto."""
+        return "".join(t[:1] for t in (self.nombres.split()[:1] + self.apellidos.split()[:1])).upper()
+
+    @property
+    def historia(self):
+        """Número de historia: el número del paciente con cinco cifras."""
+        return f"{self.pk:05d}" if self.pk else ""
 
     @property
     def edad(self):
