@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from apps.cuentas.permisos import cualquier_rol, solo_administrador
 from apps.pacientes.models import Paciente
 
-from . import calendario_odontologo, correo
+from . import calendario_odontologo, correo, grilla
 from .forms import CitaForm, odontologos
 from .models import Cita, EstadoCita
 from .whatsapp import enlace_recordatorio
@@ -116,8 +116,14 @@ def semana(request):
         if i == 6 and not del_dia:
             continue  # el domingo solo aparece si tiene citas
         dias.append({"fecha": d, "citas": del_dia, "es_hoy": d == hoy})
+    lista = list(odontologos())
+    orden = {o.pk: i for i, o in enumerate(lista)}
+    cuadricula = grilla.armar(dias, orden, timezone.now())
+    presentes = {c.profesional_id for c in citas if c.estado != EstadoCita.CANCELADA}
 
     return render(request, "agenda/semana.html", {
+        "grilla": cuadricula,
+        "colores": [(o, grilla.color_de(o.pk, orden)) for o in lista if o.pk in presentes],
         "lunes": lunes,
         "domingo": lunes + timedelta(days=6),
         "anterior": lunes - timedelta(days=7),
@@ -201,6 +207,10 @@ def nueva(request):
         inicial["motivo"] = request.GET["motivo"][:200]
     if request.GET.get("fecha"):
         inicial["fecha"] = _fecha_param(request, "fecha")
+    try:
+        inicial["hora"] = datetime.strptime(request.GET.get("hora", ""), "%H:%M").time()
+    except ValueError:
+        pass
     if request.GET.get("profesional", "").isdigit():
         inicial["profesional"] = odontologos().filter(pk=request.GET["profesional"]).first()
     elif request.user.es_odontologo:

@@ -34,3 +34,9 @@ def fecha_hora_seg(valor, fmt="d/m/Y"):
 def rango_horas(inicio, fin):
     """{{ c.inicio|rango_horas:c.fin }} → 9:00–9:45 a. m."""
     return _junto(formato.rango_horas(inicio, fin))
+
+
+@register.filter
+def hora_corta(valor):
+    """{{ cita.inicio|hora_corta }} → 9:30 (sin a. m./p. m., para espacios muy angostos con la hora al lado)."""
+    return formato.hora_sin_sufijo(valor) if valor not in (None, "") else ""
