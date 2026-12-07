@@ -4,7 +4,7 @@ from django.urls import reverse
 from apps.cuentas.models import Rol, Usuario
 
 
-class InicioYPestanasTests(TestCase):
+class InicioYMenuTests(TestCase):
     def setUp(self):
         self.rec = Usuario.objects.create_user("rec", password="x-clave-larga-1", rol=Rol.RECEPCION, first_name="Carla")
         self.admin = Usuario.objects.create_superuser("jefe", "", "x-clave-larga-1", rol=Rol.ODONTOLOGO)
@@ -13,32 +13,75 @@ class InicioYPestanasTests(TestCase):
         self.client.force_login(self.rec)
         r = self.client.get(reverse("inicio"))
         self.assertTemplateUsed(r, "agenda/semana.html")
-        self.assertContains(r, "Hola, Carla")
-        self.assertContains(r, 'class="actual" aria-current="page">Agenda de la semana<', html=False)
+        self.assertContains(r, "<strong>Carla</strong>", html=False)
+        self.assertContains(r, 'class="actual" aria-current="page">', html=False)
+        self.assertRegex(r.content.decode(), r'aria-current="page"><svg[^>]*>.*?</svg>Agenda<')
 
-    def test_pestana_marcada_segun_la_zona(self):
+    def _marcada(self, r):
+        import re
+        return re.findall(r'aria-current="page"><svg[^>]*>.*?</svg>([^<]+)<', r.content.decode())
+
+    def test_opcion_marcada_segun_la_zona(self):
         self.client.force_login(self.rec)
         casos = {
             reverse("agenda:dia"): "Citas de hoy",
+            reverse("agenda:mes"): "Agenda",
             reverse("pacientes:lista"): "Pacientes",
             reverse("caja:dia"): "Caja del día",
+            reverse("ayuda"): "Ayuda",
         }
-        for url, pestana in casos.items():
+        for url, opcion in casos.items():
             r = self.client.get(url)
-            self.assertContains(r, f'aria-current="page">{pestana}<', html=False)
-        r = self.client.get(reverse("clinica:prestaciones"))
-        self.assertNotContains(r, 'aria-current="page"')
+            self.assertIn(opcion, self._marcada(r), url)
+        self.client.force_login(self.admin)
+        casos = {
+            reverse("caja:dia"): "Cobros del día",
+            reverse("caja:liquidacion"): "Pago a odontólogos",
+            reverse("caja:porcentajes"): "Porcentajes",
+            reverse("clinica:prestaciones"): "Precios",
+            reverse("respaldo"): "Respaldo",
+        }
+        for url, opcion in casos.items():
+            r = self.client.get(url)
+            self.assertIn(opcion, self._marcada(r), url)
 
-    def test_menu_superior_segun_rol(self):
+    def test_seccion_de_administracion_solo_para_el_administrador(self):
+        odo = Usuario.objects.create_user("odo", password="x-clave-larga-1", rol=Rol.ODONTOLOGO)
+        admin_urls = (reverse("caja:liquidacion"), reverse("caja:porcentajes"), reverse("clinica:prestaciones"),
+                      reverse("respaldo"), reverse("agenda:correo"), reverse("admin:index"))
+        for usuario in (self.rec, odo):
+            self.client.force_login(usuario)
+            r = self.client.get(reverse("inicio"))
+            self.assertNotContains(r, "Administración del consultorio")
+            for url in admin_urls:
+                self.assertNotContains(r, f'href="{url}"', html=False)
+            for url in (reverse("agenda:dia"), reverse("agenda:semana"), reverse("pacientes:lista"),
+                        reverse("controles:lista"), reverse("ayuda")):
+                self.assertContains(r, f'href="{url}"', html=False)
+        # Recepción cobra y cierra la caja: la conserva en su menú. El odontólogo no la ve.
         self.client.force_login(self.rec)
-        r = self.client.get(reverse("inicio"))
-        self.assertContains(r, reverse("clinica:prestaciones"))
-        self.assertNotContains(r, reverse("respaldo"))
-        self.assertNotContains(r, reverse("admin:index"))
+        self.assertContains(self.client.get(reverse("inicio")), f'href="{reverse("caja:dia")}"', html=False)
+        self.client.force_login(odo)
+        self.assertNotContains(self.client.get(reverse("inicio")), f'href="{reverse("caja:dia")}"', html=False)
+
         self.client.force_login(self.admin)
         r = self.client.get(reverse("inicio"))
-        for url in (reverse("respaldo"), reverse("admin:index")):
-            self.assertContains(r, url)
+        self.assertContains(r, "Administración del consultorio")
+        for url in admin_urls + (reverse("caja:dia"),):
+            self.assertContains(r, f'href="{url}"', html=False)
+        self.assertContains(r, "</svg>Software</a>", html=False)  # antes se llamaba «Administración»
+        self.assertNotContains(r, ">Administración</a>", html=False)
+
+    def test_ayuda_con_numero_configurable(self):
+        self.client.force_login(self.rec)
+        r = self.client.get(reverse("ayuda"))
+        self.assertContains(r, "Si algo no funciona")
+        self.assertContains(r, "Número por definir")
+        with self.settings(CONSULTORIO_SOPORTE_TELEFONO="0414-555 1234"):
+            from apps.cuentas import context_processors  # noqa: F401  (lee settings en cada pedido)
+            r = self.client.get(reverse("ayuda"))
+        self.assertContains(r, 'href="tel:04145551234"', html=False)
+        self.assertContains(r, "0414-555 1234")
 
     def test_inicio_pide_sesion(self):
         r = self.client.get(reverse("inicio"))
@@ -107,3 +150,31 @@ class Hora12Tests(TestCase):
         self.assertEqual(rango_horas(time(11, 30), time(12, 15)), "11:30 a. m.–12:15 p. m.")
         t = Template('{{ h|hora }} · {{ d|fecha_hora:"D j/m" }}')
         self.assertEqual(t.render(Context({"h": time(16, 0), "d": datetime(2026, 12, 4, 8, 0)})), "4:00\u00a0p.\u00a0m. · vie 4/12 8:00\u00a0a.\u00a0m.")
+
+
+class AgendaMesTests(TestCase):
+    def test_mes_con_citas_por_dia(self):
+        from datetime import datetime, timedelta
+
+        from django.utils import timezone
+
+        from apps.agenda.models import Cita, EstadoCita
+        from apps.pacientes.models import Paciente
+        odo = Usuario.objects.create_user("odo", password="x-clave-larga-1", rol=Rol.ODONTOLOGO)
+        p = Paciente.objects.create(nombres="Ana", apellidos="Pérez", cedula="V-1")
+        for h in (8, 9, 10, 11):
+            ini = timezone.make_aware(datetime(2026, 12, 9, h))
+            Cita.objects.create(paciente=p, profesional=odo, inicio=ini, fin=ini + timedelta(minutes=30))
+        ini = timezone.make_aware(datetime(2026, 12, 10, 9))
+        Cita.objects.create(paciente=p, profesional=odo, inicio=ini, fin=ini + timedelta(minutes=30),
+                            estado=EstadoCita.CANCELADA)
+        self.client.force_login(odo)
+        r = self.client.get(reverse("agenda:mes") + "?fecha=2026-12-20")
+        self.assertContains(r, "Diciembre de 2026")
+        self.assertContains(r, "4 citas")  # el 9 de diciembre; la cancelada no cuenta
+        self.assertContains(r, "y 1 más")
+        self.assertContains(r, f'href="{reverse("agenda:dia")}?fecha=2026-12-09', html=False)
+        self.assertContains(r, "Mes siguiente")
+        # Desde la semana y el día se puede pasar al mes.
+        self.assertContains(self.client.get(reverse("agenda:semana")), reverse("agenda:mes"))
+        self.assertContains(self.client.get(reverse("agenda:dia")), reverse("agenda:mes"))

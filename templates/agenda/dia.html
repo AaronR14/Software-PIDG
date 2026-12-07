@@ -6,6 +6,7 @@
   <a class="boton" href="{% url 'agenda:nueva' %}?fecha={{ dia|date:'Y-m-d' }}{{ param_profesional }}">Nueva cita</a>
 </div>
 <nav class="navegador">
+  {% include "agenda/_vistas.html" with vista="dia" fecha_vista=dia %}
   <form method="get" class="ir-a filtro-odontologo">
   <input type="hidden" name="fecha" value="{{ dia|date:'Y-m-d' }}">
   <label for="profesional">Odontólogo</label>
@@ -18,7 +19,6 @@
   <a href="?fecha={{ anterior|date:'Y-m-d' }}{{ param_profesional }}">« Día anterior</a>
   <a href="?fecha={{ hoy|date:'Y-m-d' }}{{ param_profesional }}">Hoy</a>
   <a href="?fecha={{ siguiente|date:'Y-m-d' }}{{ param_profesional }}">Día siguiente »</a>
-  <a href="{% url 'agenda:semana' %}?fecha={{ dia|date:'Y-m-d' }}{{ param_profesional }}">Ver la semana</a>
 </nav>
 {% if otras %}<p class="aviso">Este día hay {{ otras }} cita{{ otras|pluralize }} de otros odontólogos que no se muestra{{ otras|pluralize:"n" }} aquí. <a href="?fecha={{ dia|date:'Y-m-d' }}&profesional=todos">Ver todas</a></p>{% endif %}
 <div class="lista-dia">

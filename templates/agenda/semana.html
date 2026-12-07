@@ -6,6 +6,7 @@
   <a class="boton" href="{% url 'agenda:nueva' %}{% if profesional %}?profesional={{ profesional.pk }}{% endif %}">Nueva cita</a>
 </div>
 <nav class="navegador">
+  {% include "agenda/_vistas.html" with vista="semana" fecha_vista=lunes %}
   <form method="get" class="ir-a filtro-odontologo">
   <input type="hidden" name="fecha" value="{{ lunes|date:'Y-m-d' }}">
   <label for="profesional">Odontólogo</label>

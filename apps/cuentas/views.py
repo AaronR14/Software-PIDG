@@ -20,6 +20,12 @@ def inicio(request):
 
 
 @login_required
+def ayuda(request):
+    """Mensaje para cuando algo falla: a quién llamar (CONSULTORIO_SOPORTE_TELEFONO)."""
+    return render(request, "cuentas/ayuda.html")
+
+
+@login_required
 def respaldo(request):
     """Página para descargar un respaldo completo de los datos (solo administradores)."""
     if not request.user.is_superuser:

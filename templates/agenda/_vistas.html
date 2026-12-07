@@ -1,0 +1,5 @@
+<nav class="vistas-agenda" aria-label="Ver la agenda por">
+  <a href="{% url 'agenda:dia' %}?fecha={{ fecha_vista|date:'Y-m-d' }}{{ param_profesional }}"{% if vista == "dia" %} class="actual" aria-current="page"{% endif %}>Día</a>
+  <a href="{% url 'agenda:semana' %}?fecha={{ fecha_vista|date:'Y-m-d' }}{{ param_profesional }}"{% if vista == "semana" %} class="actual" aria-current="page"{% endif %}>Semana</a>
+  <a href="{% url 'agenda:mes' %}?fecha={{ fecha_vista|date:'Y-m-d' }}{{ param_profesional }}"{% if vista == "mes" %} class="actual" aria-current="page"{% endif %}>Mes</a>
+</nav>
