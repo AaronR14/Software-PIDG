@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titulo %}Tasa BCV · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Tasa del BCV</h1>
+  <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="descargar">
+    <button type="submit" class="secundario-btn">Traer ahora del BCV</button></form>
+</div>
+
+<section class="tarjeta tasa-vigente{% if vieja %} vieja{% endif %}">
+  {% if vigente %}
+  <p class="tasa-etiqueta">Euro oficial del BCV que se usa hoy para cobrar</p>
+  <p class="tasa-valor">Bs {{ vigente.euro|floatformat:"2g" }} <span>por cada divisa</span></p>
+  <p class="nota">Fecha valor {{ vigente.fecha|date:"l d/m/Y" }} · {{ vigente.get_origen_display }}{% if vigente.actualizada_por %} por {{ vigente.actualizada_por }}{% endif %}
+    · exacta {{ vigente.euro|floatformat:"8g" }}{% if vigente.dolar %} · dólar {{ vigente.dolar|floatformat:"2g" }}{% endif %}</p>
+  {% if vigente.nota %}<p class="nota">{{ vigente.nota }}</p>{% endif %}
+  {% if vieja %}<p class="aviso warning">Esta tasa tiene varios días. Revisa en bcv.org.ve{% if puede_editar %} y escríbela abajo si cambió{% else %} o avisa al administrador{% endif %}.</p>{% endif %}
+  {% else %}
+  <p class="tasa-etiqueta">Todavía no hay ninguna tasa guardada.</p>
+  <p class="nota">{% if puede_editar %}Escríbela abajo copiándola de bcv.org.ve.{% else %}Al cobrar en bolívares escribe la tasa a mano, o pide al administrador que la registre.{% endif %}</p>
+  {% endif %}
+  {% if error %}<p class="aviso error">Último intento automático ({{ error.cuando|date:"d/m H:i" }}): {{ error.texto }}</p>{% endif %}
+</section>
+
+{% if puede_editar %}
+<form method="post" class="tarjeta formulario" id="escribir">
+  {% csrf_token %}
+  <h2>Escribir o corregir la tasa</h2>
+  <p class="nota">Úsalo si el BCV no abre o la tasa automática no es la correcta. La que se escribe aquí manda: la descarga automática no la cambia.</p>
+  <div class="fila-campos">
+    {% include "pacientes/_campo.html" with campo=form.fecha %}
+    {% include "pacientes/_campo.html" with campo=form.euro %}
+    {% include "pacientes/_campo.html" with campo=form.dolar %}
+  </div>
+  {% include "pacientes/_campo.html" with campo=form.nota %}
+  <div class="acciones"><button type="submit">Guardar tasa</button></div>
+</form>
+{% endif %}
+
+<section class="tarjeta">
+  <h2>Últimas tasas</h2>
+  <table class="tabla compacta">
+    <thead><tr><th>Fecha valor</th><th class="num">Bs por euro</th><th class="num">Bs por dólar</th><th>Origen</th><th></th></tr></thead>
+    <tbody>{% for t in tasas %}
+      <tr{% if t == vigente %} class="tasa-actual"{% endif %}><td>{{ t.fecha|date:"D d/m/Y" }}{% if t == vigente %} <small class="nota">vigente</small>{% endif %}</td>
+        <td class="num">{{ t.euro|floatformat:"4g" }}</td><td class="num">{{ t.dolar|floatformat:"4g"|default:"—" }}</td>
+        <td>{{ t.get_origen_display }}{% if t.actualizada_por %} <small class="nota">{{ t.actualizada_por }}</small>{% endif %}{% if t.nota %}<br><small class="nota">{{ t.nota }}</small>{% endif %}</td>
+        <td>{% if puede_editar %}<a href="?corregir={{ t.fecha|date:'Y-m-d' }}#escribir">Corregir</a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="vacio">Sin tasas guardadas.</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="nota">{% if automatica %}El programa la trae sola de bcv.org.ve una vez al día, mientras se esté usando.{% else %}La descarga automática está apagada en este equipo: la tasa se escribe a mano.{% endif %} El BCV publica en la tarde la tasa del día hábil siguiente; rige desde su fecha valor.</p>
+</section>
+{% endblock %}

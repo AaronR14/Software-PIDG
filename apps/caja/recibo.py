@@ -22,7 +22,7 @@ def bolivares(valor):
 
 def tasa(valor):
     texto = f"{Decimal(valor).normalize():f}".replace(".", ",")
-    return f"{texto} Bs/USD"
+    return f"tasa {texto}"
 
 
 def generar(pago, comprimir=True):

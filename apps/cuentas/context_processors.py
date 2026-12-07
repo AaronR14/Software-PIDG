@@ -42,6 +42,7 @@ _ZONA_POR_RUTA = {
     "clinica:prestacion_editar": "precios",
     "caja:liquidacion": "liquidacion",
     "caja:porcentajes": "porcentajes",
+    "caja:tasa": "tasa",
     "caja:cuenta": "pacientes",  # cuenta y cobro de un paciente: se ven desde su historia
     "caja:cobrar": "pacientes",
     "caja:pago": "pacientes",
@@ -57,7 +58,7 @@ _ZONA_POR_APP = {"agenda": "agenda", "pacientes": "pacientes", "clinica": "pacie
 
 
 # Opciones de la sección «Administración del consultorio» del menú (solo el administrador la ve).
-_ZONAS_ADMIN = {"caja", "liquidacion", "porcentajes", "precios", "correo", "respaldo"}
+_ZONAS_ADMIN = {"caja", "tasa", "liquidacion", "porcentajes", "precios", "correo", "respaldo"}
 
 
 def zona_actual(request):

@@ -10,6 +10,7 @@ propia ventana; la clave de la base solo vive en el servidor.
 """
 
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -85,6 +86,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "axes.middleware.AxesMiddleware",
+    "apps.caja.tasa_bcv.TasaDiariaMiddleware",
 ]
 
 AUTHENTICATION_BACKENDS = [
@@ -180,6 +182,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Datos del consultorio que aparecen en pantallas y presupuestos.
 CONSULTORIO_NOMBRE = os.environ.get("CONSULTORIO_NOMBRE", "Palacios Iucci Dental Group")
 CONSULTORIO_MONEDA = os.environ.get("CONSULTORIO_MONEDA", "USD")
+
+# Tasa oficial EURO del BCV: se descarga sola una vez al día (ver apps/caja/tasa_bcv.py).
+# Con TASA_BCV_AUTOMATICA=0 no se descarga nada y se escribe a mano. En las pruebas no se descarga.
+TASA_BCV_AUTOMATICA = os.environ.get("TASA_BCV_AUTOMATICA", "1") == "1" and sys.argv[1:2] != ["test"]
 CONSULTORIO_VALIDEZ_PRESUPUESTO_DIAS = int(os.environ.get("CONSULTORIO_VALIDEZ_PRESUPUESTO_DIAS", "30"))
 # Código de país para los enlaces de WhatsApp cuando el teléfono se guardó
 # sin él (por ejemplo 0414-1234567). Supuesto: Venezuela (58).

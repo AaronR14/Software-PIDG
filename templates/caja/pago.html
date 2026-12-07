@@ -15,7 +15,7 @@
     <dt>Fecha</dt><dd>{{ pago.fecha|fecha_hora }}</dd>
     <dt>Monto</dt><dd><strong>{{ pago.monto|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong></dd>
     <dt>Medio</dt><dd>{{ pago.get_medio_display }}{% if pago.referencia %} · ref. {{ pago.referencia }}{% endif %}</dd>
-    {% if pago.monto_bs %}<dt>En bolívares</dt><dd>Bs {{ pago.monto_bs|floatformat:"2g" }} a {{ pago.tasa|floatformat:-4 }} Bs/USD</dd>{% endif %}
+    {% if pago.monto_bs %}<dt>En bolívares</dt><dd>Bs {{ pago.monto_bs|floatformat:"2g" }} a tasa {{ pago.tasa|floatformat:"4g" }}</dd>{% endif %}
     <dt>Concepto</dt><dd>{% if pagados %}Pago de tratamientos (detalle abajo){% elif pago.plan %}Abono al plan «{{ pago.plan.nombre }}»{% else %}Abono a la cuenta (saldo a favor){% endif %}</dd>
     <dt>Odontólogo</dt><dd>{{ pago.odontologo|default:"Sin asignar" }}</dd>
     <dt>Registrado por</dt><dd>{{ pago.creado_por }}</dd>

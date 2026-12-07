@@ -50,13 +50,33 @@
   <div class="cobro-campos">
 
   {% include "pacientes/_campo.html" with campo=form.medio %}
-  <div class="fila-campos">
-    <div id="grupo-bs" class="fila-campos">
-      {% include "pacientes/_campo.html" with campo=form.monto_bs %}
-      {% include "pacientes/_campo.html" with campo=form.tasa %}
+  <div class="calculadora-bs" id="calculadora">
+    <div class="campo calc-divisas{% if form.monto.errors %} con-error{% endif %}">
+      <label for="{{ form.monto.id_for_label }}" id="etq-monto" data-divisas="Monto en divisas" data-usd="Monto ({{ CONSULTORIO_MONEDA }})">Monto ({{ CONSULTORIO_MONEDA }})</label>
+      {{ form.monto }}
+      {% for e in form.monto.errors %}<small class="error">{{ e }}</small>{% endfor %}
     </div>
-    {% include "pacientes/_campo.html" with campo=form.monto %}
+    <span class="calc-op solo-bs" aria-hidden="true">×</span>
+    <div class="campo calc-tasa solo-bs{% if form.tasa.errors %} con-error{% endif %}">
+      <label for="{{ form.tasa.id_for_label }}">Tasa EURO BCV</label>
+      {{ form.tasa }}
+      {% for e in form.tasa.errors %}<small class="error">{{ e }}</small>{% endfor %}
+    </div>
+    <div class="campo calc-bs solo-bs{% if form.monto_bs.errors %} con-error{% endif %}">
+      <label for="{{ form.monto_bs.id_for_label }}"><span class="calc-igual" aria-hidden="true">=</span> A cobrar en bolívares</label>
+      <div class="con-prefijo"><span aria-hidden="true">Bs</span>{{ form.monto_bs }}</div>
+      {% for e in form.monto_bs.errors %}<small class="error">{{ e }}</small>{% endfor %}
+    </div>
   </div>
+  <p class="nota">{{ form.monto.help_text }}</p>
+  <p class="nota calc-nota" id="calc-nota">
+    {% if tasa_bcv %}Tasa oficial del euro del BCV, fecha valor {{ tasa_bcv.fecha|date:"l d/m/Y" }}{% if tasa_bcv.origen == "manual" %} (escrita a mano){% endif %}.
+      {% if form.tasa.field.disabled %}Si no es la correcta, avisa al administrador.{% endif %}
+      {% if user.is_superuser %}<a href="{% url 'caja:tasa' %}">Ver o corregir la tasa</a>.{% endif %}
+    {% else %}No hay tasa del BCV guardada: escríbela a mano copiándola de bcv.org.ve.{% endif %}
+    Si el paciente transfiere otro monto en bolívares, escríbelo en «A cobrar en bolívares» y se calculan las divisas.
+  </p>
+  {% if tasa_vieja %}<p class="aviso warning solo-bs-p">La tasa guardada es del {{ tasa_bcv.fecha|date:"d/m/Y" }}: revisa la de hoy en bcv.org.ve y escríbela si cambió.</p>{% endif %}
   {% include "pacientes/_campo.html" with campo=form.referencia %}
   {% include "pacientes/_campo.html" with campo=form.odontologo %}
   {% include "pacientes/_campo.html" with campo=form.notas %}
@@ -81,20 +101,24 @@
   const f = document.getElementById("form-pago");
   const medio = f.querySelector("[name=medio]"), usd = f.querySelector("[name=monto]");
   const bs = f.querySelector("[name=monto_bs]"), tasa = f.querySelector("[name=tasa]");
-  const grupo = document.getElementById("grupo-bs");
+  const calc = document.getElementById("calculadora"), etq = document.getElementById("etq-monto");
+  const soloBs = document.querySelectorAll(".solo-bs, .calc-nota, .solo-bs-p");
   let ultimo = bs.value ? "bs" : "usd";
   // Acepta 110,50 · 1.234,50 · 110.50 (los montos se muestran con coma: ver decimales.js).
   function num(el) { const t = (el.value || "").trim(); return parseFloat(t.indexOf(",") >= 0 ? t.replace(/\./g, "").replace(",", ".") : t); }
   function fijo(v) { return v.toFixed(2).replace(".", ","); }
+  function fijoBs(v) { return (Math.round(v * 100) / 100).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function recalcular() {
     const t = num(tasa);
     if (!(t > 0)) return;
     if (ultimo === "bs" && num(bs) > 0) usd.value = fijo(num(bs) / t);
-    else if (ultimo === "usd" && num(usd) > 0) bs.value = fijo(num(usd) * t);
+    else if (ultimo === "usd" && num(usd) > 0) bs.value = fijoBs(num(usd) * t);
   }
   function mostrar() {
     const b = enBs.includes(medio.value);
-    grupo.hidden = !b;
+    soloBs.forEach(el => { el.hidden = !b; });
+    calc.classList.toggle("en-bs", b);
+    etq.textContent = b ? etq.dataset.divisas : etq.dataset.usd;
     usd.readOnly = false;
     if (b) recalcular();
   }
@@ -130,9 +154,10 @@
     resumen.innerHTML = "";
     filas.forEach(([k, v]) => { const dt = document.createElement("dt"), dd = document.createElement("dd");
       dt.textContent = k; dd.textContent = v; resumen.append(dt, dd); });
-    aCobrar.textContent = m > 0 ? "A cobrar: " + dinero(m) + " {{ CONSULTORIO_MONEDA }}" : (usado > 0 && sobra >= -0.004 ? "Se paga con el saldo a favor" : "");
-    const t = num(tasa);
-    aCobrarBs.textContent = enBs.includes(medio.value) && m > 0 && t > 0 ? "= Bs " + miles(m * t) + " (tasa " + miles(t) + ")" : "";
+    const t = num(tasa), conBs = enBs.includes(medio.value) && m > 0 && t > 0;
+    aCobrar.textContent = conBs ? "A cobrar: Bs " + fijoBs(ultimo === "bs" && num(bs) > 0 ? num(bs) : m * t)
+      : m > 0 ? "A cobrar: " + dinero(m) + " {{ CONSULTORIO_MONEDA }}" : (usado > 0 && sobra >= -0.004 ? "Se paga con el saldo a favor" : "");
+    aCobrarBs.textContent = conBs ? dinero(m) + " en divisas × tasa " + t.toLocaleString("es-VE", { maximumFractionDigits: 4 }) : "";
     let aviso = "";
     if (sobra > 0.004 && m > 0 && e > 0) aviso = "Quedan " + dinero(sobra) + " como saldo a favor.";
     else if (sobra < -0.004) aviso = "Faltan " + dinero(-sobra) + ": baja «A pagar ahora» para dejarlo como abono.";
@@ -146,6 +171,11 @@
   bs.addEventListener("input", () => { montoAMano = true; actualizar(false); });
   tasa.addEventListener("input", () => actualizar(false));
   actualizar(false);
+  // Después de decimales.js (que pasa los montos a coma): la tasa con puntos de miles, como la publica el BCV.
+  document.addEventListener("DOMContentLoaded", () => {
+    if (tasa.value && num(tasa) > 0) tasa.value = num(tasa).toLocaleString("es-VE", { maximumFractionDigits: 4 });
+    recalcular(); actualizar(false);
+  });
   f.addEventListener("submit", () => { if (!enBs.includes(medio.value)) { bs.value = ""; } else if (ultimo === "usd") { bs.value = ""; } });
   mostrar();
 })();

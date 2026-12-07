@@ -33,9 +33,10 @@ def caja_cerrada(dia):
 class Pago(Anulable):
     """Pago recibido de un paciente. No se borra: se anula con motivo.
 
-    `monto` siempre está en la moneda del consultorio (USD) y es lo que baja el
-    saldo. Si el pago entró en bolívares, `monto_bs` y `tasa` guardan lo que
-    entró de verdad y con qué tasa se convirtió.
+    `monto` siempre está en la moneda del consultorio (divisas, «USD») y es lo
+    que baja el saldo. Si el pago entró en bolívares, `monto_bs` y `tasa` guardan
+    lo que entró de verdad y con qué tasa se convirtió. La tasa que se propone es
+    la oficial EURO del BCV (pedido de Aaron): monto en divisas × tasa = Bs.
     """
 
     paciente = models.ForeignKey("pacientes.Paciente", on_delete=models.PROTECT, related_name="pagos")
@@ -58,7 +59,7 @@ class Pago(Anulable):
         validators=[MinValueValidator(Decimal("0.01"))],
     )
     tasa = models.DecimalField(
-        "tasa (Bs por dólar)", max_digits=14, decimal_places=4, null=True, blank=True,
+        "tasa (Bs por divisa)", max_digits=14, decimal_places=4, null=True, blank=True,
         validators=[MinValueValidator(Decimal("0.0001"))],
     )
     referencia = models.CharField(max_length=100, blank=True, help_text="N.º de transferencia, comprobante, etc.")
@@ -198,3 +199,42 @@ class AplicacionPago(models.Model):
 
     def __str__(self):
         return f"{self.item} · {self.monto}"
+
+
+class OrigenTasa(models.TextChoices):
+    BCV = "bcv", "BCV (automática)"
+    MANUAL = "manual", "Escrita a mano"
+
+
+class TasaCambio(models.Model):
+    """Tasa oficial del BCV para una fecha valor: bolívares por cada euro (y por dólar, de referencia).
+
+    El programa la descarga sola de bcv.org.ve (ver `tasa_bcv.py`). Si la descarga
+    falla, o hay que corregirla, el administrador la escribe a mano. Una tasa
+    escrita a mano nunca la pisa la descarga automática.
+    """
+
+    fecha = models.DateField("fecha valor", unique=True,
+                             help_text="Día en que rige la tasa, como la publica el BCV.")
+    euro = models.DecimalField("Bs por euro", max_digits=18, decimal_places=8,
+                               validators=[MinValueValidator(Decimal("0.0001"))])
+    dolar = models.DecimalField("Bs por dólar", max_digits=18, decimal_places=8, null=True, blank=True,
+                                validators=[MinValueValidator(Decimal("0.0001"))])
+    origen = models.CharField(max_length=10, choices=OrigenTasa.choices, default=OrigenTasa.BCV)
+    nota = models.CharField(max_length=200, blank=True)
+    actualizada_en = models.DateTimeField(auto_now=True)
+    actualizada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+",
+                                        null=True, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = "tasa del BCV"
+        verbose_name_plural = "tasas del BCV"
+        ordering = ["-fecha"]
+
+    def __str__(self):
+        return f"{self.fecha:%d/%m/%Y} · EUR {self.euro}"
+
+    @property
+    def para_cobrar(self):
+        """La tasa con 4 decimales, como se guarda en cada pago."""
+        return self.euro.quantize(Decimal("0.0001"), ROUND_HALF_UP)
