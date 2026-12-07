@@ -691,9 +691,9 @@ body.con-menu main { max-width: 1180px; padding: 1.5rem 1.5rem 2rem; }
 .recibo-cobro .acciones button { flex: 1; padding: .65rem 1rem; }
 
 /* ---- Ayuda plegable: una línea y el resto al hacer clic ---- */
-details.ayuda { margin: .4rem 0; font-size: .88rem; color: var(--suave); }
-details.ayuda > summary { cursor: pointer; color: var(--acento); font-weight: 600; width: fit-content; }
-details.ayuda > p, details.ayuda > ul { margin: .35rem 0 0; }
+details.plegable { margin: .4rem 0; font-size: .88rem; color: var(--suave); }
+details.plegable > summary { cursor: pointer; color: var(--acento); font-weight: 600; width: fit-content; }
+details.plegable > p, details.plegable > ul { margin: .35rem 0 0; }
 input.decimal { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ---- Campos: un solo estilo en todas las pantallas ---- */
