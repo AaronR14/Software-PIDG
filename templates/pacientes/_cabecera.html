@@ -55,7 +55,7 @@
 <nav class="pestanas">
   <a href="{% url 'pacientes:detalle' paciente.pk %}" {% if pestana == "paciente" %}class="activa"{% endif %}>Resumen</a>
   {% if ve_clinico %}
-  <a href="{% url 'clinica:ficha' paciente.pk %}" {% if pestana == "resumen" %}class="activa"{% endif %}>Ficha y antecedentes</a>
+  <a href="{% url 'clinica:ficha' paciente.pk %}" title="Ficha y antecedentes" {% if pestana == "resumen" %}class="activa"{% endif %}>Antecedentes</a>
   <a href="{% url 'clinica:examenes' paciente.pk %}" title="Examen clínico" {% if pestana == "examen" %}class="activa"{% endif %}>Examen</a>
   <a href="{% url 'clinica:odontograma' paciente.pk %}" {% if pestana == "odontograma" %}class="activa"{% endif %}>Odontograma</a>
   <a href="{% url 'clinica:planes' paciente.pk %}" title="Planes y presupuestos" {% if pestana == "planes" %}class="activa"{% endif %}>Planes</a>

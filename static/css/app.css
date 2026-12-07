@@ -126,8 +126,8 @@ button.whatsapp { background: #25d366; color: #fff; }
 .filtro-odontologo select { padding: .3rem; border: 1px solid var(--borde-campo); border-radius: 8px; }
 
 /* ---- Ficha clínica ---- */
-.pestanas { display: flex; gap: .1rem; border-bottom: 1px solid var(--borde); margin: 0 0 1rem; overflow-x: auto; scrollbar-width: thin; }
-.pestanas a { padding: .5rem .6rem; text-decoration: none; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; white-space: nowrap; font-size: .92rem; color: var(--suave); }
+.pestanas { display: flex; gap: 0; border-bottom: 1px solid var(--borde); margin: 0 0 1rem; overflow-x: auto; scrollbar-width: thin; }
+.pestanas a { padding: .5rem .55rem; text-decoration: none; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; white-space: nowrap; font-size: .89rem; color: var(--suave); }
 .pestanas a:hover { color: var(--pizarra); background: var(--menta-suave); }
 .pestanas a { font-weight: 600; }
 .pestanas a.activa { background: var(--tarjeta); border-color: var(--borde); box-shadow: inset 0 3px 0 var(--acento); margin-bottom: -1px; color: var(--pizarra); }
@@ -147,7 +147,9 @@ details.version summary { cursor: pointer; }
 .anulado { opacity: .65; }
 .etiqueta-anulado { font-size: .72rem; padding: .1rem .4rem; border-radius: 999px; background: #fee2e2; color: #991b1b; }
 details.anular { display: inline-block; font-size: .85rem; }
-details.anular summary { cursor: pointer; color: #b42318; }
+details.anular summary { cursor: pointer; color: var(--suave); }
+details.anular summary:hover, details.anular[open] summary { color: #b42318; }
+td > a + details.anular { margin-left: .6rem; }
 details.anular form { display: flex; gap: .35rem; margin-top: .35rem; }
 details.anular input { padding: .3rem; border: 1px solid var(--borde-campo); border-radius: 8px; min-width: 180px; }
 button.peligro { background: #fee2e2; color: #991b1b; }
@@ -712,3 +714,19 @@ input[type=checkbox], input[type=radio] { accent-color: var(--acento); width: 1r
 .archivo:focus-within .boton { outline: 3px solid var(--acento); outline-offset: 2px; }
 :focus-visible { outline-color: var(--acento); }
 .vacio, tr.anulado td, .tabla tr.inactivo td { color: var(--suave); }
+
+/* ---- Plan de tratamiento: la tabla arriba a lo ancho; agregar y lo demás debajo ---- */
+.rejilla-plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 1rem; align-items: start; margin-top: 1rem; }
+@media (max-width: 1000px) { .rejilla-plan { grid-template-columns: 1fr; } }
+.columna-plan > .tarjeta + .tarjeta { margin-top: 1rem; }
+.agregar-tratamiento { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 1rem; align-content: start; }
+.agregar-tratamiento > :not(.campo) { grid-column: 1 / -1; }
+.agregar-tratamiento > .campo:has(select[name=prestacion]) { grid-column: 1 / -1; }
+.menu-desplegable { position: relative; }
+.menu-desplegable > summary { list-style: none; cursor: pointer; }
+.menu-desplegable > summary::-webkit-details-marker { display: none; }
+.menu-desplegable > summary::after { content: ""; display: inline-block; width: .45rem; height: .45rem; margin-left: .55rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.menu-opciones { position: absolute; right: 0; z-index: 10; min-width: 200px; margin-top: .35rem; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; box-shadow: 0 10px 28px rgba(47, 57, 70, .16); padding: .35rem; display: flex; flex-direction: column; }
+.menu-opciones a { padding: .5rem .7rem; border-radius: 8px; text-decoration: none; color: var(--texto); font-weight: 600; }
+.menu-opciones a:hover { background: var(--menta-suave); }
+button.secundario-btn:hover { background: var(--menta-suave); }
