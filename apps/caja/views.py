@@ -187,6 +187,7 @@ def cuenta(request, pk):
 
     return render(request, "caja/cuenta.html", {
         "paciente": paciente,
+        "pestana": "cuenta",
         "movimientos": movimientos,
         "pagos": pagos.reverse(),
         "planes": paciente.planes.exclude(estado="no_aceptado"),

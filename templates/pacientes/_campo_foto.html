@@ -1,0 +1,18 @@
+<div class="campo campo-foto{% if campo.errors %} con-error{% endif %}">
+  <span class="etiqueta-campo">Foto</span>
+  <div class="foto-fila">
+    {% if paciente.foto %}<img class="cp-foto" src="{% url 'pacientes:foto' paciente.pk %}" alt="Foto actual">
+    {% elif paciente %}<span class="cp-foto cp-iniciales">{{ paciente.iniciales }}</span>
+    {% else %}<span class="cp-foto cp-iniciales">?</span>{% endif %}
+    <div class="foto-opciones">
+      <label class="boton secundario elegir-foto">{% if paciente.foto %}Cambiar foto{% else %}Elegir o tomar foto{% endif %}
+        <input type="file" name="{{ campo.html_name }}" id="{{ campo.id_for_label }}" accept="image/jpeg,image/png,image/webp" capture="user" hidden
+               onchange="this.closest('.foto-opciones').querySelector('.foto-elegida').textContent = this.files[0] ? this.files[0].name : ''">
+      </label>
+      <span class="foto-elegida nota"></span>
+      {% if paciente.foto %}<label class="quitar-foto"><input type="checkbox" name="{{ campo.html_name }}-clear" id="{{ campo.html_name }}-clear_id"> Quitar la foto</label>{% endif %}
+    </div>
+  </div>
+  {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+  {% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}
+</div>

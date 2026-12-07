@@ -1,26 +1,7 @@
-{% extends "base.html" %}
-{% block titulo %}{{ paciente.nombre_completo }} · {{ CONSULTORIO_NOMBRE }}<section class="tarjeta">
-  <div class="encabezado">
-    <h2>Controles</h2>
-    <a href="{% url 'controles:nuevo' %}?paciente={{ paciente.pk }}&siguiente={{ request.get_full_path|urlencode }}">Nuevo control</a>
-  </div>
-  <ul class="lista-simple">
-    {% for c in controles %}
-    <li><a href="{% url 'controles:detalle' c.pk %}?siguiente={{ request.get_full_path|urlencode }}">{{ c.motivo }}</a> · le toca el {{ c.fecha|date:"d/m/Y" }} · <span class="estado control-{{ c.estado }}">{{ c.get_estado_display }}</span>{% if c.estado == "agendado" and c.cita %} para el {{ c.cita.inicio|fecha_hora:"d/m" }}{% endif %}</li>
-    {% empty %}<li>Sin controles. Se agregan solos al hacerle una limpieza u otro tratamiento que pida control.</li>{% endfor %}
-  </ul>
-</section>
-{% endblock %}
+{% extends "base.html" %}{% load cabecera %}
+{% block titulo %}{{ paciente.nombre_completo }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
 {% block contenido %}
-<div class="encabezado">
-  <h1>{{ paciente.nombre_completo }}{% if not paciente.activo %} <small>(inactivo)</small>{% endif %}</h1>
-  <div class="acciones">
-    <a class="boton" href="{% url 'agenda:nueva' %}?paciente={{ paciente.pk }}">Agendar cita</a>
-    <a class="boton" href="{% url 'caja:cobrar' paciente.pk %}">Cobrar</a>
-    <a class="boton secundario" href="{% url 'pacientes:editar' paciente.pk %}">Editar datos</a>
-    {% if ve_clinico %}<a class="boton secundario" href="{% url 'clinica:ficha' paciente.pk %}">Ficha clínica</a>{% endif %}
-  </div>
-</div>
+{% cabecera_paciente paciente %}
 
 <div class="rejilla-2">
   <section class="tarjeta">
@@ -36,9 +17,6 @@
     </dl>
     {% if ve_clinico %}
     <h3>Clínico</h3>
-    {% if alertas %}
-    <div class="alerta-medica"><strong>Alerta médica</strong><ul>{% for a in alertas %}<li>{{ a }}</li>{% endfor %}</ul></div>
-    {% endif %}
     <dl class="datos">
       <dt>Antecedentes</dt><dd>{% if antecedentes %}actualizados el {{ antecedentes.creado_en|date:"d/m/Y" }}{% else %}sin registrar{% endif %} · <a href="{% url 'clinica:ficha' paciente.pk %}">ver ficha</a></dd>
       <dt>Dentición</dt><dd>{{ paciente.get_denticion_efectiva_display }}{% if paciente.denticion_origen == "edad" %} (por edad){% elif paciente.denticion_origen == "sin_fecha" %} (falta la fecha de nacimiento){% else %} (fijada a mano){% endif %}</dd>
