@@ -22,7 +22,7 @@
     {% if pago.notas %}<dt>Notas</dt><dd>{{ pago.notas|linebreaksbr }}</dd>{% endif %}
     {% if sin_aplicar > 0 and not pago.anulado %}<dt>Queda a favor</dt><dd class="a-favor">{{ sin_aplicar|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }} de este pago, sin aplicar a ningún tratamiento</dd>{% endif %}
     {% if saldo_a_favor > 0 %}<dt>Saldo a favor total</dt><dd class="a-favor">{{ saldo_a_favor|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</dd>{% endif %}
-    <dt>Saldo del paciente</dt><dd class="{% if paciente.saldo_db > 0 %}deuda{% elif paciente.saldo_db < 0 %}a-favor{% endif %}">{{ paciente.saldo_db|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</dd>
+    <dt>Saldo del paciente</dt><dd class="{% if paciente.saldo_db > 0 %}deuda{% elif paciente.saldo_db < 0 %}a-favor{% endif %}">{{ paciente.saldo_db|saldo_texto:CONSULTORIO_MONEDA }}</dd>
     {% if pago.anulado %}<dt>Anulado</dt><dd>por {{ pago.anulado_por }} el {{ pago.anulado_en|fecha_hora }}: {{ pago.motivo_anulacion }}</dd>{% endif %}
   </dl>
   {% if pagados %}

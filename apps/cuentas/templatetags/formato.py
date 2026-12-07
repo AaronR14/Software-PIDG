@@ -49,3 +49,14 @@ def abs_valor(valor):
         return abs(valor)
     except TypeError:
         return valor
+
+
+@register.filter
+def saldo_texto(valor, moneda=""):
+    """{{ p.saldo_db|saldo_texto:"USD" }} → «Debe 75,00 USD», «A favor 35,00 USD» o «Al día» (sin signos que descifrar)."""
+    from django.template.defaultfilters import floatformat
+
+    if not valor:
+        return "Al día"
+    monto = f"{floatformat(abs(valor), '2g')} {moneda}".strip()
+    return f"Debe {monto}" if valor > 0 else f"A favor {monto}"

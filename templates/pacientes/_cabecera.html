@@ -56,16 +56,16 @@
   <a href="{% url 'pacientes:detalle' paciente.pk %}" {% if pestana == "paciente" %}class="activa"{% endif %}>Resumen</a>
   {% if ve_clinico %}
   <a href="{% url 'clinica:ficha' paciente.pk %}" {% if pestana == "resumen" %}class="activa"{% endif %}>Ficha y antecedentes</a>
-  <a href="{% url 'clinica:examenes' paciente.pk %}" {% if pestana == "examen" %}class="activa"{% endif %}>Examen clínico</a>
+  <a href="{% url 'clinica:examenes' paciente.pk %}" title="Examen clínico" {% if pestana == "examen" %}class="activa"{% endif %}>Examen</a>
   <a href="{% url 'clinica:odontograma' paciente.pk %}" {% if pestana == "odontograma" %}class="activa"{% endif %}>Odontograma</a>
   <a href="{% url 'clinica:planes' paciente.pk %}" title="Planes y presupuestos" {% if pestana == "planes" %}class="activa"{% endif %}>Planes</a>
   <a href="{% url 'clinica:evoluciones' paciente.pk %}" {% if pestana == "evoluciones" %}class="activa"{% endif %}>Evoluciones</a>
   <a href="{% url 'clinica:anexos' paciente.pk %}" {% if pestana == "anexos" %}class="activa"{% endif %}>Anexos</a>
   <a href="{% url 'recetas:recipes' paciente.pk %}" {% if pestana == "recipes" %}class="activa"{% endif %}>Récipes</a>
-  <a href="{% url 'tecnico:ordenes_paciente' paciente.pk %}" {% if pestana == "tecnico" %}class="activa"{% endif %}>Técnico dental</a>
+  <a href="{% url 'tecnico:ordenes_paciente' paciente.pk %}" title="Órdenes al técnico dental" {% if pestana == "tecnico" %}class="activa"{% endif %}>Técnico</a>
   <a href="{% url 'examenes:ordenes' paciente.pk %}" title="Órdenes de exámenes de laboratorio" {% if pestana == "examenes" %}class="activa"{% endif %}>Laboratorio</a>
   <a href="{% url 'firmas:consentimientos' paciente.pk %}" {% if pestana == "consentimientos" %}class="activa"{% endif %}>Consentimientos</a>
   <a href="{% url 'clinica:archivos' paciente.pk %}" {% if pestana == "archivos" %}class="activa"{% endif %}>Rx y archivos</a>
   {% endif %}
-  <a href="{% url 'caja:cuenta' paciente.pk %}" {% if pestana == "cuenta" %}class="activa"{% endif %}>Estado de cuenta</a>
+  <a href="{% url 'caja:cuenta' paciente.pk %}" title="Estado de cuenta" {% if pestana == "cuenta" %}class="activa"{% endif %}>Cuenta</a>
 </nav>

@@ -27,8 +27,7 @@
   <section class="tarjeta">
     <h2>Saldo</h2>
     <p class="saldo {% if paciente.saldo_db > 0 %}deuda{% elif paciente.saldo_db < 0 %}a-favor{% endif %}">
-      {{ paciente.saldo_db|floatformat:2 }} {{ CONSULTORIO_MONEDA }}
-      <small>{% if paciente.saldo_db > 0 %}pendiente{% elif paciente.saldo_db < 0 %}a favor{% else %}al día{% endif %}</small>
+      {{ paciente.saldo_db|saldo_texto:CONSULTORIO_MONEDA }}
     </p>
     <dl class="datos">
       <dt>Realizado</dt><dd>{{ paciente.total_realizado_db|floatformat:2 }}</dd>
