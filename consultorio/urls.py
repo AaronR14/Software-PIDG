@@ -3,7 +3,7 @@ from django.urls import include, path
 
 from django.views.generic import TemplateView
 
-from apps.cuentas.views import descargar_respaldo, inicio, respaldo
+from apps.cuentas.views import ayuda, descargar_respaldo, inicio, respaldo
 
 admin.site.site_header = "Administración del consultorio"
 admin.site.site_title = "Consultorio"
@@ -11,6 +11,7 @@ admin.site.site_title = "Consultorio"
 urlpatterns = [
     path("", inicio, name="inicio"),
     path("cuentas/", include("django.contrib.auth.urls")),
+    path("ayuda/", ayuda, name="ayuda"),
     path("respaldo/", respaldo, name="respaldo"),
     path("respaldo/descargar/", descargar_respaldo, name="descargar_respaldo"),
     path(

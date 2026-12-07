@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load formato %}
+{% block titulo %}Ayuda · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<h1>Ayuda</h1>
+<section class="tarjeta ayuda">
+  <h2>¿Algo falla con el programa?</h2>
+  <p>Si algo no funciona, una pantalla da error o no puede entrar, llame a:</p>
+  {% if SOPORTE_TELEFONO %}
+  <p class="ayuda-telefono"><a href="tel:{{ SOPORTE_TELEFONO|cut:' '|cut:'-' }}">{% include "_icono.html" with n="ayuda" %}{{ SOPORTE_TELEFONO }}</a></p>
+  {% else %}
+  <p class="ayuda-telefono pendiente">Número por definir</p>
+  {% endif %}
+  <p class="nota">Al llamar, diga en qué pantalla estaba y qué estaba haciendo. Si puede, tome una foto de la pantalla.</p>
+</section>
+{% endblock %}

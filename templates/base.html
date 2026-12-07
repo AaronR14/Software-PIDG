@@ -8,42 +8,19 @@
   <script src="{% static 'js/sin-rueda.js' %}?v={{ VERSION_ESTILOS }}" defer></script>
   <script src="{% static 'js/filas-enlace.js' %}?v={{ VERSION_ESTILOS }}" defer></script>
   <script src="{% static 'js/fechas.js' %}?v={{ VERSION_ESTILOS }}" defer></script>
+  <script src="{% static 'js/menu.js' %}?v={{ VERSION_ESTILOS }}" defer></script>
   <link rel="manifest" href="{% url 'manifest' %}">
   <link rel="icon" href="{% static 'img/icono-192.png' %}">
   <meta name="theme-color" content="#3e4a5a">
   <link rel="preload" href="{% static 'fonts/nunito-sans-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
 </head>
-<body{% block clase_body %}{% endblock %}>
+<body{% block clase_body %}{% if user.is_authenticated %} class="con-menu"{% endif %}{% endblock %}>
 {% if user.is_authenticated %}
-<header class="barra">
-  <a class="marca" href="{% url 'inicio' %}" aria-label="Inicio · {{ CONSULTORIO_NOMBRE }}">
-    <img src="{% static 'img/diente-menta.svg' %}" alt="">
-    <span class="marca-texto"><strong>Palacios Iucci</strong><small>Dental Group</small></span>
-  </a>
-  <nav aria-label="Otras opciones">
-    <a href="{% url 'clinica:prestaciones' %}"{% if zona == "precios" %} class="actual"{% endif %}>Precios</a>
-    <a href="{% url 'caja:liquidacion' %}"{% if zona == "liquidacion" %} class="actual"{% endif %}>Liquidación</a>
-    {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administración</a>{% endif %}
-    {% if user.is_superuser %}<a href="{% url 'respaldo' %}"{% if zona == "respaldo" %} class="actual"{% endif %}>Respaldo</a>
-    <a href="{% url 'agenda:correo' %}"{% if zona == "correo" %} class="actual"{% endif %}>Correo</a>{% endif %}
-  </nav>
-  <div class="usuario">
-    {{ user }} · {{ user.get_rol_display }}
-    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="enlace">Salir</button></form>
-  </div>
-</header>
-<div class="zonas-fila">
-  <div class="zonas-contenido">
-    <span class="saludo">Hola, {{ user.first_name|default:user.username }}</span>
-    <nav class="zonas" aria-label="Zonas de uso diario">
-      <a href="{% url 'agenda:dia' %}"{% if zona == "hoy" %} class="actual" aria-current="page"{% endif %}>Citas de hoy</a>
-      <a href="{% url 'agenda:semana' %}"{% if zona == "semana" %} class="actual" aria-current="page"{% endif %}>Agenda de la semana</a>
-      <a href="{% url 'pacientes:lista' %}"{% if zona == "pacientes" %} class="actual" aria-current="page"{% endif %}>Pacientes</a>
-      <a href="{% url 'controles:lista' %}"{% if zona == "controles" %} class="actual" aria-current="page"{% endif %}>Controles{% if controles_por_llamar %} <span class="contador" title="Pacientes a quienes ya les toca control">{{ controles_por_llamar }}</span>{% endif %}</a>
-      <a href="{% url 'caja:dia' %}"{% if zona == "caja" %} class="actual" aria-current="page"{% endif %}>Caja del día</a>
-    </nav>
-  </div>
+<div class="barra-movil">
+  <button type="button" class="abrir-menu" aria-controls="menu-lateral" aria-expanded="false" aria-label="Abrir el menú">{% include "_icono.html" with n="menu" %}</button>
+  <span class="marca-texto"><strong>Palacios Iucci</strong><small>Dental Group</small></span>
 </div>
+{% include "_menu_lateral.html" %}
 {% endif %}
 <main>
   {% for m in messages %}<p class="aviso {{ m.tags }}">{{ m }}</p>{% endfor %}

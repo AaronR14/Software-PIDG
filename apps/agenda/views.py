@@ -1,4 +1,4 @@
-"""Agenda: semana o día, crear y mover citas, cambiar estado y recordatorio por WhatsApp."""
+"""Agenda: mes, semana o día, crear y mover citas, cambiar estado y recordatorio por WhatsApp."""
 
 from datetime import date, datetime, timedelta
 
@@ -127,6 +127,50 @@ def semana(request):
         "total": len([c for c in citas if c.estado != EstadoCita.CANCELADA]),
         "otras": _otras_citas(lunes, lunes + timedelta(days=7), profesional),
         "volver": request.get_full_path(),
+        **_contexto_filtro(request, profesional),
+    })
+
+
+@cualquier_rol
+def mes(request):
+    """Mes completo en cuadrícula: cuántas citas tiene cada día y las primeras de ellas."""
+    ref = _fecha_param(request, "fecha")
+    primero = ref.replace(day=1)
+    siguiente = (primero + timedelta(days=32)).replace(day=1)
+    anterior = (primero - timedelta(days=1)).replace(day=1)
+    desde = primero - timedelta(days=primero.weekday())  # lunes de la primera semana
+    hasta = siguiente + timedelta(days=(7 - siguiente.weekday()) % 7)  # lunes después del mes
+    hoy = timezone.localdate()
+    profesional = _filtro_profesional(request)
+    citas = [c for c in _citas_entre(desde, hasta, profesional) if c.estado != EstadoCita.CANCELADA]
+    por_dia = {}
+    for c in sorted(citas, key=lambda c: c.inicio):
+        por_dia.setdefault(timezone.localtime(c.inicio).date(), []).append(c)
+    con_domingo = any(d.weekday() == 6 for d in por_dia)
+
+    semanas = []
+    d = desde
+    while d < hasta:
+        semana = []
+        for i in range(7):
+            dia = d + timedelta(days=i)
+            if i == 6 and not con_domingo:
+                continue  # el domingo solo aparece si el mes tiene citas en domingo
+            del_dia = por_dia.get(dia, [])
+            semana.append({"fecha": dia, "citas": del_dia[:3], "mas": max(len(del_dia) - 3, 0),
+                           "total": len(del_dia), "es_hoy": dia == hoy, "fuera": dia.month != primero.month})
+        semanas.append(semana)
+        d += timedelta(days=7)
+
+    return render(request, "agenda/mes.html", {
+        "primero": primero,
+        "anterior": anterior,
+        "siguiente": siguiente,
+        "hoy": hoy,
+        "semanas": semanas,
+        "nombres_dias": ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"][:7 if con_domingo else 6],
+        "total": sum(1 for c in citas if timezone.localtime(c.inicio).date().month == primero.month),
+        "otras": _otras_citas(primero, siguiente, profesional),
         **_contexto_filtro(request, profesional),
     })
 

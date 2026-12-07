@@ -26,13 +26,14 @@ def consultorio(request):
         "CONSULTORIO_NOMBRE": settings.CONSULTORIO_NOMBRE,
         "CONSULTORIO_MONEDA": settings.CONSULTORIO_MONEDA,
         "VERSION_ESTILOS": _VERSION_ESTILOS,
+        "SOPORTE_TELEFONO": settings.CONSULTORIO_SOPORTE_TELEFONO,
     }
 
 
-# Pestañas fijas bajo el saludo (uso diario) y opciones de menor uso de la barra superior.
+# Opción del menú de la izquierda que se marca según la página abierta.
 # La primera ruta que coincide decide cuál se marca; el resto se compara por namespace.
 _ZONA_POR_RUTA = {
-    "inicio": "semana",
+    "inicio": "agenda",
     "agenda:dia": "hoy",
     "agenda:correo": "correo",
     "clinica:prestaciones": "precios",
@@ -40,19 +41,23 @@ _ZONA_POR_RUTA = {
     "clinica:prestacion_nueva": "precios",
     "clinica:prestacion_editar": "precios",
     "caja:liquidacion": "liquidacion",
-    "caja:porcentajes": "liquidacion",
+    "caja:porcentajes": "porcentajes",
+    "caja:cuenta": "pacientes",  # cuenta y cobro de un paciente: se ven desde su historia
+    "caja:cobrar": "pacientes",
+    "caja:pago": "pacientes",
     "respaldo": "respaldo",
+    "ayuda": "ayuda",
     "firmas:plantillas": "precios",
     "firmas:plantilla_nueva": "precios",
     "firmas:plantilla_editar": "precios",
 }
-_ZONA_POR_APP = {"agenda": "semana", "pacientes": "pacientes", "clinica": "pacientes", "caja": "caja", "firmas": "pacientes",
-                 "controles": "controles", "tecnico": "pacientes",
+_ZONA_POR_APP = {"agenda": "agenda", "pacientes": "pacientes", "clinica": "pacientes", "caja": "caja", "firmas": "pacientes",
+                 "controles": "controles", "tecnico": "pacientes", "recetas": "pacientes",
                  "examenes": "pacientes"}
 
 
 def zona_actual(request):
-    """Indica qué pestaña u opción del menú corresponde a la página abierta."""
+    """Indica qué opción del menú corresponde a la página abierta."""
     match = getattr(request, "resolver_match", None)
     if match is None:
         return {}
@@ -61,7 +66,7 @@ def zona_actual(request):
 
 
 def _controles_por_llamar(request):
-    """Número en la pestaña Controles: pacientes a quienes ya les toca y nadie ha agendado."""
+    """Número junto a Controles en el menú: pacientes a quienes ya les toca y nadie ha agendado."""
     if not getattr(request, "user", None) or not request.user.is_authenticated:
         return 0
     from apps.controles.models import Control

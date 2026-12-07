@@ -10,7 +10,7 @@ en bolívares guardan además el monto en Bs y la tasa usada.
 | Cobrar | Ficha del paciente → «Cobrar», Caja → «Pacientes de este día», agenda (cita atendida) | Registra un pago y lleva al recibo |
 | Recibo | Después de cobrar, o desde cualquier lista de pagos | PDF en media carta, con número, monto, medio, Bs y tasa, saldo de la cuenta y firma de quien recibe. Si se anula, sale con marca «ANULADO» |
 | Estado de cuenta | Ficha del paciente → «Ver estado de cuenta» | Cargos (lo realizado en sesiones) y abonos (pagos) con saldo corrido, planes y pagos anulados |
-| Caja del día | Pestaña «Caja del día» | Totales por medio de pago (USD y Bs), por odontólogo (cobrado y realizado), lista de pagos, cierre, pacientes del día y pacientes con deuda. Se puede ver cualquier día e imprimir |
+| Caja del día | Menú: «Cobros del día» (administrador) o «Caja del día» (recepción) | Totales por medio de pago (USD y Bs), por odontólogo (cobrado y realizado), lista de pagos, cierre, pacientes del día y pacientes con deuda. Se puede ver cualquier día e imprimir |
 
 ## Qué tratamientos paga cada cobro
 
@@ -49,7 +49,7 @@ Para corregir algo se **reabre** con motivo (queda en el historial) y se cierra 
 ## Liquidación de odontólogos
 
 Cada odontólogo deja un porcentaje a la clínica. El administrador lo fija en Caja → Liquidación → «Porcentajes»
-(o en Administración → Usuarios). Cada pago guarda el porcentaje vigente al cobrar, así que cambiarlo después no
+(o en Software → Usuarios). Cada pago guarda el porcentaje vigente al cobrar, así que cambiarlo después no
 altera lo ya cobrado. El reporte «Liquidación» muestra, para un período (por defecto la semana en curso), lo cobrado
 por cada odontólogo, la parte de la clínica y lo que le toca, con el detalle de pagos y descarga para Excel (CSV).
 Los pagos sin odontólogo asignado no entran y se avisan aparte.
