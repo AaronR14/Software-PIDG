@@ -44,3 +44,6 @@ services:
         sync: false
       - key: CONSULTORIO_TELEFONO
         sync: false
+      # Número que sale en Ayuda: «Si algo falla con el programa, llame a…».
+      - key: CONSULTORIO_SOPORTE_TELEFONO
+        sync: false

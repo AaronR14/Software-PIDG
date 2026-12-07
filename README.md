@@ -64,10 +64,17 @@ Pruebas: `python manage.py test tests`
 
 ## Navegación
 
-Al entrar se abre directamente la agenda de la semana. Debajo de la barra superior hay una fila fija de
-pestañas para lo de todos los días: **Citas de hoy**, **Agenda de la semana**, **Pacientes**, **Controles** y **Caja del día**.
-La barra superior queda para lo de menor uso: Precios, Liquidación y, según el permiso, Administración,
-Respaldo y Correo (correo a pacientes y calendario de cada odontólogo).
+Al entrar se abre directamente la agenda de la semana. Todo se maneja desde el menú vertical de la izquierda
+(`templates/_menu_lateral.html`), con tres partes:
+
+- **Administración del consultorio** (solo el administrador): Cobros del día, Pago a odontólogos (liquidación),
+  Porcentajes, Precios, Correo, Respaldo y **Software** (el panel de opciones del programa, antes «Administración»).
+  Inventario y Gastos aparecen como «pronto»: todavía no existen.
+- **Consultorio** (todos): Citas de hoy, Agenda (con vista de día, semana y mes), Pacientes y Controles.
+  Recepción ve además **Caja del día**, porque cobra y cierra la caja.
+- **Ayuda** (abajo, para todos): a quién llamar si algo falla. Número: 0412-3128017 (se cambia con `CONSULTORIO_SOPORTE_TELEFONO`).
+
+En pantallas angostas el menú se esconde y se abre con el botón ☰ de arriba.
 
 ## Roles
 

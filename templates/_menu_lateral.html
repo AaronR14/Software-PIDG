@@ -1,0 +1,39 @@
+{# Menú vertical de la izquierda: Administración del consultorio (solo administrador), Consultorio (todos) y Ayuda. #}
+<aside class="menu-lateral" id="menu-lateral" aria-label="Menú principal">
+  <a class="marca-lateral" href="{% url 'inicio' %}" aria-label="Inicio · {{ CONSULTORIO_NOMBRE }}">
+    <span class="marca-logo"><img src="{% load static %}{% static 'img/diente-menta.svg' %}" alt=""></span>
+    <span class="marca-texto"><strong>Palacios Iucci</strong><small>Dental Group</small></span>
+  </a>
+  <nav class="menu-secciones">
+    {% if user.is_superuser %}
+    <p class="menu-titulo" id="menu-admin">Administración del consultorio</p>
+    <ul aria-labelledby="menu-admin">
+      <li><a href="{% url 'caja:dia' %}"{% if zona == "caja" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="caja" %}Cobros del día</a></li>
+      <li><a href="{% url 'caja:liquidacion' %}"{% if zona == "liquidacion" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="liquidacion" %}Pago a odontólogos</a></li>
+      <li><a href="{% url 'caja:porcentajes' %}"{% if zona == "porcentajes" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="porcentajes" %}Porcentajes</a></li>
+      <li><a href="{% url 'clinica:prestaciones' %}"{% if zona == "precios" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="precios" %}Precios</a></li>
+      <li><span class="pronto" title="Todavía no existe: se hará más adelante">{% include "_icono.html" with n="inventario" %}Inventario <small>pronto</small></span></li>
+      <li><span class="pronto" title="Todavía no existe: se hará más adelante">{% include "_icono.html" with n="gastos" %}Gastos <small>pronto</small></span></li>
+      <li><a href="{% url 'agenda:correo' %}"{% if zona == "correo" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="correo" %}Correo</a></li>
+      <li><a href="{% url 'respaldo' %}"{% if zona == "respaldo" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="respaldo" %}Respaldo</a></li>
+      {% if user.is_staff %}<li><a href="{% url 'admin:index' %}">{% include "_icono.html" with n="software" %}Software</a></li>{% endif %}
+    </ul>
+    {% endif %}
+    <p class="menu-titulo" id="menu-consultorio">Consultorio</p>
+    <ul aria-labelledby="menu-consultorio">
+      <li><a href="{% url 'agenda:dia' %}"{% if zona == "hoy" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="hoy" %}Citas de hoy</a></li>
+      <li><a href="{% url 'agenda:semana' %}"{% if zona == "agenda" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="agenda" %}Agenda</a></li>
+      <li><a href="{% url 'pacientes:lista' %}"{% if zona == "pacientes" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="pacientes" %}Pacientes</a></li>
+      <li><a href="{% url 'controles:lista' %}"{% if zona == "controles" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="controles" %}Controles{% if controles_por_llamar %} <span class="contador" title="Pacientes a quienes ya les toca control">{{ controles_por_llamar }}</span>{% endif %}</a></li>
+      {% if user.es_recepcion and not user.is_superuser %}<li><a href="{% url 'caja:dia' %}"{% if zona == "caja" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="caja" %}Caja del día</a></li>{% endif %}
+    </ul>
+  </nav>
+  <div class="menu-pie">
+    <a class="menu-ayuda{% if zona == 'ayuda' %} actual{% endif %}" href="{% url 'ayuda' %}"{% if zona == "ayuda" %} aria-current="page"{% endif %}>{% include "_icono.html" with n="ayuda" %}Ayuda</a>
+    <div class="menu-usuario">
+      <span class="inicial" aria-hidden="true">{{ user.first_name|default:user.username|first|upper }}</span>
+      <span class="quien"><strong>{{ user }}</strong><small>{{ user.get_rol_display }}{% if user.is_superuser %} · Administrador{% endif %}</small></span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="salir" title="Salir" aria-label="Salir">{% include "_icono.html" with n="salir" %}</button></form>
+    </div>
+  </div>
+</aside>
