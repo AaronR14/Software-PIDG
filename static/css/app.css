@@ -964,3 +964,33 @@ tr.tasa-actual td { background: var(--menta-suave); }
 .desliza-agenda > .pestanas-flecha.izquierda { left: var(--gutter-flecha, 4.6rem); }
 @media (max-width: 640px) { .desliza-agenda { --gutter-flecha: 3.7rem; } }
 @media print { .desliza > .pestanas-flecha { display: none !important; } }
+
+/* Un fieldset crece hasta el ancho de su contenido (periodontograma) y empujaba toda la página: que pueda encogerse. */
+fieldset { min-width: 0; }
+
+/* ---- Periodontograma en el teléfono ---- */
+.desliza-perio > .pestanas-flecha { top: 1px; bottom: auto; height: 1.9rem; }
+.desliza-perio > .pestanas-flecha.izquierda { left: 100px; }
+.desliza-perio > .pestanas-flecha.derecha { right: 1px; border-radius: 0 10px 0 0; }
+.desliza-perio > .pestanas-flecha svg { width: 26px; height: 26px; padding: 5px; }
+.perio-girar { display: none; }
+@media (max-width: 640px) and (orientation: portrait) {
+  .perio-girar { display: flex; align-items: center; gap: .6rem; margin: .5rem 0 .75rem; padding: .55rem .8rem; border-radius: 10px; background: var(--menta-suave); border: 1px solid var(--agua); color: var(--pizarra); font-weight: 600; font-size: .9rem; }
+  .perio-girar svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--acento); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+}
+/* Teléfono acostado: la arcada completa (16 dientes) cabe a lo ancho, sin deslizar */
+@media (orientation: landscape) and (max-height: 520px) {
+  .barra-movil { position: static; }
+  body.con-menu main { padding: .5rem .6rem 1rem; }
+  .tarjeta.formulario:has(.perio) { padding: .75rem; }
+  .perio-envoltura { overflow-x: visible; }
+  .perio-tabla { width: 100%; font-size: .72rem; }
+  .perio-fila { grid-template-columns: 66px repeat(var(--n), minmax(0, 1fr)); }
+  .perio-etiqueta { padding: .1rem .3rem; font-size: .66rem; }
+  .perio-etiqueta small { font-size: .58rem; }
+  .perio-celda { padding: 1px 0; min-height: 22px; }
+  .perio-num { font-size: .74rem; border-radius: 3px; }
+  .perio-diente { font-size: .74rem; border-radius: 4px; }
+  .perio-furca { max-width: 22px; }
+  .desliza-perio > .pestanas-flecha.izquierda { left: 66px; }
+}

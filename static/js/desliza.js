@@ -1,4 +1,4 @@
-// Contenido más ancho que la pantalla (odontograma, semana de la agenda en el teléfono):
+// Contenido más ancho que la pantalla (odontograma, periodontograma, semana de la agenda en el teléfono):
 // en vez de barra de desplazamiento, flechas a los lados como en las pestañas del paciente.
 // Se desliza con el dedo o con las flechas; cada flecha aparece solo si queda algo de ese lado.
 (function () {
@@ -13,9 +13,11 @@
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + FLECHA[lado] + '"/></svg>';
     return b;
   }
-  document.querySelectorAll(".odontograma-envoltura, .agenda-grilla").forEach(function (caja) {
+  function activar(caja) {
+    if (caja.parentNode && caja.parentNode.classList.contains("desliza")) return;
     var envoltura = document.createElement("div");
-    envoltura.className = "desliza" + (caja.classList.contains("agenda-grilla") ? " desliza-agenda" : "");
+    envoltura.className = "desliza" + (caja.classList.contains("agenda-grilla") ? " desliza-agenda" : "") +
+      (caja.classList.contains("perio-envoltura") ? " desliza-perio" : "");
     caja.parentNode.insertBefore(envoltura, caja);
     envoltura.appendChild(caja);
     var izq = boton("izquierda", "Ver lo anterior");
@@ -36,5 +38,8 @@
     var esquina = caja.querySelector(".ag-esquina");
     if (hoy && hoy.offsetLeft + hoy.offsetWidth > caja.clientWidth) caja.scrollLeft = hoy.offsetLeft - (esquina ? esquina.offsetWidth : 0);
     actualizar();
-  });
+  }
+  // El periodontograma se dibuja con su propio script y lo llama al pintarse.
+  window.activarDesliza = activar;
+  document.querySelectorAll(".odontograma-envoltura, .agenda-grilla, .perio-envoltura").forEach(activar);
 })();

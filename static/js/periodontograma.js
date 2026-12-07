@@ -407,6 +407,8 @@
 
   function pintar() {
     var foco = document.activeElement && document.activeElement.title;
+    // Al rehacerlo (marcar un diente ausente) se conserva hasta dónde se había deslizado cada arcada.
+    var desplazado = Array.prototype.map.call(raiz.querySelectorAll(".perio-envoltura"), function (e) { return e.scrollLeft; });
     raiz.innerHTML = "";
     raiz.appendChild(arcada("Arcada superior", SUP, true));
     raiz.appendChild(arcada("Arcada inferior", INF, false));
@@ -415,6 +417,10 @@
       '<span><i class="punto u"></i> Supuración</span><span><i class="linea margen"></i> Margen gingival</span>' +
       '<span><i class="linea fondo"></i> Fondo de la bolsa</span><span>NIC: <b class="nic medio">4-5</b> <b class="nic alto">≥ 6</b> mm</span>';
     raiz.appendChild(ley);
+    raiz.querySelectorAll(".perio-envoltura").forEach(function (e, i) {
+      if (window.activarDesliza) window.activarDesliza(e);
+      if (desplazado[i]) { e.style.scrollBehavior = "auto"; e.scrollLeft = desplazado[i]; e.style.scrollBehavior = ""; }
+    });
     if (foco) {
       var f = raiz.querySelector('input[title="' + foco + '"]');
       if (f) f.focus();
