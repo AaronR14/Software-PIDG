@@ -1,28 +1,6 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load cabecera %}
 {% block titulo %}Ficha · {{ paciente.nombre_completo }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
 {% block contenido %}
-<div class="encabezado">
-  <h1>{{ paciente.nombre_completo }} <small class="nota">{% if paciente.edad is not None %}{{ paciente.edad }} años · {% endif %}{{ paciente.cedula|default:"sin cédula" }}</small></h1>
-  <div class="acciones"><a class="boton secundario" href="{% url 'pacientes:detalle' paciente.pk %}">Datos y citas</a></div>
-</div>
-{% if alertas %}
-<div class="alerta-medica" role="alert">
-  <strong>Alerta médica</strong>
-  <ul>{% for a in alertas %}<li>{{ a }}</li>{% endfor %}</ul>
-</div>
-{% endif %}
-<nav class="pestanas">
-  <a href="{% url 'clinica:ficha' paciente.pk %}" {% if pestana == "resumen" %}class="activa"{% endif %}>Resumen y antecedentes</a>
-  <a href="{% url 'clinica:examenes' paciente.pk %}" {% if pestana == "examen" %}class="activa"{% endif %}>Examen clínico</a>
-  <a href="{% url 'clinica:odontograma' paciente.pk %}" {% if pestana == "odontograma" %}class="activa"{% endif %}>Odontograma</a>
-  <a href="{% url 'clinica:planes' paciente.pk %}" {% if pestana == "planes" %}class="activa"{% endif %}>Planes y presupuestos</a>
-  <a href="{% url 'clinica:evoluciones' paciente.pk %}" {% if pestana == "evoluciones" %}class="activa"{% endif %}>Evoluciones</a>
-  <a href="{% url 'clinica:anexos' paciente.pk %}" {% if pestana == "anexos" %}class="activa"{% endif %}>Anexos</a>
-  <a href="{% url 'recetas:recipes' paciente.pk %}" {% if pestana == "recipes" %}class="activa"{% endif %}>Récipes</a>
-  <a href="{% url 'tecnico:ordenes_paciente' paciente.pk %}" {% if pestana == "tecnico" %}class="activa"{% endif %}>Técnico dental</a>
-  <a href="{% url 'examenes:ordenes' paciente.pk %}" {% if pestana == "examenes" %}class="activa"{% endif %}>Exámenes de laboratorio</a>
-  <a href="{% url 'firmas:consentimientos' paciente.pk %}" {% if pestana == "consentimientos" %}class="activa"{% endif %}>Consentimientos</a>
-  <a href="{% url 'clinica:archivos' paciente.pk %}" {% if pestana == "archivos" %}class="activa"{% endif %}>Rx y archivos</a>
-</nav>
+{% cabecera_paciente paciente %}
 {% block ficha %}{% endblock %}
 {% endblock %}

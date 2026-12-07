@@ -570,3 +570,40 @@ body.con-menu main { max-width: 1180px; padding: 1.5rem 1.5rem 2rem; }
 .ayuda-telefono { font-family: var(--titulos); font-size: 1.6rem; font-weight: 600; margin: .5rem 0 1rem; }
 .ayuda-telefono a { display: inline-flex; align-items: center; gap: .5rem; color: var(--acento); text-decoration: none; }
 .ayuda-telefono.pendiente { color: #9a6700; }
+
+/* ---- Cabecera del paciente (foto, nombre, contacto y datos clave arriba de sus pestañas) ---- */
+.cabecera-paciente { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 22px; padding: 1rem 1.5rem; box-shadow: var(--sombra); margin: .25rem 0 1rem; }
+.cp-identidad { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.cp-foto { width: 78px; height: 78px; flex: none; border-radius: 50%; object-fit: cover; border: 3px solid var(--menta); background: var(--menta-suave); }
+.cp-iniciales { display: flex; align-items: center; justify-content: center; font-family: var(--titulos); font-weight: 600; font-size: 1.6rem; color: var(--pizarra); text-decoration: none; }
+.cp-iniciales:hover { background: var(--menta); }
+.cp-nombre { display: flex; flex-direction: column; min-width: 0; }
+.cp-nombre h1 { margin: 0; font-size: 1.75rem; line-height: 1.15; font-weight: 500; }
+.cp-nombre h1 strong { font-weight: 600; }
+.cp-historia { font-size: .78rem; font-weight: 700; color: var(--suave); letter-spacing: .04em; }
+.cp-acciones { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+.cp-icono, .cp-llamar { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.cp-icono { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--borde); color: var(--pizarra); background: var(--tarjeta); }
+.cp-icono:hover { background: var(--menta-suave); border-color: var(--agua); }
+.cp-icono svg, .cp-llamar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.cp-llamar { gap: .45rem; height: 44px; padding: 0 1.3rem; border-radius: 999px; background: var(--pizarra); color: #fff; font-weight: 700; }
+.cp-llamar:hover { background: var(--pizarra-oscuro); }
+.cp-icono.inactivo, .cp-llamar.inactivo { opacity: .4; cursor: not-allowed; }
+.cp-llamar.inactivo { background: var(--fondo); color: var(--suave); font-weight: 600; }
+.cp-datos { flex-basis: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .55rem 1.25rem; margin: 0; padding: .75rem 1rem; background: var(--menta-suave); border-radius: 14px; }
+.cp-datos dt { font-size: .78rem; color: var(--suave); }
+.cp-datos dd { margin: 0; font-weight: 700; color: var(--pizarra); }
+.cp-datos dd a { text-decoration: none; }
+.cp-pie { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.cp-pie:not(:has(.cp-alerta)) { justify-content: flex-end; }
+.cp-alerta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; background: #fef3f2; border: 1px solid #fda29b; color: #912018; border-radius: 999px; padding: .3rem .9rem; }
+.cp-alerta span { background: #fff; border: 1px solid #fda29b; border-radius: 999px; padding: .05rem .55rem; font-size: .88rem; }
+.cp-mas .boton { padding: .35rem .85rem; font-size: .92rem; }
+@media (max-width: 900px) { .cp-datos { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } .cp-acciones { margin-left: 0; } }
+@media (max-width: 560px) { .cp-nombre h1 { font-size: 1.35rem; } .cp-foto { width: 60px; height: 60px; } }
+.campo-foto .etiqueta-campo { font-weight: 600; }
+.foto-fila { display: flex; align-items: center; gap: 1rem; margin: .3rem 0; }
+.foto-opciones { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }
+.elegir-foto { cursor: pointer; }
+.quitar-foto { display: inline-flex; gap: .35rem; align-items: center; font-weight: 400; color: #b42318; }
+@media print { .cp-acciones, .cp-mas, .cp-iniciales { display: none !important; } .cabecera-paciente { box-shadow: none; } }
