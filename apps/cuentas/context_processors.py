@@ -56,13 +56,20 @@ _ZONA_POR_APP = {"agenda": "agenda", "pacientes": "pacientes", "clinica": "pacie
                  "examenes": "pacientes"}
 
 
+# Opciones de la sección «Administración del consultorio» del menú (solo el administrador la ve).
+_ZONAS_ADMIN = {"caja", "liquidacion", "porcentajes", "precios", "correo", "respaldo"}
+
+
 def zona_actual(request):
     """Indica qué opción del menú corresponde a la página abierta."""
     match = getattr(request, "resolver_match", None)
     if match is None:
         return {}
     zona = _ZONA_POR_RUTA.get(match.view_name) or _ZONA_POR_APP.get(match.namespace, "")
-    return {"zona": zona, "controles_por_llamar": _controles_por_llamar(request)}
+    usuario = getattr(request, "user", None)
+    es_admin = bool(usuario and usuario.is_authenticated and usuario.is_superuser)
+    seccion = "admin" if es_admin and zona in _ZONAS_ADMIN else ("consultorio" if zona else "")
+    return {"zona": zona, "seccion_menu": seccion, "controles_por_llamar": _controles_por_llamar(request)}
 
 
 def _controles_por_llamar(request):

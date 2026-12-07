@@ -4,10 +4,11 @@
     <span class="marca-logo"><img src="{% load static %}{% static 'img/diente-menta.svg' %}" alt=""></span>
     <span class="marca-texto"><strong>Palacios Iucci</strong><small>Dental Group</small></span>
   </a>
-  <nav class="menu-secciones">
+  <nav class="menu-secciones" data-usuario="{{ user.pk }}">
     {% if user.is_superuser %}
-    <p class="menu-titulo" id="menu-admin">Administración del consultorio</p>
-    <ul aria-labelledby="menu-admin">
+    <section class="menu-grupo{% if seccion_menu == 'admin' %} con-actual{% endif %}" data-grupo="admin">
+    <h2 class="menu-titulo"><button type="button" class="menu-plegar" id="menu-admin" aria-expanded="true" aria-controls="grupo-admin">Administración del consultorio{% include "_icono.html" with n="chevron" %}</button></h2>
+    <div class="menu-grupo-cuerpo" id="grupo-admin"><ul aria-labelledby="menu-admin">
       <li><a href="{% url 'caja:dia' %}"{% if zona == "caja" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="caja" %}Cobros del día</a></li>
       <li><a href="{% url 'caja:liquidacion' %}"{% if zona == "liquidacion" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="liquidacion" %}Pago a odontólogos</a></li>
       <li><a href="{% url 'caja:porcentajes' %}"{% if zona == "porcentajes" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="porcentajes" %}Porcentajes</a></li>
@@ -17,16 +18,35 @@
       <li><a href="{% url 'agenda:correo' %}"{% if zona == "correo" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="correo" %}Correo</a></li>
       <li><a href="{% url 'respaldo' %}"{% if zona == "respaldo" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="respaldo" %}Respaldo</a></li>
       {% if user.is_staff %}<li><a href="{% url 'admin:index' %}">{% include "_icono.html" with n="software" %}Software</a></li>{% endif %}
-    </ul>
+    </ul></div>
+    </section>
     {% endif %}
-    <p class="menu-titulo" id="menu-consultorio">Consultorio</p>
-    <ul aria-labelledby="menu-consultorio">
+    <section class="menu-grupo{% if seccion_menu == 'consultorio' %} con-actual{% endif %}" data-grupo="consultorio">
+    <h2 class="menu-titulo"><button type="button" class="menu-plegar" id="menu-consultorio" aria-expanded="true" aria-controls="grupo-consultorio">Consultorio{% include "_icono.html" with n="chevron" %}</button></h2>
+    <div class="menu-grupo-cuerpo" id="grupo-consultorio"><ul aria-labelledby="menu-consultorio">
       <li><a href="{% url 'agenda:dia' %}"{% if zona == "hoy" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="hoy" %}Citas de hoy</a></li>
       <li><a href="{% url 'agenda:semana' %}"{% if zona == "agenda" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="agenda" %}Agenda</a></li>
       <li><a href="{% url 'pacientes:lista' %}"{% if zona == "pacientes" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="pacientes" %}Pacientes</a></li>
       <li><a href="{% url 'controles:lista' %}"{% if zona == "controles" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="controles" %}Controles{% if controles_por_llamar %} <span class="contador" title="Pacientes a quienes ya les toca control">{{ controles_por_llamar }}</span>{% endif %}</a></li>
       {% if user.es_recepcion and not user.is_superuser %}<li><a href="{% url 'caja:dia' %}"{% if zona == "caja" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="caja" %}Caja del día</a></li>{% endif %}
-    </ul>
+    </ul></div>
+    </section>
+    <script>
+    // Antes de pintar: pliega las secciones que este usuario dejó cerradas (la de la página abierta queda abierta).
+    // Sin nada guardado, Administración empieza plegada para que el menú no se vea cargado.
+    (function () {
+      var guardado = {};
+      try { guardado = JSON.parse(localStorage.getItem("menu-plegadas-{{ user.pk }}") || "{}"); } catch (e) {}
+      document.querySelectorAll(".menu-grupo").forEach(function (g) {
+        var nombre = g.getAttribute("data-grupo");
+        var plegada = nombre in guardado ? guardado[nombre] : nombre === "admin";
+        if (plegada && !g.classList.contains("con-actual")) {
+          g.classList.add("plegada");
+          g.querySelector(".menu-plegar").setAttribute("aria-expanded", "false");
+        }
+      });
+    })();
+    </script>
   </nav>
   <div class="menu-pie">
     <a class="menu-ayuda{% if zona == 'ayuda' %} actual{% endif %}" href="{% url 'ayuda' %}"{% if zona == "ayuda" %} aria-current="page"{% endif %}>{% include "_icono.html" with n="ayuda" %}Ayuda</a>

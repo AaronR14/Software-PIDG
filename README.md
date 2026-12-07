@@ -67,6 +67,7 @@ Pruebas: `python manage.py test tests`
 Al entrar se abre directamente la agenda de la semana. Todo se maneja desde el menú vertical de la izquierda
 (`templates/_menu_lateral.html`), con tres partes:
 
+- Cada sección se pliega con su chevron y el programa recuerda, por usuario, cuáles dejó cerradas; la sección de la página abierta siempre se ve. Administración empieza plegada.
 - **Administración del consultorio** (solo el administrador): Cobros del día, Pago a odontólogos (liquidación),
   Porcentajes, Precios, Correo, Respaldo y **Software** (el panel de opciones del programa, antes «Administración»).
   Inventario y Gastos aparecen como «pronto»: todavía no existen.

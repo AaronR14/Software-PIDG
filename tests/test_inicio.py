@@ -72,6 +72,22 @@ class InicioYMenuTests(TestCase):
         self.assertContains(r, "</svg>Software</a>", html=False)  # antes se llamaba «Administración»
         self.assertNotContains(r, ">Administración</a>", html=False)
 
+    def test_secciones_plegables_con_la_actual_marcada(self):
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("caja:liquidacion"))
+        self.assertContains(r, 'class="menu-plegar" id="menu-admin" aria-expanded="true" aria-controls="grupo-admin"', html=False)
+        self.assertContains(r, 'class="menu-grupo con-actual" data-grupo="admin"', html=False)
+        self.assertContains(r, 'class="menu-grupo" data-grupo="consultorio"', html=False)
+        r = self.client.get(reverse("pacientes:lista"))
+        self.assertContains(r, 'class="menu-grupo" data-grupo="admin"', html=False)
+        self.assertContains(r, 'class="menu-grupo con-actual" data-grupo="consultorio"', html=False)
+        # Lo guardado es por usuario.
+        self.assertContains(r, f'menu-plegadas-{self.admin.pk}')
+        # Recepción: su Caja del día está en Consultorio.
+        self.client.force_login(self.rec)
+        r = self.client.get(reverse("caja:dia"))
+        self.assertContains(r, 'class="menu-grupo con-actual" data-grupo="consultorio"', html=False)
+
     def test_ayuda_con_numero_configurable(self):
         self.client.force_login(self.rec)
         r = self.client.get(reverse("ayuda"))
