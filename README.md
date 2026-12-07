@@ -72,7 +72,7 @@ Al entrar se abre directamente la agenda de la semana. Todo se maneja desde el m
   Inventario y Gastos aparecen como «pronto»: todavía no existen.
 - **Consultorio** (todos): Citas de hoy, Agenda (con vista de día, semana y mes), Pacientes y Controles.
   Recepción ve además **Caja del día**, porque cobra y cierra la caja.
-- **Ayuda** (abajo, para todos): a quién llamar si algo falla. El número se pone en `CONSULTORIO_SOPORTE_TELEFONO`.
+- **Ayuda** (abajo, para todos): a quién llamar si algo falla. Número: 0412-3128017 (se cambia con `CONSULTORIO_SOPORTE_TELEFONO`).
 
 En pantallas angostas el menú se esconde y se abre con el botón ☰ de arriba.
 

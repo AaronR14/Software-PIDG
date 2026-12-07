@@ -76,7 +76,9 @@ class InicioYMenuTests(TestCase):
         self.client.force_login(self.rec)
         r = self.client.get(reverse("ayuda"))
         self.assertContains(r, "Si algo no funciona")
-        self.assertContains(r, "Número por definir")
+        self.assertContains(r, 'href="tel:04123128017"', html=False)  # número de Aaron por defecto
+        with self.settings(CONSULTORIO_SOPORTE_TELEFONO=""):
+            self.assertContains(self.client.get(reverse("ayuda")), "Número por definir")
         with self.settings(CONSULTORIO_SOPORTE_TELEFONO="0414-555 1234"):
             from apps.cuentas import context_processors  # noqa: F401  (lee settings en cada pedido)
             r = self.client.get(reverse("ayuda"))
