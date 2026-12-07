@@ -32,7 +32,7 @@ class PacienteForm(forms.ModelForm):
             for campo in Paciente.CAMPOS_CLINICOS:
                 self.fields.pop(campo, None)
         if self.instance.pk is None:
-            self.fields.pop("activo")
+            self.fields.pop("activo", None)
 
     def clean_cedula(self):
         cedula = (self.cleaned_data.get("cedula") or "").strip().upper()
@@ -61,3 +61,18 @@ class PacienteForm(forms.ModelForm):
     @property
     def campos_basicos(self):
         return [self[c] for c in self.fields if c not in Paciente.CAMPOS_CLINICOS]
+
+
+class PacienteRapidoForm(PacienteForm):
+    """Lo mínimo para agendar a un paciente nuevo; el resto se completa en su ficha."""
+
+    class Meta(PacienteForm.Meta):
+        fields = ["nombres", "apellidos", "cedula", "telefono", "email"]
+
+    def clean_cedula(self):
+        cedula = super().clean_cedula()
+        otro = cedula and Paciente.objects.filter(cedula__iexact=cedula).first()
+        if otro:
+            self.existente = otro
+            raise forms.ValidationError(f"ya está registrada a nombre de {otro.nombre_completo}.")
+        return cedula

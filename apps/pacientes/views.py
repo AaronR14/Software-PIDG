@@ -8,18 +8,20 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 import mimetypes
 
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_GET, require_POST
 
 from apps.caja.models import Pago
 from apps.clinica.models import Antecedentes
 from apps.cuentas.models import registrar_acceso
 from apps.cuentas.permisos import cualquier_rol
 
-from .consultas import anotar_saldo, buscar
-from .forms import PacienteForm
+from .consultas import anotar_saldo, buscar, prioridad_busqueda
+from .forms import PacienteForm, PacienteRapidoForm
 from .models import Paciente
+from .widgets import detalle_paciente
 
 
 def _ve_clinico(user):
@@ -110,3 +112,54 @@ def foto(request, pk):
     respuesta = FileResponse(fichero, content_type=tipo)
     respuesta["Cache-Control"] = "private, max-age=3600"
     return respuesta
+
+
+BUSCAR_MAXIMO = 8
+
+
+def _json_paciente(p):
+    return {"id": p.pk, "nombre": p.nombre_completo, "nombres": p.nombres,
+            "detalle": detalle_paciente(p), "email": p.email}
+
+
+@require_GET
+@cualquier_rol
+def buscar_json(request):
+    """Resultados para el buscador de pacientes de los formularios.
+
+    Solo devuelve los primeros resultados (nunca la lista completa), así que
+    responde igual de rápido con 200 que con 20.000 pacientes.
+    """
+    q = request.GET.get("q", "").strip()[:80]
+    if len(q.replace(" ", "")) < 2:
+        return JsonResponse({"resultados": [], "hay_mas": False})
+    encontrados = list(
+        buscar(Paciente.objects.filter(activo=True), q)
+        .annotate(prioridad=prioridad_busqueda(q))
+        .order_by("prioridad", "apellidos", "nombres", "pk")
+        .only("pk", "nombres", "apellidos", "cedula", "telefono", "email")[: BUSCAR_MAXIMO + 1]
+    )
+    return JsonResponse({
+        "resultados": [_json_paciente(p) for p in encontrados[:BUSCAR_MAXIMO]],
+        "hay_mas": len(encontrados) > BUSCAR_MAXIMO,
+    })
+
+
+@require_POST
+@cualquier_rol
+def nuevo_rapido(request):
+    """Registra un paciente con lo mínimo desde el formulario de una cita y lo devuelve."""
+    form = PacienteRapidoForm(request.POST)
+    if not form.is_valid():
+        errores = [
+            f"{form.fields[campo].label}: {e}" if campo in form.fields else e
+            for campo, lista in form.errors.items() for e in lista
+        ]
+        existente = getattr(form, "existente", None)
+        return JsonResponse({
+            "errores": errores, "existente": _json_paciente(existente) if existente else None,
+        }, status=400)
+    paciente = form.save(commit=False)
+    paciente.creado_por = request.user
+    paciente.save()
+    return JsonResponse({"paciente": _json_paciente(paciente)}, status=201)

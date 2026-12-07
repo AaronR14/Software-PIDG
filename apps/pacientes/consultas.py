@@ -85,3 +85,22 @@ def buscar(pacientes, texto):
                 condicion |= Q(telefono__regex=_patron_digitos(digitos[1:]))
         pacientes = pacientes.filter(condicion)
     return pacientes
+
+
+def prioridad_busqueda(texto):
+    """Orden de los resultados del buscador: primero la cédula exacta, luego quien
+    tiene la primera palabra al inicio del apellido, luego al inicio del nombre.
+    Así «gonzalez» muestra antes a «González Pérez» que a «Blanco González»."""
+    from django.db.models import Case, IntegerField, When
+
+    palabras = (texto or "").split()
+    if not palabras:
+        return Value(0, output_field=IntegerField())
+    primera = palabras[0]
+    inicio = "^" + _patron_sin_acentos(primera)
+    casos = []
+    digitos = re.sub(r"\D", "", texto)
+    if len(digitos) >= 5:
+        casos.append(When(cedula__regex=r"^\D*" + _patron_digitos(digitos) + r"$", then=0))
+    casos += [When(apellidos__iregex=inicio, then=1), When(nombres__iregex=inicio, then=2)]
+    return Case(*casos, default=3, output_field=IntegerField())

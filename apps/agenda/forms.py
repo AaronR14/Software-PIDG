@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from apps.cuentas.models import Rol, Usuario
 from apps.pacientes.models import Paciente
+from apps.pacientes.widgets import BuscadorPaciente
 
 from . import correo
 from .models import Cita, EstadoCita
@@ -47,7 +48,7 @@ class CitaForm(forms.ModelForm):
         model = Cita
         fields = ["paciente", "profesional", "motivo", "estado", "notas", "enviar_correo"]
         labels = {"profesional": "Odontólogo", "enviar_correo": "Enviar la cita por correo al paciente"}
-        widgets = {"notas": forms.Textarea(attrs={"rows": 2})}
+        widgets = {"notas": forms.Textarea(attrs={"rows": 2}), "paciente": BuscadorPaciente}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
