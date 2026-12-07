@@ -16,9 +16,11 @@
   </select>
   <noscript><button type="submit" class="mini">Ver</button></noscript>
 </form>
-  <a href="?fecha={{ anterior|date:'Y-m-d' }}{{ param_profesional }}">« Día anterior</a>
-  <a href="?fecha={{ hoy|date:'Y-m-d' }}{{ param_profesional }}">Hoy</a>
-  <a href="?fecha={{ siguiente|date:'Y-m-d' }}{{ param_profesional }}">Día siguiente »</a>
+  <span class="pasos">
+    <a class="paso" href="?fecha={{ anterior|date:'Y-m-d' }}{{ param_profesional }}" title="Día anterior" aria-label="Día anterior"><span class="paso-flecha atras" aria-hidden="true"></span><span class="paso-texto">Día anterior</span></a>
+    <a class="paso hoy" href="?fecha={{ hoy|date:'Y-m-d' }}{{ param_profesional }}">Hoy</a>
+    <a class="paso" href="?fecha={{ siguiente|date:'Y-m-d' }}{{ param_profesional }}" title="Día siguiente" aria-label="Día siguiente"><span class="paso-texto">Día siguiente</span><span class="paso-flecha" aria-hidden="true"></span></a>
+  </span>
 </nav>
 {% if otras %}<p class="aviso">Este día hay {{ otras }} cita{{ otras|pluralize }} de otros odontólogos que no se muestra{{ otras|pluralize:"n" }} aquí. <a href="?fecha={{ dia|date:'Y-m-d' }}&profesional=todos">Ver todas</a></p>{% endif %}
 <div class="lista-dia">

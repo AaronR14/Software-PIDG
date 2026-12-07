@@ -17,18 +17,20 @@
   </select>
   <noscript><button type="submit" class="mini">Ver</button></noscript>
   </form>
-  <a href="?fecha={{ anterior|date:'Y-m-d' }}{{ param_profesional }}">« Mes anterior</a>
-  <a href="?fecha={{ hoy|date:'Y-m-d' }}{{ param_profesional }}">Este mes</a>
-  <a href="?fecha={{ siguiente|date:'Y-m-d' }}{{ param_profesional }}">Mes siguiente »</a>
+  <span class="pasos">
+    <a class="paso" href="?fecha={{ anterior|date:'Y-m-d' }}{{ param_profesional }}" title="Mes anterior" aria-label="Mes anterior"><span class="paso-flecha atras" aria-hidden="true"></span><span class="paso-texto">Mes anterior</span></a>
+    <a class="paso hoy" href="?fecha={{ hoy|date:'Y-m-d' }}{{ param_profesional }}">Este mes</a>
+    <a class="paso" href="?fecha={{ siguiente|date:'Y-m-d' }}{{ param_profesional }}" title="Mes siguiente" aria-label="Mes siguiente"><span class="paso-texto">Mes siguiente</span><span class="paso-flecha" aria-hidden="true"></span></a>
+  </span>
   <span class="nota">{{ total }} cita{{ total|pluralize }}</span>
 </nav>
 {% if otras %}<p class="aviso">Este mes hay {{ otras }} cita{{ otras|pluralize }} de otros odontólogos que no se muestra{{ otras|pluralize:"n" }} aquí. <a href="?fecha={{ primero|date:'Y-m-d' }}&profesional=todos">Ver todas</a></p>{% endif %}
 
 <div class="mes" style="--dias: {{ nombres_dias|length }}">
-  {% for n in nombres_dias %}<div class="mes-nombre">{{ n }}</div>{% endfor %}
+  {% for n in nombres_dias %}<div class="mes-nombre"><span class="largo">{{ n }}</span><span class="corto" aria-hidden="true">{{ n|slice:":3" }}</span></div>{% endfor %}
   {% for semana in semanas %}{% for d in semana %}
   <a class="mes-dia{% if d.es_hoy %} hoy{% endif %}{% if d.fuera %} fuera{% endif %}" href="{% url 'agenda:dia' %}?fecha={{ d.fecha|date:'Y-m-d' }}{{ param_profesional }}" title="Ver las citas del {{ d.fecha|date:'d/m/Y' }}">
-    <span class="mes-numero">{{ d.fecha|date:"j" }}{% if d.total %} <small>{{ d.total }} cita{{ d.total|pluralize }}</small>{% endif %}</span>
+    <span class="mes-numero">{{ d.fecha|date:"j" }}{% if d.total %} <small>{{ d.total }}<span class="largo"> cita{{ d.total|pluralize }}</span></small>{% endif %}</span>
     {% for c in d.citas %}<span class="mes-cita">{{ c.inicio|hora }} · {{ c.paciente.nombre_completo }}</span>{% endfor %}
     {% if d.mas %}<span class="mes-mas">y {{ d.mas }} más</span>{% endif %}
   </a>

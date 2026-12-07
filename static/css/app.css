@@ -838,3 +838,129 @@ details[open]:not(.agregar-anexo):not(.cita-g):not(.menu-desplegable) > summary:
 .tasa-valor { font-family: var(--titulos); font-weight: 600; font-size: 2.1rem; color: var(--pizarra); margin: .15rem 0 .25rem; font-variant-numeric: tabular-nums; }
 .tasa-valor span { font-size: 1rem; font-weight: 500; color: var(--suave); }
 tr.tasa-actual td { background: var(--menta-suave); }
+
+/* ==== Teléfono: que todo quepa a lo ancho, sin desplazar de lado ==== */
+/* Las columnas de las rejillas pueden encogerse (si no, un contenido ancho empuja la página). */
+.rejilla-2 > *, .rejilla-evol > *, .rejilla-plan > *, .rejilla-firma > *, .cobro-pie > * { min-width: 0; }
+@media (max-width: 800px) { .rejilla-evol { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { .rejilla-plan { grid-template-columns: minmax(0, 1fr); } }
+.campo textarea, .campo input:not([type=checkbox], [type=radio]), .campo select { max-width: 100%; }
+
+/* Anterior / hoy / siguiente de la agenda con chevron fino */
+.pasos { display: inline-flex; align-items: center; gap: .9rem; }
+.paso { display: inline-flex; align-items: center; gap: .2rem; }
+.paso-flecha { display: inline-block; width: 1.05em; height: 1.05em; background: currentColor; -webkit-mask: var(--chevron) center / contain no-repeat; mask: var(--chevron) center / contain no-repeat; transform: rotate(-90deg); }
+.paso-flecha.atras { transform: rotate(90deg); }
+.mes-nombre .corto { display: none; }
+
+@media (max-width: 640px) {
+  body.con-menu main { padding: .85rem .75rem 1.5rem; }
+  h1 { font-size: 1.35rem; margin: .25rem 0 .75rem; }
+  .tarjeta { padding: 1rem; border-radius: 12px; }
+  .encabezado { gap: .5rem; }
+  .encabezado h1 { flex: 1 1 100%; margin-bottom: 0; }
+  /* Campos a lo ancho y con letra de 16 px: el iPhone no se acerca solo al tocarlos */
+  :where(input:not([type=checkbox], [type=radio], [type=file], [type=hidden], [type=range], [type=color]), select, textarea) { font-size: 16px; }
+  .campo input:not([type=checkbox], [type=radio]), .campo select, .campo textarea { width: 100%; }
+  .fecha-y-hora > .fecha-con-calendario, .fecha-y-hora > input.campo-hora { flex: 1 1 0; min-width: 0; }
+  .formulario > .acciones button, .formulario > .acciones .boton { min-height: 44px; }
+
+  /* Tablas: cada fila es una tarjetita con «columna: valor» (tabla-movil.js pone los nombres) */
+  .tabla-envoltura { overflow: visible; }
+  table.apilable, table.apilable tbody, table.apilable tfoot { display: block; width: 100%; }
+  table.apilable thead { display: none; }
+  table.apilable tr { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .45rem .75rem; padding: .75rem .85rem; border-bottom: 1px solid var(--borde); }
+  table.apilable tbody tr:last-child { border-bottom: 0; }
+  table.apilable tbody tr:hover td { background: none; }
+  /* Dos datos por renglón: el nombre de la columna arriba, pequeño, y el valor debajo */
+  table.apilable td, table.apilable th { display: block; flex: 1 1 calc(50% - .75rem); min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  table.apilable td::before { content: attr(data-etiqueta); display: block; font-size: .72rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--suave); line-height: 1.4; }
+  table.apilable td[data-etiqueta=""]::before { content: none; }
+  table.apilable td[data-etiqueta=""] { flex-basis: 100%; }
+  table.apilable td.tm-titulo { flex: 1 1 calc(100% - 2.25rem); font-weight: 700; font-size: 1rem; }
+  table.apilable td.tm-titulo::before { content: none; }
+  table.apilable td.tm-titulo a { font-weight: 700; }
+  /* Una casilla antes del nombre queda a su lado */
+  table.apilable td[data-etiqueta=""]:first-child:not(:only-child) { flex: 0 0 1.25rem; }
+  table.apilable td.tm-titulo ~ td.tm-titulo { font-weight: 400; }
+  table.apilable td.tm-vacia { display: none; }
+  table.apilable td.tm-ancha { flex-basis: 100%; }
+  table.apilable tr:has(> td.tm-ancha:only-child:not(.vacio)) { padding: .45rem .85rem; background: #f7faf9; }
+  table.apilable td.vacio { text-align: center; padding: 1rem 0; white-space: normal; }
+  table.apilable td .acciones { justify-content: flex-start; }
+  table.apilable td input:not([type=checkbox], [type=radio]), table.apilable td select { width: 100%; max-width: 12rem; }
+  table.apilable td.num { white-space: normal; text-align: left; }
+  .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .cifra { padding: .7rem .8rem; }
+  .cifra strong { font-size: 1.2rem; }
+  .oculto-accesible { left: 0; top: 0; }
+  table.apilable tr.tm-pie, table.apilable tfoot tr { background: #f7faf9; }
+  table.apilable tfoot td:first-child, table.apilable tfoot th:first-child { font-weight: 700; }
+
+  /* Agenda: barra compacta */
+  .navegador { display: grid; grid-template-columns: 1fr; gap: .6rem; }
+  .vistas-agenda { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+  .vistas-agenda a { padding: .45rem 0; }
+  .filtro-odontologo select { flex: 1; }
+  .pasos { display: grid; grid-template-columns: 44px 1fr 44px; gap: .4rem; }
+  .paso { justify-content: center; min-height: 42px; border: 1px solid var(--borde); border-radius: 10px; background: var(--tarjeta); color: var(--pizarra); text-decoration: none; font-weight: 700; }
+  .paso:hover { background: var(--menta-suave); }
+  .paso-texto { display: none; }
+  .paso.hoy .paso-texto { display: inline; }
+  .paso-flecha { width: 22px; height: 22px; }
+  .navegador .ir-a:not(.filtro-odontologo) { display: none; }
+  .navegador > .nota { margin-top: -.2rem; }
+  .encabezado > .boton { flex: 1 1 auto; text-align: center; padding: .65rem 1rem; }
+  .lista-dia { max-width: none; }
+  .cita-acciones button.mini { padding: .4rem .6rem; font-size: .8rem; }
+
+  /* Semana en cuadrícula: caben unos tres días; el resto, deslizando */
+  .agenda-grilla { --gutter: 3.7rem; }
+  .ag-cabeza, .ag-cuerpo { grid-template-columns: var(--gutter) repeat(var(--dias), minmax(98px, 1fr)); min-width: calc(var(--gutter) + var(--dias) * 98px); }
+  .ag-horas span { font-size: .64rem; right: .3rem; }
+  .ag-dia-cab { padding: .45rem .45rem .4rem; }
+  .ag-dia-cab .mas { top: .3rem; right: .2rem; }
+  .agenda-grilla { scrollbar-width: none; }
+  .agenda-grilla::-webkit-scrollbar { display: none; }
+
+  /* Mes: nombres cortos y solo el número de citas */
+  .mes { gap: .25rem; }
+  .mes-nombre { padding: 0; text-align: center; font-size: .7rem; letter-spacing: .02em; }
+  .mes-nombre .largo, .mes-numero .largo, .mes-mas { display: none; }
+  .mes-nombre .corto { display: inline; }
+  .mes-dia { min-height: 54px; padding: .3rem; border-radius: 9px; align-items: center; }
+  .mes-numero { flex-direction: column; align-items: center; gap: .15rem; font-size: .95rem; }
+  .mes-numero small { min-width: 1.3rem; text-align: center; padding: 0 .3rem; }
+
+  /* Cabecera del paciente: botones con ícono en una fila y datos en dos columnas */
+  .cabecera-paciente { padding: .9rem; gap: .8rem; border-radius: 14px; }
+  .cp-identidad { flex-basis: 100%; gap: .75rem; }
+  .cp-acciones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; width: 100%; }
+  .cp-accion { flex-direction: column; justify-content: center; gap: .2rem; height: auto; min-height: 56px; padding: .4rem .2rem; border-radius: 12px; font-size: .76rem; }
+  .cp-accion svg { width: 20px; height: 20px; }
+  .cp-principal { grid-column: 1 / -1; justify-content: center; height: 44px; margin: 0; }
+  .cp-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem .75rem; padding: .65rem .8rem; }
+  .cp-datos dd { font-size: .92rem; overflow-wrap: anywhere; }
+  .pestanas a { padding: .55rem .6rem; font-size: .92rem; }
+
+  /* Odontograma: un poco más chico que en la PC; el resto, deslizando o con las flechas */
+  svg.odontograma { min-width: 540px; }
+
+  /* Cobrar y caja */
+  .recibo-cobro { position: static; }
+  .tratamientos-cobro { padding: .5rem .6rem .7rem; }
+  .tratamientos-cobro input.aplicar { width: 6.5rem; }
+}
+
+/* Flechas sobre contenido que se desliza de lado (desliza.js), sin barra de desplazamiento */
+.desliza { position: relative; }
+.desliza > .odontograma-envoltura, .desliza > .agenda-grilla { scrollbar-width: none; scroll-behavior: smooth; overscroll-behavior-x: contain; }
+.desliza > .odontograma-envoltura::-webkit-scrollbar, .desliza > .agenda-grilla::-webkit-scrollbar { display: none; }
+.desliza > .pestanas-flecha.derecha, .desliza > .pestanas-flecha.derecha:hover { background: linear-gradient(to right, rgba(255, 255, 255, 0), #fff 55%); }
+.desliza > .pestanas-flecha.izquierda, .desliza > .pestanas-flecha.izquierda:hover { background: linear-gradient(to left, rgba(255, 255, 255, 0), #fff 55%); }
+.desliza > .pestanas-flecha { width: 2.6rem; }
+.desliza-agenda > .pestanas-flecha { top: 1px; bottom: auto; height: 3.9rem; z-index: 9; }
+.desliza-agenda > .pestanas-flecha.derecha { right: 1px; border-radius: 0 14px 0 0; }
+.desliza-agenda > .pestanas-flecha.izquierda { left: var(--gutter-flecha, 4.6rem); }
+@media (max-width: 640px) { .desliza-agenda { --gutter-flecha: 3.7rem; } }
+@media print { .desliza > .pestanas-flecha { display: none !important; } }

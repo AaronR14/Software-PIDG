@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% block titulo %}Agenda · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block cabeza %}{% if request.path == "/" %}<script>
+  // En el teléfono, al abrir el programa se ven las citas de hoy (la semana no cabe a lo ancho).
+  if (window.matchMedia("(max-width: 640px)").matches) location.replace("{% url 'agenda:dia' %}" + location.search);
+</script>{% endif %}{% endblock %}
 {% block contenido %}
 <div class="encabezado">
   <h1>{% if profesional %}{{ profesional }} · {% endif %}Semana del {{ lunes|date:"j \d\e F" }} al {{ domingo|date:"j \d\e F" }}</h1>
@@ -16,9 +20,11 @@
   </select>
   <noscript><button type="submit" class="mini">Ver</button></noscript>
 </form>
-  <a href="?fecha={{ anterior|date:'Y-m-d' }}{{ param_profesional }}">« Semana anterior</a>
-  <a href="?fecha={{ hoy|date:'Y-m-d' }}{{ param_profesional }}">Esta semana</a>
-  <a href="?fecha={{ siguiente|date:'Y-m-d' }}{{ param_profesional }}">Semana siguiente »</a>
+  <span class="pasos">
+    <a class="paso" href="?fecha={{ anterior|date:'Y-m-d' }}{{ param_profesional }}" title="Semana anterior" aria-label="Semana anterior"><span class="paso-flecha atras" aria-hidden="true"></span><span class="paso-texto">Semana anterior</span></a>
+    <a class="paso hoy" href="?fecha={{ hoy|date:'Y-m-d' }}{{ param_profesional }}">Esta semana</a>
+    <a class="paso" href="?fecha={{ siguiente|date:'Y-m-d' }}{{ param_profesional }}" title="Semana siguiente" aria-label="Semana siguiente"><span class="paso-texto">Semana siguiente</span><span class="paso-flecha" aria-hidden="true"></span></a>
+  </span>
   <form method="get" class="ir-a"><input type="hidden" name="profesional" value="{% if profesional %}{{ profesional.pk }}{% else %}todos{% endif %}"><input type="date" name="fecha" value="{{ lunes|date:'Y-m-d' }}" aria-label="Ir a la fecha"><button type="submit" class="mini">Ir</button></form>
   <span class="nota">{{ total }} cita{{ total|pluralize }}</span>
 </nav>
