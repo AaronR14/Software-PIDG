@@ -207,7 +207,7 @@ DEFAULT_FROM_EMAIL = f"{CONSULTORIO_NOMBRE} <{CORREO_USUARIO}>" if CORREO_USUARI
 CONSULTORIO_DIRECCION = os.environ.get("CONSULTORIO_DIRECCION", "")
 CONSULTORIO_TELEFONO = os.environ.get("CONSULTORIO_TELEFONO", "")
 # Número al que se llama si algo falla con el programa (sale en Ayuda). Vacío: "número por definir".
-CONSULTORIO_SOPORTE_TELEFONO = os.environ.get("CONSULTORIO_SOPORTE_TELEFONO", "")
+CONSULTORIO_SOPORTE_TELEFONO = os.environ.get("CONSULTORIO_SOPORTE_TELEFONO") or "0412-3128017"
 CONSULTORIO_INSTAGRAM = os.environ.get("CONSULTORIO_INSTAGRAM", "@pidentalgroup")
 CONSULTORIO_MAPA = os.environ.get("CONSULTORIO_MAPA", "")  # enlace de Google Maps, opcional
 
