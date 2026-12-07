@@ -126,11 +126,13 @@ button.whatsapp { background: #25d366; color: #fff; }
 .filtro-odontologo select { padding: .3rem; border: 1px solid var(--borde-campo); border-radius: 8px; }
 
 /* ---- Ficha clínica ---- */
-.pestanas { display: flex; gap: 0; border-bottom: 1px solid var(--borde); margin: 0 0 1rem; overflow-x: auto; scrollbar-width: thin; }
+.pestanas-envoltura { position: relative; margin: 0 0 1rem; }
+.pestanas { display: flex; gap: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; box-shadow: inset 0 -1px 0 var(--borde); scroll-behavior: smooth; overscroll-behavior-x: contain; }
+.pestanas::-webkit-scrollbar { display: none; }
 .pestanas a { padding: .5rem .55rem; text-decoration: none; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; white-space: nowrap; font-size: .89rem; color: var(--suave); }
 .pestanas a:hover { color: var(--pizarra); background: var(--menta-suave); }
 .pestanas a { font-weight: 600; }
-.pestanas a.activa { background: var(--tarjeta); border-color: var(--borde); box-shadow: inset 0 3px 0 var(--acento); margin-bottom: -1px; color: var(--pizarra); }
+.pestanas a.activa { background: var(--tarjeta); border-color: var(--borde); box-shadow: inset 0 3px 0 var(--acento); color: var(--pizarra); }
 .alerta-medica { background: #fef3f2; border: 1px solid #fda29b; color: #912018; border-radius: 8px; padding: .6rem .9rem; margin-bottom: 1rem; }
 .alerta-medica ul { margin: .25rem 0 0; padding-left: 1.1rem; }
 .rejilla-2 > div > .tarjeta + .tarjeta { margin-top: 1rem; }
@@ -743,3 +745,15 @@ button.secundario-btn:hover { background: var(--menta-suave); }
 select:not([multiple]) { padding-right: 2rem; }
 .ag-horas, .ag-esquina { position: sticky; left: 0; z-index: 4; background: var(--tarjeta); }
 .ag-esquina { z-index: 7; border-radius: 14px 0 0 0; }
+
+/* ---- Flechas de las pestañas del paciente: solo si no caben (sin barras de desplazamiento) ---- */
+.pestanas-flecha { position: absolute; top: 0; bottom: 1px; z-index: 2; display: flex; align-items: center; width: 3.25rem; padding: 0; border: 0; border-radius: 0; color: var(--pizarra); cursor: pointer; }
+.pestanas-flecha[hidden] { display: none; }
+.pestanas-flecha.derecha { right: 0; justify-content: flex-end; background: linear-gradient(to right, rgba(243, 246, 246, 0), var(--fondo) 45%); }
+.pestanas-flecha.izquierda { left: 0; justify-content: flex-start; background: linear-gradient(to left, rgba(243, 246, 246, 0), var(--fondo) 45%); }
+.pestanas-flecha svg { width: 30px; height: 30px; padding: 6px; border-radius: 50%; background: var(--tarjeta); border: 1px solid var(--borde); box-shadow: 0 2px 6px rgba(47, 57, 70, .12); fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: background .15s, border-color .15s; }
+.pestanas-flecha:hover { background-color: transparent; }
+.pestanas-flecha.derecha:hover { background: linear-gradient(to right, rgba(243, 246, 246, 0), var(--fondo) 45%); }
+.pestanas-flecha.izquierda:hover { background: linear-gradient(to left, rgba(243, 246, 246, 0), var(--fondo) 45%); }
+.pestanas-flecha:hover svg { background: var(--menta-suave); border-color: var(--acento); color: var(--acento); }
+@media print { .pestanas-envoltura { display: none !important; } }

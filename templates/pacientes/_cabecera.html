@@ -52,7 +52,9 @@
   </dl>
 </section>
 
-<nav class="pestanas">
+<div class="pestanas-envoltura">
+  <button type="button" class="pestanas-flecha izquierda" aria-label="Ver las pestañas anteriores" tabindex="-1" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+<nav class="pestanas" aria-label="Secciones del paciente">
   <a href="{% url 'pacientes:detalle' paciente.pk %}" {% if pestana == "paciente" %}class="activa"{% endif %}>Resumen</a>
   {% if ve_clinico %}
   <a href="{% url 'clinica:ficha' paciente.pk %}" title="Ficha y antecedentes" {% if pestana == "resumen" %}class="activa"{% endif %}>Antecedentes</a>
@@ -69,3 +71,5 @@
   {% endif %}
   <a href="{% url 'caja:cuenta' paciente.pk %}" title="Estado de cuenta" {% if pestana == "cuenta" %}class="activa"{% endif %}>Cuenta</a>
 </nav>
+  <button type="button" class="pestanas-flecha derecha" aria-label="Ver más pestañas" tabindex="-1" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+</div>
