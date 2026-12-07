@@ -41,7 +41,8 @@ def producido_del_dia(dia):
 
 
 def resumen_del_dia(dia):
-    vigentes = pagos_del_dia(dia).filter(anulado=False)
+    # Sin orden: un order_by("fecha") se mete en el GROUP BY y parte los totales por pago.
+    vigentes = pagos_del_dia(dia).filter(anulado=False).order_by()
 
     por_medio = OrderedDict()
     filas = vigentes.values("medio").annotate(usd=Sum("monto"), bs=Sum("monto_bs"), n=Count("id"))

@@ -9,7 +9,7 @@
       </div>
     </details>
   </div>
-  <p class="nota">Los anexos son parte de la ficha: hay uno por especialidad (y por diente cuando aplica) que se va actualizando. Para cambiarlo, ábrelo y pulsa «Actualizar». En cada evolución se corrobora que siguen al día.</p>
+  <details class="plegable"><summary>¿Cómo se actualizan?</summary><p>Los anexos son parte de la ficha: hay uno por especialidad (y por diente cuando aplica) que se va actualizando. Para cambiarlo, ábrelo y pulsa «Actualizar». En cada evolución se corrobora que siguen al día.</p></details>
   <nav class="filtro-especialidad">
     <a href="?"{% if not especialidad %} class="activo"{% endif %}>Todas</a>
     {% for clave, nombre in especialidades %}<a href="?especialidad={{ clave }}"{% if especialidad == clave %} class="activo"{% endif %}>{{ nombre }}</a>{% endfor %}

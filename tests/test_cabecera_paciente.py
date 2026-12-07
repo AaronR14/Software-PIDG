@@ -79,6 +79,9 @@ class CabeceraTests(Base):
         self.assertContains(r, "Alergia: Penicilina")
         r = self.ver(self.rec, "caja:cuenta")
         self.assertContains(r, 'class="cabecera-paciente"')
+        self.assertNotContains(r, "Penicilina")
+        r = self.ver(self.dra, "caja:cuenta")
+        self.assertContains(r, "Alergia: Penicilina", count=1)
 
     def test_sin_telefono_ni_correo(self):
         self.pac.telefono = ""

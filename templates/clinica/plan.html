@@ -6,114 +6,18 @@
     <span class="estado plan-{{ plan.estado }}">{{ plan.get_estado_display }}</span>
   </h2>
   <div class="acciones">
-    <a class="boton" href="{% url 'firmas:firmar' paciente.pk 'plan' plan.pk %}">{% if firma %}Firmar de nuevo{% else %}Firma del paciente{% endif %}</a>
-    {% for clave, nombre in formatos.items %}<a class="boton secundario" href="{% url 'clinica:presupuesto' paciente.pk plan.pk clave %}" target="_blank" rel="noopener">PDF {{ nombre|lower }}</a>{% endfor %}
+    {% if n_pendientes %}<a class="boton" href="{% url 'clinica:evoluciones' paciente.pk %}#nueva-evolucion">Registrar sesión</a>{% endif %}
+    <a class="boton secundario" href="{% url 'firmas:firmar' paciente.pk 'plan' plan.pk %}" title="Al firmar el presupuesto, el plan queda aceptado y la firma sale en el PDF">{% if firma %}Firmar de nuevo{% else %}Pedir firma{% endif %}</a>
+    <details class="menu-desplegable">
+      <summary class="boton secundario">PDF del presupuesto</summary>
+      <div class="menu-opciones">{% for clave, nombre in formatos.items %}<a href="{% url 'clinica:presupuesto' paciente.pk plan.pk clave %}" target="_blank" rel="noopener">{{ nombre }}</a>{% endfor %}</div>
+    </details>
   </div>
 </div>
 <p class="nota">{% if plan.profesional %}{{ plan.profesional }} · {% endif %}creado el {{ plan.creado_en|date:"d/m/Y" }}{% if plan.aceptado_en %} · aceptado el {{ plan.aceptado_en|date:"d/m/Y" }}{% endif %}{% if plan.cerrado_en %} · cerrado el {{ plan.cerrado_en|date:"d/m/Y" }}{% endif %} · <a href="{% url 'clinica:planes' paciente.pk %}">todos los planes</a></p>
 
-<div class="rejilla-evol">
-  <div>
-    {% if plan.editable %}
-    <form method="post" class="tarjeta formulario">
-      {% csrf_token %}
-      <h2>Agregar tratamiento</h2>
-      {{ form.non_field_errors }}
-      {% for campo in form %}
-        {% if campo.name == "caras_marcadas" %}
-        <div class="campo{% if campo.errors %} con-error{% endif %}" id="campo-caras"><span class="etiqueta">{{ campo.label }}</span><div class="opciones">{% for c in campo %}{{ c }}{% endfor %}</div>{% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}</div>
-        {% elif campo.name == "control_cantidad" %}{% include "controles/_intervalo.html" with cantidad=form.control_cantidad unidad=form.control_unidad %}
-        {% elif campo.name != "control_unidad" %}{% include "pacientes/_campo.html" %}{% endif %}
-      {% endfor %}
-      <div class="acciones"><button type="submit">Agregar</button></div>
-      <p class="nota"><a href="{% url 'clinica:prestaciones' %}" target="_blank" rel="noopener">Lista de precios</a></p>
-    </form>
-    {{ con_caras|json_script:"prestaciones-con-caras" }}
-    {{ control_precios|json_script:"control-precios" }}
-    <script>
-      // Las caras solo se piden en tratamientos que se hacen sobre caras (resinas, sellantes…).
-      (function () {
-        var conCaras = JSON.parse(document.getElementById("prestaciones-con-caras").textContent).map(String);
-        var select = document.getElementById("id_prestacion");
-        var bloque = document.getElementById("campo-caras");
-        if (!select || !bloque) return;
-        function actualizar() {
-          var mostrar = conCaras.indexOf(select.value) !== -1;
-          bloque.style.display = mostrar ? "" : "none";
-          if (!mostrar) bloque.querySelectorAll("input").forEach(function (c) { c.checked = false; });
-        }
-        select.addEventListener("change", actualizar);
-        actualizar();
-        // Control: se llena con lo de la lista de precios al elegir el tratamiento (se puede cambiar).
-        var controles = JSON.parse(document.getElementById("control-precios").textContent);
-        var cantidad = document.getElementById("id_control_cantidad");
-        var unidad = document.getElementById("id_control_unidad");
-        function llenarControl() {
-          var c = controles[select.value] || [null, "meses"];
-          cantidad.value = c[0] || "";
-          unidad.value = c[1] || "meses";
-        }
-        if (cantidad && unidad) {
-          select.addEventListener("change", llenarControl);
-          if (!cantidad.value && !document.querySelector(".con-error")) llenarControl();
-        }
-      })();
-    </script>
-    {% endif %}
-
-    <section class="tarjeta" id="material">
-      <h2>Material de casa dental</h2>
-      {% if form_material.fields.item.queryset.exists %}
-      <p class="nota">Materiales especiales comprados para un tratamiento (coronas, implantes, injertos…). Se cobran al paciente con el tratamiento y en la liquidación se descuentan de lo cobrado por el odontólogo antes de repartir con la clínica.</p>
-      <details class="version"{% if request.GET.item %} open{% endif %}>
-        <summary>Agregar material</summary>
-        <form method="post" action="{% url 'clinica:material_agregar' paciente.pk plan.pk %}" class="formulario">
-          {% csrf_token %}
-          {% for campo in form_material %}{% include "pacientes/_campo.html" %}{% endfor %}
-          <datalist id="casas-dentales">{% for c in casas_dentales %}<option value="{{ c }}">{% endfor %}</datalist>
-          <button type="submit">Agregar material</button>
-        </form>
-      </details>
-      {% else %}
-      <p class="vacio">Agrega primero el tratamiento al plan.</p>
-      {% endif %}
-    </section>
-
-    <section class="tarjeta" id="firma">
-      <h2>Firma del paciente</h2>
-      {% if firma %}{% url 'firmas:firmar' paciente.pk 'plan' plan.pk as firmar_url %}{% include "firmas/_firma.html" %}
-      {% else %}<p class="nota">Sin firmar. Al firmar el presupuesto, el plan queda aceptado y la firma sale en el PDF.</p>
-      <a class="boton secundario" href="{% url 'firmas:firmar' paciente.pk 'plan' plan.pk %}">Pedir firma (pantalla o teléfono)</a>{% endif %}
-    </section>
-
-    <section class="tarjeta">
-      <h2>Estado del plan</h2>
-      <form method="post" action="{% url 'clinica:plan_estado' paciente.pk plan.pk %}" class="acciones">
-        {% csrf_token %}
-        {% for estado, etiqueta in transiciones %}<button type="submit" name="estado" value="{{ estado }}" class="mini">{{ etiqueta }}</button>{% endfor %}
-      </form>
-      <p class="nota">Al registrar una sesión con ítems del plan, pasa solo a «en curso», y a «terminado» cuando no queda nada pendiente. Un plan no aceptado no se pierde: queda aquí para retomarlo.</p>
-      <details class="version">
-        <summary>Editar nombre, tipo, odontólogo o notas</summary>
-        <form method="post" action="{% url 'clinica:plan_editar' paciente.pk plan.pk %}" class="formulario">
-          {% csrf_token %}
-          {% for campo in form_plan %}{% include "pacientes/_campo.html" %}{% endfor %}
-          <button type="submit">Guardar</button>
-        </form>
-      </details>
-    </section>
-
-    <section class="tarjeta">
-      <h2>Odontograma</h2>
-      <a href="{% url 'clinica:odontograma' paciente.pk %}" class="miniatura">{{ svg }}</a>
-    </section>
-  </div>
-
   <section class="tarjeta" id="tratamientos">
-    <div class="encabezado">
-      <h2>Tratamientos</h2>
-      {% if n_pendientes %}<a class="boton" href="{% url 'clinica:evoluciones' paciente.pk %}">Registrar sesión</a>{% endif %}
-    </div>
+    <h2>Tratamientos</h2>
     {% for fase, items, subtotal in fases %}
     <h3>Fase {{ fase }}</h3>
     <div class="tabla-envoltura">
@@ -132,7 +36,7 @@
         <td>{% if i.estado == "realizado" %}<span class="estado estado-atendida" title="{% if i.evolucion %}Sesión del {{ i.evolucion.fecha|date:'d/m/Y' }}{% endif %}">Realizado{% if i.evolucion %} {{ i.evolucion.fecha|date:"d/m" }}{% endif %}</span>{% else %}<a class="estado" href="{% url 'clinica:evoluciones' paciente.pk %}?item={{ i.pk }}" title="Registrar la sesión en que se hizo">Pendiente</a>{% endif %}</td>
         <td class="control-item">{% if i.estado == "realizado" or not plan.editable %}{{ i.control_texto|default:"—" }}{% else %}<details><summary>{% if i.control %}{{ i.control_texto }}{% else %}<span class="nota">Sin control</span>{% endif %}</summary><form method="post" action="{% url 'clinica:item_control' paciente.pk plan.pk i.pk %}">{% csrf_token %}<input type="number" name="control_cantidad" min="1" max="365" value="{{ i.control.0|default:'' }}" placeholder="Sin control" aria-label="Control a los"> <select name="control_unidad" aria-label="Unidad">{% for v, t in unidades %}<option value="{{ v }}"{% if i.control.1 == v or not i.control and v == "meses" %} selected{% endif %}>{{ t }}</option>{% endfor %}</select> <button type="submit" class="mini">Guardar</button></form></details>{% endif %}</td>
         <td>{% include "caja/_estado_pago.html" %}</td>
-        <td><a class="nota no-imprimir" href="{% url 'tecnico:orden_nueva' paciente.pk %}?item={{ i.pk }}" title="Crear una orden para el técnico dental con este tratamiento">Técnico dental</a>{% if i.estado != "realizado" %}{% url 'clinica:item_anular' paciente.pk plan.pk i.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}</td>
+        <td><a class="nota no-imprimir" href="{% url 'tecnico:orden_nueva' paciente.pk %}?item={{ i.pk }}" title="Crear una orden para el técnico dental con este tratamiento">Técnico</a>{% if i.estado != "realizado" %}{% url 'clinica:item_anular' paciente.pk plan.pk i.pk as accion %}{% include "clinica/_anular.html" %}{% endif %}</td>
       </tr>
       {% for o in i.ordenes_tecnico.all %}{% if not o.anulado %}
       <tr class="material" data-href="{% url 'tecnico:orden' paciente.pk o.pk %}">
@@ -184,5 +88,104 @@
     </details>
     {% endif %}
   </section>
+
+<div class="rejilla-plan">
+  <div>
+    {% if plan.editable %}
+    <form method="post" class="tarjeta formulario completo agregar-tratamiento" id="agregar">
+      {% csrf_token %}
+      <h2>Agregar tratamiento</h2>
+      {{ form.non_field_errors }}
+      {% for campo in form %}
+        {% if campo.name == "caras_marcadas" %}
+        <div class="campo{% if campo.errors %} con-error{% endif %}" id="campo-caras"><span class="etiqueta">{{ campo.label }}</span><div class="opciones">{% for c in campo %}{{ c }}{% endfor %}</div>{% for e in campo.errors %}<small class="error">{{ e }}</small>{% endfor %}</div>
+        {% elif campo.name == "control_cantidad" %}{% include "controles/_intervalo.html" with cantidad=form.control_cantidad unidad=form.control_unidad %}
+        {% elif campo.name != "control_unidad" %}{% include "pacientes/_campo.html" %}{% endif %}
+      {% endfor %}
+      <div class="acciones"><button type="submit">Agregar</button></div>
+      <p class="nota"><a href="{% url 'clinica:prestaciones' %}" target="_blank" rel="noopener">Lista de precios</a></p>
+    </form>
+    {{ con_caras|json_script:"prestaciones-con-caras" }}
+    {{ control_precios|json_script:"control-precios" }}
+    <script>
+      // Las caras solo se piden en tratamientos que se hacen sobre caras (resinas, sellantes…).
+      (function () {
+        var conCaras = JSON.parse(document.getElementById("prestaciones-con-caras").textContent).map(String);
+        var select = document.getElementById("id_prestacion");
+        var bloque = document.getElementById("campo-caras");
+        if (!select || !bloque) return;
+        function actualizar() {
+          var mostrar = conCaras.indexOf(select.value) !== -1;
+          bloque.style.display = mostrar ? "" : "none";
+          if (!mostrar) bloque.querySelectorAll("input").forEach(function (c) { c.checked = false; });
+        }
+        select.addEventListener("change", actualizar);
+        actualizar();
+        // Control: se llena con lo de la lista de precios al elegir el tratamiento (se puede cambiar).
+        var controles = JSON.parse(document.getElementById("control-precios").textContent);
+        var cantidad = document.getElementById("id_control_cantidad");
+        var unidad = document.getElementById("id_control_unidad");
+        function llenarControl() {
+          var c = controles[select.value] || [null, "meses"];
+          cantidad.value = c[0] || "";
+          unidad.value = c[1] || "meses";
+        }
+        if (cantidad && unidad) {
+          select.addEventListener("change", llenarControl);
+          if (!cantidad.value && !document.querySelector(".con-error")) llenarControl();
+        }
+      })();
+    </script>
+    {% endif %}
+  </div>
+  <div class="columna-plan">
+
+    <section class="tarjeta" id="material">
+      <h2>Material de casa dental</h2>
+      {% if form_material.fields.item.queryset.exists %}
+      <details class="plegable"><summary>¿Qué es?</summary><p>Materiales especiales comprados para un tratamiento (coronas, implantes, injertos…). Se cobran al paciente con el tratamiento y en la liquidación se descuentan de lo cobrado por el odontólogo antes de repartir con la clínica.</p></details>
+      <details class="version"{% if request.GET.item %} open{% endif %}>
+        <summary>Agregar material</summary>
+        <form method="post" action="{% url 'clinica:material_agregar' paciente.pk plan.pk %}" class="formulario">
+          {% csrf_token %}
+          {% for campo in form_material %}{% include "pacientes/_campo.html" %}{% endfor %}
+          <datalist id="casas-dentales">{% for c in casas_dentales %}<option value="{{ c }}">{% endfor %}</datalist>
+          <button type="submit">Agregar material</button>
+        </form>
+      </details>
+      {% else %}
+      <p class="vacio">Agrega primero el tratamiento al plan.</p>
+      {% endif %}
+    </section>
+
+    {% if firma %}
+    <section class="tarjeta" id="firma">
+      <h2>Firma del paciente</h2>
+      {% url 'firmas:firmar' paciente.pk 'plan' plan.pk as firmar_url %}{% include "firmas/_firma.html" %}
+    </section>
+    {% endif %}
+
+    <section class="tarjeta">
+      <h2>Estado del plan</h2>
+      <form method="post" action="{% url 'clinica:plan_estado' paciente.pk plan.pk %}" class="acciones">
+        {% csrf_token %}
+        {% for estado, etiqueta in transiciones %}<button type="submit" name="estado" value="{{ estado }}" class="secundario-btn">{{ etiqueta }}</button>{% empty %}<span class="nota">Sin cambios posibles.</span>{% endfor %}
+      </form>
+      <details class="plegable"><summary>¿Cómo cambia solo?</summary><p>Al registrar una sesión con ítems del plan, pasa solo a «en curso», y a «terminado» cuando no queda nada pendiente. Un plan no aceptado no se pierde: queda aquí para retomarlo.</p></details>
+      <details class="version">
+        <summary>Editar nombre, tipo, odontólogo o notas</summary>
+        <form method="post" action="{% url 'clinica:plan_editar' paciente.pk plan.pk %}" class="formulario">
+          {% csrf_token %}
+          {% for campo in form_plan %}{% include "pacientes/_campo.html" %}{% endfor %}
+          <button type="submit">Guardar</button>
+        </form>
+      </details>
+    </section>
+
+    <section class="tarjeta">
+      <div class="encabezado"><h2>Odontograma</h2><a href="{% url 'clinica:odontograma' paciente.pk %}">Abrir</a></div>
+      <a href="{% url 'clinica:odontograma' paciente.pk %}" class="miniatura" title="Abrir el odontograma">{{ svg }}</a>
+    </section>
+  </div>
 </div>
 {% endblock %}

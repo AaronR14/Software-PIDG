@@ -14,7 +14,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.agenda.models import Cita, EstadoCita
-from apps.clinica.models import EstadoItem, Evolucion, ItemPlan
+from apps.clinica.models import Antecedentes, EstadoItem, Evolucion, ItemPlan
 from apps.clinica.presupuesto import dinero
 from apps.cuentas.models import Rol, Usuario
 from apps.cuentas.permisos import cualquier_rol, solo_administrador
@@ -185,8 +185,13 @@ def cuenta(request, pk):
         m["saldo"] = saldo
     movimientos.reverse()
 
+    alertas = []
+    if request.user.is_superuser or getattr(request.user, "es_odontologo", False):
+        antecedentes = Antecedentes.vigentes_de(paciente)
+        alertas = antecedentes.alertas() if antecedentes else []
     return render(request, "caja/cuenta.html", {
         "paciente": paciente,
+        "alertas": alertas,
         "pestana": "cuenta",
         "movimientos": movimientos,
         "pagos": pagos.reverse(),
@@ -294,7 +299,9 @@ def cobrar(request, pk):
         marcados = {i.pk for i in cobrables if i.evolucion_id and timezone.localdate(i.evolucion.fecha) == hoy}
         sugerido = request.GET.get("monto")
         if not sugerido and marcados:
-            sugerido = sum((i.por_pagar for i in cobrables if i.pk in marcados), Decimal("0"))
+            # El saldo a favor se usa primero (la casilla viene marcada): se propone solo lo que falta.
+            sugerido = max(sum((i.por_pagar for i in cobrables if i.pk in marcados), Decimal("0")) - saldo,
+                           Decimal("0")) or None
         form = PagoForm(paciente=paciente, initial={
             "odontologo": _odontologo_sugerido(paciente, request.user),
             "monto": sugerido,

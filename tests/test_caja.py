@@ -89,6 +89,13 @@ class CobroTests(Base):
         self.assertEqual(r.context["form"].initial["monto"], D("40"))
         self.assertEqual(r.context["form"].initial["odontologo"], self.odo2.pk)
 
+    def test_formulario_descuenta_el_saldo_a_favor_del_monto_sugerido(self):
+        Pago.objects.create(paciente=self.pac, monto=D("15"), medio=MedioPago.EFECTIVO)  # queda a favor
+        self.realizar("40", profesional=self.odo2)
+        r = self.client.get(reverse("caja:cobrar", args=[self.pac.pk]))
+        self.assertEqual(r.context["saldo_a_favor"], D("15"))
+        self.assertEqual(r.context["form"].initial["monto"], D("25"))
+
     def test_no_acepta_tratamiento_de_otro_paciente(self):
         otro = Paciente.objects.create(nombres="Luis", apellidos="Gómez")
         plan_otro = PlanTratamiento.objects.create(paciente=otro, nombre="X", profesional=self.odo)
@@ -160,6 +167,20 @@ class CajaDelDiaTests(Base):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Carla Ruiz")
         self.assertIn(self.pac, list(r.context["con_deuda"]) + list(r.context["del_dia"]))
+
+    def test_varios_pagos_del_mismo_medio_y_odontologo_se_suman(self):
+        # Con horas distintas: antes el orden por fecha partía la suma y solo quedaba el último pago.
+        ahora = timezone.now()
+        for i, monto in enumerate(["20", "30", "50"]):
+            Pago.objects.create(paciente=self.pac, monto=D(monto), medio=MedioPago.EFECTIVO, odontologo=self.odo,
+                                fecha=ahora - timedelta(minutes=10 * i))
+        res = resumen_del_dia(timezone.localdate())
+        self.assertEqual(res["total"], D("100"))
+        self.assertEqual(res["n"], 3)
+        self.assertEqual(res["efectivo_usd_esperado"], D("100"))
+        odos = {o["nombre"]: o for o in res["por_odontologo"]}
+        self.assertEqual(odos["Carla Ruiz"]["cobrado"], D("100"))
+        self.assertEqual(odos["Carla Ruiz"]["n"], 3)
 
     def test_ver_otro_dia(self):
         Pago.objects.create(paciente=self.pac, monto=D("7"), fecha=timezone.now() - timedelta(days=1))
