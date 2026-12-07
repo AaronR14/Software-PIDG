@@ -294,7 +294,9 @@ def cobrar(request, pk):
         marcados = {i.pk for i in cobrables if i.evolucion_id and timezone.localdate(i.evolucion.fecha) == hoy}
         sugerido = request.GET.get("monto")
         if not sugerido and marcados:
-            sugerido = sum((i.por_pagar for i in cobrables if i.pk in marcados), Decimal("0"))
+            # El saldo a favor se usa primero (la casilla viene marcada): se propone solo lo que falta.
+            sugerido = max(sum((i.por_pagar for i in cobrables if i.pk in marcados), Decimal("0")) - saldo,
+                           Decimal("0")) or None
         form = PagoForm(paciente=paciente, initial={
             "odontologo": _odontologo_sugerido(paciente, request.user),
             "monto": sugerido,

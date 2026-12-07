@@ -1,14 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Cobrar a {{ paciente.nombre_completo }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
 {% block contenido %}
-<style>
-  .tratamientos-cobro { border: 1px solid #e5e7eb; border-radius: 10px; padding: .6rem .9rem; margin: 0 0 1rem; min-width: 0; }
-  .tratamientos-cobro legend { font-weight: 600; padding: 0 .3rem; }
-  .tratamientos-cobro input.aplicar { width: 6.5rem; text-align: right; }
-  .tratamientos-cobro .casilla { display: flex; gap: .5rem; align-items: center; margin-top: .5rem; }
-  .resumen-cobro { font-weight: 600; margin: .5rem 0 0; }
-  .resumen-cobro.error { color: #b42318; }
-</style>
 <div class="encabezado">
   <h1>Cobrar a {{ paciente.nombre_completo }}</h1>
   <a href="{% url 'caja:cuenta' paciente.pk %}">Ver estado de cuenta</a>
@@ -18,7 +10,7 @@
   <small>{% if paciente.saldo_db > 0 %}pendiente{% elif paciente.saldo_db < 0 %}a favor{% else %}al día{% endif %}</small>
 </p>
 {% if cerrada %}<p class="aviso error">La caja de hoy ya está cerrada. Para cobrar, reábrela desde <a href="{% url 'caja:dia' %}">Caja</a>.</p>{% endif %}
-<form method="post" class="tarjeta formulario" id="form-pago"{% if request.method == "POST" %} data-post="1"{% endif %}>
+<form method="post" class="tarjeta formulario completo form-cobro" id="form-pago"{% if request.method == "POST" %} data-post="1"{% endif %}>
   {% csrf_token %}
   {% if cita %}<input type="hidden" name="cita" value="{{ cita }}">{% endif %}
   {% for e in form.non_field_errors %}<p class="aviso error">{{ e }}</p>{% endfor %}
@@ -46,16 +38,17 @@
       </tbody>
     </table>
     </div>
-    <p class="nota">Si el paciente paga menos de lo que falta, baja «A pagar ahora»: el tratamiento queda <strong>abonado</strong>, no pagado. Lo que entregue de más queda como <strong>saldo a favor</strong>.</p>
+    <details class="ayuda"><summary>¿Paga solo una parte?</summary><p>Baja «A pagar ahora»: el tratamiento queda <strong>abonado</strong>, no pagado. Lo que entregue de más queda como <strong>saldo a favor</strong>.</p></details>
     {% else %}
     <p class="vacio">No tiene tratamientos por pagar. Lo que entregue queda como saldo a favor.</p>
     {% endif %}
     {% if saldo_a_favor > 0 %}
-    <label class="casilla"><input type="checkbox" name="usar_saldo" value="1" {% if usar_saldo %}checked{% endif %}> Usar primero su saldo a favor: <strong class="a-favor">{{ saldo_a_favor|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong></label>
-    <p class="nota">Para pagar solo con el saldo a favor, deja el monto vacío.</p>
+    <label class="casilla"><input type="checkbox" name="usar_saldo" value="1" {% if usar_saldo %}checked{% endif %}> Usar primero su saldo a favor: <strong class="a-favor">{{ saldo_a_favor|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong> <span class="nota">(si alcanza para todo, deja el monto vacío)</span></label>
     {% endif %}
-    <p class="resumen-cobro" id="resumen-cobro" aria-live="polite"></p>
   </fieldset>
+
+  <div class="cobro-pie">
+  <div class="cobro-campos">
 
   {% include "pacientes/_campo.html" with campo=form.medio %}
   <div class="fila-campos">
@@ -68,11 +61,20 @@
   {% include "pacientes/_campo.html" with campo=form.referencia %}
   {% include "pacientes/_campo.html" with campo=form.odontologo %}
   {% include "pacientes/_campo.html" with campo=form.notas %}
-  <div class="acciones">
-    <button type="submit">Registrar pago</button>
-    <a href="{% url 'caja:cuenta' paciente.pk %}">Cancelar</a>
   </div>
-  <p class="nota">El pago queda con la fecha y hora de ahora. No se borra: si hay un error, se anula con motivo y se registra de nuevo.</p>
+  <aside class="recibo-cobro" aria-live="polite">
+    <h2>Resumen</h2>
+    <dl id="resumen-cobro"></dl>
+    <p class="a-cobrar" id="a-cobrar"></p>
+    <p class="a-cobrar-bs" id="a-cobrar-bs"></p>
+    <p class="nota" id="cobro-aviso"></p>
+    <div class="acciones">
+      <button type="submit">Registrar pago</button>
+      <a href="{% url 'caja:cuenta' paciente.pk %}">Cancelar</a>
+    </div>
+    <p class="nota">Queda con la fecha y hora de ahora. No se borra: si hay un error, se anula con motivo.</p>
+  </aside>
+  </div>
 </form>
 <script>
 (function () {
@@ -82,12 +84,14 @@
   const bs = f.querySelector("[name=monto_bs]"), tasa = f.querySelector("[name=tasa]");
   const grupo = document.getElementById("grupo-bs");
   let ultimo = bs.value ? "bs" : "usd";
-  function num(el) { return parseFloat((el.value || "").replace(",", ".")); }
+  // Acepta 110,50 · 1.234,50 · 110.50 (los montos se muestran con coma: ver decimales.js).
+  function num(el) { const t = (el.value || "").trim(); return parseFloat(t.indexOf(",") >= 0 ? t.replace(/\./g, "").replace(",", ".") : t); }
+  function fijo(v) { return v.toFixed(2).replace(".", ","); }
   function recalcular() {
     const t = num(tasa);
     if (!(t > 0)) return;
-    if (ultimo === "bs" && num(bs) > 0) usd.value = (num(bs) / t).toFixed(2);
-    else if (ultimo === "usd" && num(usd) > 0) bs.value = (num(usd) * t).toFixed(2);
+    if (ultimo === "bs" && num(bs) > 0) usd.value = fijo(num(bs) / t);
+    else if (ultimo === "usd" && num(usd) > 0) bs.value = fijo(num(usd) * t);
   }
   function mostrar() {
     const b = enBs.includes(medio.value);
@@ -98,32 +102,43 @@
   bs.addEventListener("input", () => { ultimo = "bs"; recalcular(); });
   usd.addEventListener("input", () => { ultimo = "usd"; if (enBs.includes(medio.value)) recalcular(); });
   tasa.addEventListener("input", recalcular);
-  medio.addEventListener("change", mostrar);
+  medio.addEventListener("change", () => { mostrar(); actualizar(false); });
   // Tratamientos elegidos: el monto sigue a la suma mientras no se escriba a mano.
   const marcas = Array.from(f.querySelectorAll("input[name^=item_]"));
   const usarSaldo = f.querySelector("[name=usar_saldo]");
   const saldo = {{ saldo_a_favor|stringformat:"s" }};
   const resumen = document.getElementById("resumen-cobro");
+  const aCobrar = document.getElementById("a-cobrar"), aCobrarBs = document.getElementById("a-cobrar-bs");
+  const avisoEl = document.getElementById("cobro-aviso");
   let montoAMano = usd.value !== "" && f.dataset.post === "1";
   function aplicar(m) { return f.querySelector("[name=aplicar_" + m.name.slice(5) + "]"); }
   function elegido() { return marcas.filter(m => m.checked).reduce((s, m) => s + (num(aplicar(m)) || 0), 0); }
-  function dinero(v) { return v.toFixed(2).replace(".", ","); }
+  function dinero(v) { return miles(v); }
+  function miles(v) { return v.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function actualizar(desdeSeleccion) {
     marcas.forEach(m => { aplicar(m).disabled = !m.checked; });
     const e = elegido(), s = usarSaldo && usarSaldo.checked ? saldo : 0;
     if (desdeSeleccion && !montoAMano) {
       const sugerido = Math.max(e - s, 0);
-      usd.value = sugerido > 0 ? sugerido.toFixed(2) : "";
+      usd.value = sugerido > 0 ? fijo(sugerido) : "";
       ultimo = "usd";
       if (enBs.includes(medio.value)) { bs.value = ""; recalcular(); }
     }
     const m = num(usd) || 0, usado = Math.min(s, e), sobra = m - (e - usado);
-    let t = "Tratamientos elegidos: " + dinero(e);
-    if (usado > 0) t += " · con saldo a favor: " + dinero(usado);
-    if (sobra > 0.004 && m > 0 && e > 0) t += " · quedan " + dinero(sobra) + " como saldo a favor";
-    else if (sobra < -0.004) t += " · faltan " + dinero(-sobra) + ": baja «A pagar ahora» para dejarlo como abono";
-    resumen.textContent = marcas.length && e > 0 ? t : "";
-    resumen.classList.toggle("error", sobra < -0.004);
+    const filas = [];
+    if (marcas.length && e > 0) filas.push(["Tratamientos elegidos", dinero(e)]);
+    if (usado > 0) filas.push(["Con su saldo a favor", "−" + dinero(usado)]);
+    resumen.innerHTML = "";
+    filas.forEach(([k, v]) => { const dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = k; dd.textContent = v; resumen.append(dt, dd); });
+    aCobrar.textContent = m > 0 ? "A cobrar: " + dinero(m) + " {{ CONSULTORIO_MONEDA }}" : (usado > 0 && sobra >= -0.004 ? "Se paga con el saldo a favor" : "");
+    const t = num(tasa);
+    aCobrarBs.textContent = enBs.includes(medio.value) && m > 0 && t > 0 ? "= Bs " + miles(m * t) + " (tasa " + miles(t) + ")" : "";
+    let aviso = "";
+    if (sobra > 0.004 && m > 0 && e > 0) aviso = "Quedan " + dinero(sobra) + " como saldo a favor.";
+    else if (sobra < -0.004) aviso = "Faltan " + dinero(-sobra) + ": baja «A pagar ahora» para dejarlo como abono.";
+    avisoEl.textContent = aviso;
+    avisoEl.classList.toggle("error", sobra < -0.004);
   }
   marcas.forEach(m => m.addEventListener("change", () => actualizar(true)));
   f.querySelectorAll("input.aplicar").forEach(a => a.addEventListener("input", () => actualizar(true)));

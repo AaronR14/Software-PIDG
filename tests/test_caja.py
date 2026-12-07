@@ -89,6 +89,13 @@ class CobroTests(Base):
         self.assertEqual(r.context["form"].initial["monto"], D("40"))
         self.assertEqual(r.context["form"].initial["odontologo"], self.odo2.pk)
 
+    def test_formulario_descuenta_el_saldo_a_favor_del_monto_sugerido(self):
+        Pago.objects.create(paciente=self.pac, monto=D("15"), medio=MedioPago.EFECTIVO)  # queda a favor
+        self.realizar("40", profesional=self.odo2)
+        r = self.client.get(reverse("caja:cobrar", args=[self.pac.pk]))
+        self.assertEqual(r.context["saldo_a_favor"], D("15"))
+        self.assertEqual(r.context["form"].initial["monto"], D("25"))
+
     def test_no_acepta_tratamiento_de_otro_paciente(self):
         otro = Paciente.objects.create(nombres="Luis", apellidos="Gómez")
         plan_otro = PlanTratamiento.objects.create(paciente=otro, nombre="X", profesional=self.odo)

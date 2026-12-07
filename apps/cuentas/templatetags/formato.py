@@ -40,3 +40,12 @@ def rango_horas(inicio, fin):
 def hora_corta(valor):
     """{{ cita.inicio|hora_corta }} → 9:30 (sin a. m./p. m., para espacios muy angostos con la hora al lado)."""
     return formato.hora_sin_sufijo(valor) if valor not in (None, "") else ""
+
+
+@register.filter
+def abs_valor(valor):
+    """{{ saldo|abs_valor }} → el monto sin signo (para «A favor 35,00»)."""
+    try:
+        return abs(valor)
+    except TypeError:
+        return valor
