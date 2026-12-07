@@ -78,3 +78,18 @@ Algunos tratamientos llevan materiales especiales comprados en casas dentales (c
 - **Liquidación:** el material se resta de lo cobrado por el odontólogo antes de repartir. Clínica y odontólogo se reparten el neto con el porcentaje del odontólogo al registrar el material. Entra en el período por su **fecha de compra**.
 - Un material mal cargado se anula con motivo; deja de cobrarse y de restarse.
 - La liquidación abre por defecto en **esta semana** (lunes a hoy) y tiene atajos de semana pasada, este mes y mes pasado.
+
+## Tasa EURO del BCV y calculadora en bolívares
+
+- El programa guarda la tasa oficial del euro del BCV (bcv.org.ve) por «fecha valor» y la propone al cobrar
+  en bolívares: **monto en divisas × tasa EURO BCV = bolívares a cobrar**. El saldo del paciente baja por el
+  monto en divisas.
+- Se descarga sola, sin cron ni costo extra: mientras alguien use el programa, como mucho cada 30 minutos se
+  revisa en segundo plano si falta la tasa de hoy (`apps/caja/tasa_bcv.py`). Opcional para un cron o el
+  Programador de tareas de Windows: `python manage.py actualizar_tasa`. Se apaga con `TASA_BCV_AUTOMATICA=0`.
+- Respaldo manual: Cobros → **Tasa BCV**. El administrador escribe o corrige la tasa (se acepta tal cual la
+  copia del BCV, `1.013,25437333`); la escrita a mano no la pisa la descarga. Si no hay ninguna tasa, o la
+  guardada tiene más de 4 días, cualquiera puede escribir la tasa en el mismo cobro.
+- Recepción y odontólogos no cambian la tasa del día al cobrar; el administrador sí.
+- Si la página del BCV cambia de forma, la descarga avisa el error en la página de la tasa y se sigue con la
+  última guardada. Un salto de más de 25 % frente a la anterior no se guarda solo.

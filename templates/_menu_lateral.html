@@ -10,6 +10,7 @@
     <h2 class="menu-titulo"><button type="button" class="menu-plegar" id="menu-admin" aria-expanded="true" aria-controls="grupo-admin">Administración del consultorio{% include "_icono.html" with n="chevron" %}</button></h2>
     <div class="menu-grupo-cuerpo" id="grupo-admin"><ul aria-labelledby="menu-admin">
       <li><a href="{% url 'caja:dia' %}"{% if zona == "caja" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="caja" %}Cobros del día</a></li>
+      <li><a href="{% url 'caja:tasa' %}"{% if zona == "tasa" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="tasa" %}Tasa BCV</a></li>
       <li><a href="{% url 'caja:liquidacion' %}"{% if zona == "liquidacion" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="liquidacion" %}Pago a odontólogos</a></li>
       <li><a href="{% url 'caja:porcentajes' %}"{% if zona == "porcentajes" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="porcentajes" %}Porcentajes</a></li>
       <li><a href="{% url 'clinica:prestaciones' %}"{% if zona == "precios" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="precios" %}Precios</a></li>
@@ -28,7 +29,8 @@
       <li><a href="{% url 'agenda:semana' %}"{% if zona == "agenda" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="agenda" %}Agenda</a></li>
       <li><a href="{% url 'pacientes:lista' %}"{% if zona == "pacientes" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="pacientes" %}Pacientes</a></li>
       <li><a href="{% url 'controles:lista' %}"{% if zona == "controles" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="controles" %}Controles{% if controles_por_llamar %} <span class="contador" title="Pacientes a quienes ya les toca control">{{ controles_por_llamar }}</span>{% endif %}</a></li>
-      {% if user.es_recepcion and not user.is_superuser %}<li><a href="{% url 'caja:dia' %}"{% if zona == "caja" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="caja" %}Caja del día</a></li>{% endif %}
+      {% if user.es_recepcion and not user.is_superuser %}<li><a href="{% url 'caja:dia' %}"{% if zona == "caja" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="caja" %}Caja del día</a></li>
+      <li><a href="{% url 'caja:tasa' %}"{% if zona == "tasa" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="tasa" %}Tasa BCV</a></li>{% endif %}
     </ul></div>
     </section>
     <script>

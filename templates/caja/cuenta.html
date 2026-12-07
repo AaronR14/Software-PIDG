@@ -2,7 +2,10 @@
 {% block titulo %}Cuenta de {{ paciente.nombre_completo }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
 {% block contenido %}
 {% cabecera_paciente paciente %}
-<h2>Estado de cuenta</h2>
+<div class="encabezado cuenta-encabezado">
+  <h2>Estado de cuenta</h2>
+  <a class="boton boton-cobrar" href="{% url 'caja:cobrar' paciente.pk %}">{% include "_icono.html" with n="caja" %}Cobrar{% if paciente.saldo_db > 0 %} · debe {{ paciente.saldo_db|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}{% endif %}</a>
+</div>
 <div class="cifras">
   <div class="cifra"><span>Realizado</span><strong>{{ paciente.total_realizado_db|floatformat:"2g" }}</strong><small>tratamientos hechos</small></div>
   <div class="cifra"><span>Pagado</span><strong>{{ paciente.total_pagado_db|floatformat:"2g" }}</strong><small>pagos vigentes</small></div>

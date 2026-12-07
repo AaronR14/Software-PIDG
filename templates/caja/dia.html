@@ -12,6 +12,7 @@
   </div>
 </div>
 
+{% if tasa_bcv %}<p class="nota tasa-del-dia">Tasa EURO BCV {% if es_hoy %}de hoy{% else %}de ese día{% endif %}: <strong>Bs {{ tasa_bcv.euro|floatformat:"2g" }}</strong> (fecha valor {{ tasa_bcv.fecha|date:"d/m/Y" }}) · <a href="{% url 'caja:tasa' %}">Tasa BCV</a></p>{% endif %}
 {% if cierre %}
 <p class="aviso cerrada">Caja cerrada el {{ cierre.creado_en|fecha_hora }} por {{ cierre.creado_por }}. No se pueden registrar ni anular pagos de este día.</p>
 {% endif %}

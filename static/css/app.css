@@ -808,3 +808,33 @@ details > summary::-webkit-details-marker { display: none; }
 details:not(.agregar-anexo):not(.cita-g):not(.menu-desplegable) > summary:not(.boton)::before { content: ""; display: inline-block; width: 1em; height: 1em; margin-right: .3rem; vertical-align: -.15em; background: currentColor; -webkit-mask: var(--chevron) center / contain no-repeat; mask: var(--chevron) center / contain no-repeat; transform: rotate(-90deg); transition: transform .22s cubic-bezier(.22, 1, .36, 1); }
 details[open]:not(.agregar-anexo):not(.cita-g):not(.menu-desplegable) > summary:not(.boton)::before { transform: none; }
 @media (prefers-reduced-motion: reduce) { details > summary::before, .menu-desplegable > summary::after { transition: none !important; } }
+
+/* ---- Estado de cuenta: botón Cobrar a la vista ---- */
+.cuenta-encabezado { margin: .25rem 0 .75rem; }
+.cuenta-encabezado h2 { margin: 0; }
+.boton-cobrar { display: inline-flex; align-items: center; gap: .5rem; padding: .65rem 1.3rem; border-radius: 999px; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.boton-cobrar .icono { width: 20px; height: 20px; }
+
+/* ---- Cobrar: calculadora divisas × tasa EURO BCV = bolívares ---- */
+.calculadora-bs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 0 .75rem; }
+.calculadora-bs > .campo { margin-bottom: .25rem; }
+.calculadora-bs:not(.en-bs) { grid-template-columns: minmax(0, 1fr); }
+.calculadora-bs .calc-bs { grid-column: 1 / -1; margin-top: .35rem; }
+.calc-igual { font-family: var(--titulos); color: var(--suave); margin-right: .2rem; }
+.calculadora-bs [hidden] { display: none !important; }
+.calc-op { font-family: var(--titulos); font-size: 1.4rem; color: var(--suave); padding-bottom: .55rem; line-height: 1; }
+.calc-tasa input:disabled { background: var(--fondo); color: var(--texto); border-style: dashed; }
+.con-prefijo { display: flex; align-items: stretch; }
+.con-prefijo > span { display: flex; align-items: center; padding: 0 .6rem; background: var(--menta-suave); border: 1px solid var(--borde-campo); border-right: 0; border-radius: 8px 0 0 8px; font-weight: 700; color: var(--acento); }
+.con-prefijo input { border-radius: 0 8px 8px 0 !important; min-width: 0; flex: 1; }
+.calc-bs input { font-family: var(--titulos); font-weight: 600; font-size: 1.35rem; padding-top: .45rem; padding-bottom: .45rem; color: var(--acento); font-variant-numeric: tabular-nums; }
+.calc-nota { margin-top: .1rem; }
+.recibo-cobro .a-cobrar-bs { font-family: inherit; font-size: .9rem; font-weight: 600; color: var(--suave); }
+
+/* ---- Tasa del BCV ---- */
+.tasa-vigente { margin-bottom: 1rem; }
+.tasa-vigente.vieja { border-color: #f1d48a; }
+.tasa-etiqueta { margin: 0; color: var(--suave); font-weight: 600; }
+.tasa-valor { font-family: var(--titulos); font-weight: 600; font-size: 2.1rem; color: var(--pizarra); margin: .15rem 0 .25rem; font-variant-numeric: tabular-nums; }
+.tasa-valor span { font-size: 1rem; font-weight: 500; color: var(--suave); }
+tr.tasa-actual td { background: var(--menta-suave); }

@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -24,8 +24,9 @@ from apps.pacientes.models import Paciente
 from . import aplicaciones
 from . import liquidacion as liquidacion_calc
 from . import recibo
-from .forms import CierreForm, PagoForm
-from .models import MEDIOS_EN_BS, CierreCaja, Pago
+from . import tasa_bcv
+from .forms import CierreForm, PagoForm, TasaForm
+from .models import MEDIOS_EN_BS, CierreCaja, OrigenTasa, Pago, TasaCambio
 from .resumen import pagos_del_dia, rango_del_dia, resumen_del_dia, resumen_para_guardar
 from apps.cuentas.formato import fecha_hora
 
@@ -78,6 +79,7 @@ def dia(request):
         "con_deuda": con_deuda[:30],
         "n_con_deuda": con_deuda.count(),
         "deuda_total": sum((p.saldo_db for p in con_deuda), Decimal("0")),
+        "tasa_bcv": tasa_bcv.vigente(dia),
     })
 
 
@@ -154,6 +156,10 @@ def _plan_sugerido(paciente):
 
 
 def _ultima_tasa():
+    """Tasa que se propone al cobrar: la EURO del BCV vigente; si no hay, la última escrita hoy en un pago."""
+    tasa = tasa_bcv.vigente_o_descargar()
+    if tasa is not None:
+        return tasa.para_cobrar
     pago = Pago.objects.vigentes().filter(tasa__isnull=False, fecha__date__gte=timezone.localdate()).order_by(
         "-fecha").first()
     return pago.tasa if pago else None
@@ -249,9 +255,19 @@ def _registrar_cobro(request, paciente, form, seleccion, usar_saldo, saldo):
     return pago
 
 
+def _tasa_fija(usuario):
+    """La tasa del BCV vigente, si este usuario no puede cambiarla al cobrar (no es administrador
+    y la tasa no está vieja). Si no hay tasa o está vieja, cualquiera la escribe: es el respaldo manual."""
+    if usuario.is_superuser:
+        return None
+    t = tasa_bcv.vigente_o_descargar()
+    return t.para_cobrar if t is not None and not tasa_bcv.es_vieja(t) else None
+
+
 @cualquier_rol
 def cobrar(request, pk):
     paciente = get_object_or_404(anotar_saldo(Paciente.objects.all()), pk=pk)
+    tasa_fija = _tasa_fija(request.user)
     cobrables = aplicaciones.items_cobrables(paciente)
     saldo = aplicaciones.saldo_a_favor(paciente)
     errores, marcados, aplicar_a = [], set(), {}
@@ -262,7 +278,7 @@ def cobrar(request, pk):
         usar_saldo = bool(request.POST.get("usar_saldo")) and saldo > 0
         sin_dinero = not (request.POST.get("monto") or "").strip() and not (request.POST.get("monto_bs") or "").strip()
         solo_saldo = usar_saldo and sin_dinero and seleccion
-        form = PagoForm(request.POST, paciente=paciente)
+        form = PagoForm(request.POST, paciente=paciente, tasa_fija=tasa_fija)
         if solo_saldo:
             elegido = sum(seleccion.values(), Decimal("0"))
             if elegido > saldo:
@@ -302,7 +318,7 @@ def cobrar(request, pk):
             # El saldo a favor se usa primero (la casilla viene marcada): se propone solo lo que falta.
             sugerido = max(sum((i.por_pagar for i in cobrables if i.pk in marcados), Decimal("0")) - saldo,
                            Decimal("0")) or None
-        form = PagoForm(paciente=paciente, initial={
+        form = PagoForm(paciente=paciente, tasa_fija=tasa_fija, initial={
             "odontologo": _odontologo_sugerido(paciente, request.user),
             "monto": sugerido,
             "tasa": _ultima_tasa(),
@@ -318,6 +334,8 @@ def cobrar(request, pk):
         "usar_saldo": request.POST.get("usar_saldo") if request.method == "POST" else saldo > 0,
         "errores": errores,
         "medios_en_bs": [m.value for m in MEDIOS_EN_BS],
+        "tasa_bcv": (tasa := tasa_bcv.vigente()),
+        "tasa_vieja": tasa is not None and tasa_bcv.es_vieja(tasa),
         "cerrada": CierreCaja.objects.vigentes().filter(fecha=timezone.localdate()).exists(),
         "cita": request.POST.get("cita") or request.GET.get("cita", ""),
     })
@@ -469,3 +487,54 @@ def porcentajes(request):
                                       "Se aplican a los cobros desde ahora; los pagos anteriores no cambian.")
             return redirect("caja:liquidacion")
     return render(request, "caja/porcentajes.html", {"odontologos": odontologos})
+
+
+# ------------------------------------------------------------- tasa del BCV
+
+
+@cualquier_rol
+def tasa(request):
+    """Tasa EURO del BCV: la vigente, las últimas, y corregirla o escribirla a mano (administrador)."""
+    puede_editar = request.user.is_superuser
+    hoy = timezone.localdate()
+    if request.method == "POST":
+        if request.POST.get("accion") == "descargar":
+            try:
+                t = tasa_bcv.actualizar()
+            except tasa_bcv.ErrorTasa as e:
+                messages.error(request, f"No se pudo traer la tasa del BCV: {e}")
+            else:
+                if t.origen == OrigenTasa.MANUAL:
+                    messages.info(request, f"La tasa del {t.fecha:%d/%m/%Y} ya estaba escrita a mano; se dejó igual.")
+                else:
+                    messages.success(request, f"Tasa EURO del BCV del {t.fecha:%d/%m/%Y}: {dinero(t.euro)} Bs.")
+            return redirect("caja:tasa")
+        if not puede_editar:
+            raise PermissionDenied
+        form = TasaForm(request.POST)
+        if form.is_valid():
+            d = form.cleaned_data
+            TasaCambio.objects.update_or_create(fecha=d["fecha"], defaults={
+                "euro": d["euro"], "dolar": d["dolar"], "nota": d["nota"],
+                "origen": OrigenTasa.MANUAL, "actualizada_por": request.user})
+            messages.success(request, f"Tasa del {d['fecha']:%d/%m/%Y} guardada: {dinero(d['euro'])} Bs por euro.")
+            return redirect("caja:tasa")
+    else:
+        inicial = {"fecha": hoy}
+        corregir = request.GET.get("corregir")
+        if corregir:
+            t = TasaCambio.objects.filter(fecha=corregir).first() if _fecha(corregir, None) else None
+            if t:
+                inicial = {"fecha": t.fecha, "euro": f"{t.euro:.8f}".replace(".", ","),
+                           "dolar": f"{t.dolar:.8f}".replace(".", ",") if t.dolar else "", "nota": t.nota}
+        form = TasaForm(initial=inicial)
+    vigente = tasa_bcv.vigente(hoy)
+    return render(request, "caja/tasa.html", {
+        "vigente": vigente,
+        "vieja": tasa_bcv.es_vieja(vigente, hoy),
+        "error": tasa_bcv.ultimo_error(),
+        "tasas": TasaCambio.objects.select_related("actualizada_por")[:30],
+        "form": form,
+        "puede_editar": puede_editar,
+        "automatica": tasa_bcv.automatica(),
+    })
