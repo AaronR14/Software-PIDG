@@ -741,3 +741,5 @@ button.secundario-btn:hover { background: var(--menta-suave); }
 .cifra strong { font-variant-numeric: tabular-nums; }
 .tabla td.num, .tabla th.num { font-variant-numeric: tabular-nums; }
 select:not([multiple]) { padding-right: 2rem; }
+.ag-horas, .ag-esquina { position: sticky; left: 0; z-index: 4; background: var(--tarjeta); }
+.ag-esquina { z-index: 7; border-radius: 14px 0 0 0; }
