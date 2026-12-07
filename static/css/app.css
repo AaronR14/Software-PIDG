@@ -730,3 +730,17 @@ input[type=checkbox], input[type=radio] { accent-color: var(--acento); width: 1r
 .menu-opciones a { padding: .5rem .7rem; border-radius: 8px; text-decoration: none; color: var(--texto); font-weight: 600; }
 .menu-opciones a:hover { background: var(--menta-suave); }
 button.secundario-btn:hover { background: var(--menta-suave); }
+
+/* ---- Listas vacías: una frase centrada en vez de encabezados sobre nada ---- */
+.tabla td.vacio { text-align: center; padding: 1.6rem 1rem; font-size: .92rem; }
+.tabla:has(> tbody > tr:only-child > td.vacio) > thead { display: none; }
+
+/* ---- Avisos y cifras sin barra de color a un lado (tinte completo) ---- */
+.aviso { border-left: 0; border: 1px solid var(--agua); }
+.aviso.error { border-color: #f4b6b0; }
+.aviso.cerrada, .aviso.warning { border-color: #f0d58a; }
+.aviso.success { border-color: #a6dcb8; }
+.cifra { border-top: 1px solid var(--borde); }
+.cifra strong { font-variant-numeric: tabular-nums; }
+.tabla td.num, .tabla th.num { font-variant-numeric: tabular-nums; }
+select:not([multiple]) { padding-right: 2rem; }

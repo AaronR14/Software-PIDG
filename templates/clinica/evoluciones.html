@@ -42,7 +42,7 @@
     </fieldset>
     <fieldset class="proxima-cita control-evol" id="control">
       <legend>Control (para llamarlo más adelante)</legend>
-      <p class="nota">Si el paciente debe volver a control o limpieza, indica cuándo: aparecerá en <a href="{% url 'controles:lista' %}">Controles</a> para que recepción lo llame. Los tratamientos que piden control (p. ej. limpieza) lo crean solos.</p>
+      <details class="plegable"><summary>¿Cómo funcionan los controles?</summary><p>Si el paciente debe volver a control o limpieza, indica cuándo: aparecerá en <a href="{% url 'controles:lista' %}">Controles</a> para que recepción lo llame. Los tratamientos que piden control (p. ej. limpieza) lo crean solos.</p></details>
       {{ control.non_field_errors }}
       {% include "controles/_intervalo.html" with cantidad=control.control_cantidad unidad=control.control_unidad destino="id_control-fecha" %}
       <div class="dos-campos">
@@ -58,7 +58,7 @@
       {% endif %}
     </fieldset>
     <div class="acciones"><button type="submit">Guardar evolución</button></div>
-    <p class="nota">Las evoluciones no se editan: si hay un error, anula y escribe una nueva. Al anularla, los ítems del plan que marcó vuelven a pendientes. Rx y fotos de la sesión se suben en <a href="{% url 'clinica:archivos' paciente.pk %}">Rx y archivos</a>.</p>
+    <details class="plegable"><summary>¿Hay un error?</summary><p>Las evoluciones no se editan: si hay un error, anula y escribe una nueva. Al anularla, los ítems del plan que marcó vuelven a pendientes. Rx y fotos de la sesión se suben en <a href="{% url 'clinica:archivos' paciente.pk %}">Rx y archivos</a>.</p></details>
   </form>
 
   <section class="tarjeta">

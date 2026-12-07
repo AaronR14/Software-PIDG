@@ -17,7 +17,8 @@
 <nav class="atajos-periodo no-imprimir" aria-label="Períodos frecuentes">
   {% for nombre, d, h, actual in atajos %}<a href="?desde={{ d|date:'Y-m-d' }}&hasta={{ h|date:'Y-m-d' }}"{% if actual %} class="actual" aria-current="true"{% endif %}>{{ nombre }}</a>{% endfor %}
 </nav>
-<p class="nota">Del {{ desde|date:"j \d\e F" }} al {{ hasta|date:"j \d\e F \d\e Y" }}. Se calcula sobre lo <strong>cobrado</strong> (pagos vigentes atribuidos a cada odontólogo), con el porcentaje que tenía al momento de cada cobro. Los <strong>materiales de casa dental</strong> comprados en el período se restan antes de repartir: clínica y odontólogo se reparten el neto.{% if not ve_todo %} Solo ves lo tuyo.{% endif %}</p>
+<p class="nota">Del {{ desde|date:"j \d\e F" }} al {{ hasta|date:"j \d\e F \d\e Y" }}.{% if not ve_todo %} Solo ves lo tuyo.{% endif %}</p>
+<details class="plegable"><summary>¿Cómo se calcula?</summary><p>Sobre lo <strong>cobrado</strong> (pagos vigentes atribuidos a cada odontólogo), con el porcentaje que tenía al momento de cada cobro. Los <strong>materiales de casa dental</strong> comprados en el período se restan antes de repartir: clínica y odontólogo se reparten el neto.</p></details>
 
 <div class="cifras">
   <div class="cifra"><span>Cobrado</span><strong>{{ total.cobrado|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong><small>{{ total.n }} pago{{ total.n|pluralize }}</small></div>
