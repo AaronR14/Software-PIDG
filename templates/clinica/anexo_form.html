@@ -21,6 +21,7 @@
       <p><strong>Cómo se llena:</strong> escribe cada medida y el cursor pasa solo a la siguiente. MG = margen gingival desde el límite amelocementario: <strong>positivo si hay recesión</strong>, negativo si el margen está por encima (agrandamiento). El NIC (nivel de inserción) se calcula solo: PS + MG. Clic en los cuadritos para sangrado <i class="punto s"></i>, placa <i class="punto p"></i> y supuración <i class="punto u"></i>. Clic en el número del diente para marcarlo ausente o implante. Pronóstico individual por diente: F favorable, C cuestionable, D desfavorable, S sin esperanza.</p>
       <label class="casilla"><input type="checkbox" id="perio-avanzar" checked> Pasar al siguiente sitio al escribir un dígito (desmárcalo para medidas de 10 mm o más)</label>
     </div>
+    <p class="perio-girar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M3 14.5a8.5 8.5 0 0 0 5 6.5M21 9.5a8.5 8.5 0 0 0-5-6.5M3 14.5l-.5 2.6M3 14.5l2.5.7M21 9.5l.5-2.6M21 9.5l-2.5-.7"/></svg>Gira el teléfono para ver la arcada completa.</p>
     <div id="periodontograma" class="perio" data-editable="1"></div>
     <input type="hidden" name="periodontograma" id="perio-datos">
     {{ form.perio_json|json_script:"perio-inicial" }}
