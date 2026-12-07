@@ -9,3 +9,7 @@ staticfiles/
 # Claves de Google: nunca al repositorio
 google-calendar*.json
 *-credenciales*.json
+
+# Ajustes locales de Claude e Impeccable (no se comparten)
+.claude/settings.local.json
+.impeccable/config.local.json
