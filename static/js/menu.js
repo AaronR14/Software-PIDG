@@ -16,3 +16,20 @@ document.addEventListener("keydown", function (e) {
     if (boton) { boton.setAttribute("aria-expanded", "false"); boton.focus(); }
   }
 });
+
+// Secciones plegables: cada usuario las deja abiertas o cerradas y se recuerda en este equipo.
+document.addEventListener("click", function (e) {
+  var boton = e.target.closest(".menu-plegar");
+  if (!boton) return;
+  var grupo = boton.closest(".menu-grupo");
+  var plegada = grupo.classList.toggle("plegada");
+  boton.setAttribute("aria-expanded", plegada ? "false" : "true");
+  var nav = boton.closest(".menu-secciones");
+  var clave = "menu-plegadas-" + nav.getAttribute("data-usuario");
+  var guardado = {};
+  try { guardado = JSON.parse(localStorage.getItem(clave) || "{}"); } catch (err) {}
+  guardado[grupo.getAttribute("data-grupo")] = plegada;
+  try { localStorage.setItem(clave, JSON.stringify(guardado)); } catch (err) {}
+});
+// Las animaciones del menú se activan después de cargar, para que no se vea plegarse al abrir cada página.
+requestAnimationFrame(function () { document.documentElement.classList.add("menu-listo"); });
