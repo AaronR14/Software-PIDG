@@ -7,13 +7,16 @@ y los antecedentes guardan una versión nueva en cada cambio.
 """
 
 import mimetypes
+from urllib.parse import urlencode
 from datetime import date
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -30,11 +33,12 @@ from apps.cuentas.permisos import solo_odontologo
 from apps.pacientes.models import EDAD_MIXTA_DESDE, EDAD_PERMANENTE_DESDE, Denticion, Paciente
 
 from . import campos_ficha, odontograma
+from . import dientes as anat
 from .forms import items_pendientes
 from .forms import (
     AnularForm, ArchivoForm, EvolucionForm, ExamenFechaForm, FichaDinamicaForm, RegistroOdontogramaForm,
 )
-from .models import Antecedentes, Archivo, Evolucion, ExamenClinico, RegistroOdontograma
+from .models import Antecedentes, Archivo, Evolucion, ExamenClinico, RegistroOdontograma, TipoRegistro
 from apps.cuentas.formato import fecha_hora
 
 
@@ -171,6 +175,78 @@ def _con_color(registros):
     return registros
 
 
+def _orden_en_pantalla(denticion):
+    """Dientes en el orden en que se ven: arcada superior de izquierda a derecha y luego la inferior."""
+    filas = [odontograma.FILAS[c][0] for c, _ in odontograma.FILAS_POR_DENTICION.get(
+        denticion, odontograma.FILAS_POR_DENTICION["permanente"])]
+    return [d for fila in filas for d in fila]
+
+
+def _linea_de_tiempo(todos):
+    """Días en que cambió el odontograma, del más antiguo al más reciente, con cuántos cambios hubo."""
+    altas, bajas = {}, {}
+    for creado, anulado in todos.values_list("creado_en", "anulado_en"):
+        dia = timezone.localdate(creado)
+        altas[dia] = altas.get(dia, 0) + 1
+        if anulado:
+            dia = timezone.localdate(anulado)
+            bajas[dia] = bajas.get(dia, 0) + 1
+    return [{"dia": d, "altas": altas.get(d, 0), "bajas": bajas.get(d, 0)} for d in sorted(set(altas) | set(bajas))]
+
+
+def _panel_diente(paciente, diente, visibles, todos, dia, denticion, form):
+    """Todo lo del diente: dibujo grande, marcas, historia, plan, evoluciones, anexos y periodoncia."""
+    from . import periodontograma
+    from .models import Anexo, HallazgoOdontograma, ItemPlan
+
+    del_diente = [r for r in visibles if r.diente == diente]
+    estado = odontograma.resumen_por_diente(del_diente).get(diente)
+    orden = _orden_en_pantalla(denticion)
+    i = orden.index(diente) if diente in orden else 0
+    caras = odontograma.posicion_de_caras(diente)
+    anterior_boca = diente % 10 <= 3
+    etiquetas = {"O": "Incisal" if anterior_boca else "Oclusal", "M": "Mesial", "D": "Distal", "V": "Vestibular",
+                 "L": "Palatino" if anat.es_superior(diente) else "Lingual"}
+    historia = (todos.filter(diente=diente).select_related("creado_por", "anulado_por", "evolucion")
+                .order_by("-creado_en", "-id"))
+    items = (ItemPlan.objects.vigentes().filter(plan__paciente=paciente, diente=diente)
+             .select_related("prestacion", "plan", "evolucion").order_by("-plan__creado_en", "fase", "orden"))
+    evoluciones = (Evolucion.objects.vigentes().filter(paciente=paciente)
+                   .filter(Q(items_realizados__diente=diente) | Q(registros_odontograma__diente=diente))
+                   .select_related("profesional").distinct().order_by("-fecha")[:10])
+    anexos = [a for a in Anexo.vigentes_de(paciente) if a.diente == diente]
+    perio, perio_anexo = None, next((a for a in Anexo.vigentes_de(paciente) if a.tipo == "periodoncia"), None)
+    if perio_anexo:
+        datos = (perio_anexo.periodontograma.get("dientes") or {}).get(str(diente))
+        if datos and (periodontograma.tiene_medidas({"dientes": {str(diente): datos}})
+                      or datos.get("estado") != "presente" or datos.get("movilidad") is not None):
+            perio = datos
+    hallazgos = [(h, odontograma.estilo_muestra(h.color) if h.color else "") for h in
+                 HallazgoOdontograma.objects.filter(activo=True)]
+    return {
+        "diente": diente,
+        "nombre": odontograma.nombre_diente(diente),
+        "svg": odontograma.diente_grande(diente, estado),
+        "anterior": orden[i - 1] if i > 0 else None,
+        "siguiente": orden[i + 1] if i + 1 < len(orden) else None,
+        "pad": [[(c, etiquetas.get(c, "")) for c in fila] for fila in (
+            ("", caras["arriba"], ""), (caras["izquierda"], "O", caras["derecha"]), ("", caras["abajo"], ""))],
+        "superior": anat.es_superior(diente),
+        "registros": _con_color(sorted(del_diente, key=lambda r: r.creado_en)),
+        "historia": _con_color(list(historia)),
+        "items": items,
+        "evoluciones": evoluciones,
+        "anexos": anexos,
+        "perio": perio,
+        "perio_anexo": perio_anexo,
+        "hallazgos": hallazgos,
+        "tipos": TipoRegistro.choices,
+        "colores": odontograma.COLORES,
+        "form": form if form is not None and str(form["diente"].value() or "") == str(diente) else None,
+        "solo_lectura": bool(dia),
+    }
+
+
 @solo_odontologo
 def ver_odontograma(request, pk):
     paciente = get_object_or_404(Paciente, pk=pk)
@@ -185,7 +261,7 @@ def ver_odontograma(request, pk):
         visibles = todos.version_al(dia)
     else:
         visibles = todos.vigentes()
-    visibles = visibles.select_related("creado_por", "evolucion").order_by("creado_en", "id")
+    visibles = list(visibles.select_related("creado_por", "evolucion").order_by("creado_en", "id"))
 
     form = RegistroOdontogramaForm(request.POST or None, dientes=dientes,
                                    initial={"diente": request.GET.get("diente")})
@@ -195,21 +271,48 @@ def ver_odontograma(request, pk):
         registro.creado_por = request.user
         registro.full_clean()
         registro.save()
-        messages.success(request, f"Registrado en el diente {registro.diente}.")
-        return redirect(f"{reverse('clinica:odontograma', args=[pk])}?denticion={denticion}")
+        messages.success(request, f"Registrado en el diente {registro.diente}: {registro.hallazgo}.")
+        return redirect(f"{reverse('clinica:odontograma', args=[pk])}?denticion={denticion}&diente={registro.diente}")
 
+    abierto = request.POST.get("diente") if request.method == "POST" else request.GET.get("diente")
+    try:
+        abierto = int(abierto) if abierto else None
+    except ValueError:
+        abierto = None
+    panel = None
+    if abierto in dientes:
+        panel = _panel_diente(paciente, abierto, visibles, todos, dia, denticion,
+                              form if request.method == "POST" else RegistroOdontogramaForm(
+                                  dientes=dientes, initial={"diente": abierto, "tipo": TipoRegistro.DIAGNOSTICO}))
+        panel.update(paciente=paciente, denticion=denticion, dia=dia)
+        if request.GET.get("parcial"):
+            return render(request, "clinica/_panel_diente.html", panel)
+        panel = render_to_string("clinica/_panel_diente.html", panel, request=request)
+
+    linea = _linea_de_tiempo(todos)
+    if dia:
+        cambios_del_dia = _con_color(list(
+            todos.filter(Q(creado_en__date=dia) | Q(anulado_en__date=dia)).order_by("diente", "creado_en")))
+    else:
+        cambios_del_dia = []
+    dias = [x["dia"] for x in linea]
+    pos = dias.index(dia) if dia in dias else None
     return render(request, "clinica/odontograma.html", _contexto(
         request, paciente, "odontograma", "odontograma",
-        svg=odontograma.svg(denticion, visibles, interactivo=not dia),
+        svg=odontograma.svg(denticion, visibles),
         registros=_con_color(sorted(visibles, key=lambda r: (r.diente, r.creado_en))),
         anulados=todos.anulados().select_related("anulado_por").order_by("-anulado_en")[:30] if not dia else [],
         versiones=todos.versiones(),
+        linea=linea,
+        dia_anterior=(dias[pos - 1] if pos else None) if dia else (dias[-1] if dias else None),
+        dia_siguiente=(dias[pos + 1] if pos is not None and pos + 1 < len(dias) else None) if dia else None,
+        cambios_del_dia=cambios_del_dia,
+        panel_html=panel,
         dia=dia,
         denticion=denticion,
         denticiones=Denticion.choices,
         edad_mixta=EDAD_MIXTA_DESDE,
         edad_permanente=EDAD_PERMANENTE_DESDE,
-        form=form,
         colores=odontograma.COLORES,
     ))
 
@@ -237,8 +340,9 @@ def odontograma_denticion(request, pk):
 def odontograma_anular(request, pk, registro_id):
     registro = get_object_or_404(RegistroOdontograma, pk=registro_id, paciente_id=pk)
     destino = reverse("clinica:odontograma", args=[pk])
-    if request.GET.get("denticion"):
-        destino += f"?denticion={request.GET['denticion']}"
+    extra = {k: request.GET[k] for k in ("denticion", "diente") if request.GET.get(k)}
+    if extra:
+        destino += "?" + urlencode(extra)
     return _anular(request, registro, destino)
 
 
