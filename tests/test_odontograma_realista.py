@@ -20,9 +20,11 @@ class DibujoTests(Base):
         self.assertEqual(svg.count('class="vestibular"'), 32)
         self.assertEqual(svg.count('class="vista-oclusal"'), 32)
         self.assertEqual(svg.count('class="encia"'), 2)
-        # En la mixta los temporales van solo en vista oclusal.
+        # En la mixta los temporales también tienen su vista de frente, con corona y raíces de temporal.
         mixta = odontograma.svg("mixta", [])
-        self.assertEqual(mixta.count('class="vestibular"'), 32)
+        self.assertEqual(mixta.count('class="vestibular"'), 52)
+        self.assertEqual(mixta.count('class="encia"'), 4)
+        self.assertEqual(mixta.count("-leche)"), 40)  # 20 temporales: corona y cara oclusal blancas
         self.assertEqual(mixta.count('class="vista-oclusal"'), 52)
 
     def test_formas_por_tipo_de_diente(self):

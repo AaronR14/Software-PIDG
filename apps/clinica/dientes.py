@@ -15,7 +15,7 @@ Las medidas están en unidades del dibujo (aprox. px a escala 1) y siguen las
 proporciones habituales de la anatomía dental, simplificadas.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -29,6 +29,7 @@ class Forma:
     hondo_l: float      # profundidad palatina / lingual
     estrecho_l: float   # cuánto se estrecha hacia lingual (1 = nada)
     furca: float = .32  # altura de la furca como fracción del largo de la raíz
+    temporal: bool = False
 
 
 SUPERIORES = {
@@ -67,6 +68,11 @@ PRIMARIOS_INFERIORES = {
 }
 
 
+# Los temporales: corona más blanca y abombada, cuello marcado, raíces cortas y abiertas (molares).
+PRIMARIOS = {k: replace(v, temporal=True) for k, v in PRIMARIOS.items()}
+PRIMARIOS_INFERIORES = {k: replace(v, temporal=True) for k, v in PRIMARIOS_INFERIORES.items()}
+
+
 def forma(diente):
     cuadrante, pieza = divmod(diente, 10)
     if cuadrante >= 5:
@@ -95,7 +101,8 @@ def _p(*pares):
 
 def cuello(f):
     """Semiancho del cuello del diente."""
-    return f.ancho / 2 * {"incisal": .6, "canino": .62, "premolar": .64}.get(f.borde, .74)
+    factor = {"incisal": .6, "canino": .62, "premolar": .64}.get(f.borde, .74)
+    return f.ancho / 2 * (factor - .08 if f.temporal else factor)
 
 
 def festoneo(f):
@@ -162,10 +169,10 @@ def raices(f):
     if f.raices == 1:
         return [("raiz", _raiz_simple(n, L, .34 if f.borde in ("canino", "incisal") else .42))]
     if f.raices == 2:
-        abre = .7 if f.borde == "premolar" else 1.0
+        abre = .7 if f.borde == "premolar" else 1.45 if f.temporal else 1.0
         return [("raiz", _raiz_doble(n, L, f.furca, abre))]
     palatina = _raiz_simple(n * .5, L * 1.04, .5, .1)
-    return [("raiz atras", palatina), ("raiz", _raiz_doble(n, L * .92, f.furca, 1.05))]
+    return [("raiz atras", palatina), ("raiz", _raiz_doble(n, L * .92, f.furca, 1.5 if f.temporal else 1.05))]
 
 
 def conductos(f):

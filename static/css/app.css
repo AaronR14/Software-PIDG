@@ -1121,3 +1121,6 @@ details.panel-seccion[open] > summary { margin-bottom: .5rem; }
   .pad-pie { flex-direction: column; align-items: stretch; }
   .linea-tiempo .lt-titulo { display: none; }
 }
+/* El selector de dentición no debe ensanchar la página en el teléfono (empujaba el panel del diente). */
+.filtros-odontograma, .filtros-odontograma form, .filtros-odontograma label { min-width: 0; max-width: 100%; }
+.filtros-odontograma select { max-width: 100%; text-overflow: ellipsis; }

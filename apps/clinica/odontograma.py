@@ -57,7 +57,7 @@ FILAS = {
 FILAS_POR_DENTICION = {
     "permanente": [("sup_perm", True), ("inf_perm", True)],
     "temporal": [("sup_temp", True), ("inf_temp", True)],
-    "mixta": [("sup_perm", True), ("sup_temp", False), ("inf_temp", False), ("inf_perm", True)],
+    "mixta": [("sup_perm", True), ("sup_temp", True), ("inf_temp", True), ("inf_perm", True)],
 }
 
 ESPACIO = 4          # entre dientes vecinos
@@ -151,6 +151,12 @@ def _defs(p):
         f'<linearGradient id="{p}-esmalte" x1="0" x2="1" y1="0" y2="0">'
         '<stop offset="0" stop-color="#e9e4d6"/><stop offset=".38" stop-color="#ffffff"/>'
         '<stop offset=".7" stop-color="#f8f6ef"/><stop offset="1" stop-color="#ddd6c4"/></linearGradient>'
+        f'<linearGradient id="{p}-leche" x1="0" x2="1" y1="0" y2="0">'
+        '<stop offset="0" stop-color="#e4eaee"/><stop offset=".38" stop-color="#ffffff"/>'
+        '<stop offset=".7" stop-color="#f7f9fa"/><stop offset="1" stop-color="#d6dee4"/></linearGradient>'
+        f'<radialGradient id="{p}-oclusal-leche" cx=".5" cy=".45" r=".6">'
+        '<stop offset="0" stop-color="#ffffff"/><stop offset=".65" stop-color="#f4f7f8"/>'
+        '<stop offset="1" stop-color="#d3dce2"/></radialGradient>'
         f'<linearGradient id="{p}-raiz" x1="0" x2="1" y1="0" y2="0">'
         '<stop offset="0" stop-color="#d9c294"/><stop offset=".42" stop-color="#f3e6c8"/>'
         '<stop offset="1" stop-color="#cfb581"/></linearGradient>'
@@ -192,7 +198,8 @@ def vista_vestibular(diente, estado, p):
         for clase, d in anat.raices(f):
             partes.append(f'<path class="{clase}" d="{d}" fill="url(#{p}-raiz)"/>')
     partes.append(f'<clipPath id="{clip}"><path d="{corona}"/></clipPath>')
-    partes.append(f'<path class="corona" d="{corona}" fill="url(#{p}-esmalte)"/>')
+    esmalte = "leche" if f.temporal else "esmalte"
+    partes.append(f'<path class="corona" d="{corona}" fill="url(#{p}-{esmalte})"/>')
     zonas = anat.zonas_vestibulares(f)
     partes.append(f'<g clip-path="url(#{clip})">')
     for cara in ("M", "D", "O", "V"):
@@ -220,7 +227,7 @@ def vista_oclusal(diente, estado, p):
     clip = f"{p}-co{diente}"
     contorno = anat.oclusal(f)
     partes = [f'<clipPath id="{clip}"><path d="{contorno}"/></clipPath>',
-              f'<path class="oclusal" d="{contorno}" fill="url(#{p}-oclusal)"/>',
+              f'<path class="oclusal" d="{contorno}" fill="url(#{p}-oclusal{"-leche" if f.temporal else ""})"/>',
               f'<path class="surcos" d="{anat.surcos(f)}" clip-path="url(#{clip})"/>',
               f'<g clip-path="url(#{clip})">']
     for cara, puntos in anat.zonas_oclusales(f).items():
@@ -337,7 +344,7 @@ def svg(denticion, registros, interactivo=True, prefijo="o"):
                 fin += 12
         else:
             if k and filas[k - 1].superior:
-                y += 8
+                y += 18  # separa la arcada superior de la inferior
                 inicio = y
             y_num = y + 12
             y_ocl = y_num + 8 + fila.hondo_l
@@ -350,9 +357,9 @@ def svg(denticion, registros, interactivo=True, prefijo="o"):
                 fin = y_carril + 16
         if fila.con_vestibular:
             partes.append(_encia(fila, y_vest))
-        if denticion == "mixta" and not fila.con_vestibular:
+        if denticion == "mixta" and fila.dientes[0] >= 50:
             partes.append(f'<text class="etiqueta-fila" x="{fila.x[fila.dientes[0]] - 30:.1f}" '
-                          f'y="{y_ocl + 4:.1f}" text-anchor="end">Primarios</text>')
+                          f'y="{(y_ocl + y_vest) / 2 if y_vest else y_ocl:.1f}" text-anchor="end">Temporales</text>')
         for d in fila.dientes:
             partes.append(_diente(d, fila, resumen.get(d), prefijo, y_vest, y_ocl, y_num,
                                   fin - inicio, inicio, y_carril, interactivo))
