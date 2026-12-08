@@ -207,7 +207,9 @@ def zonas_vestibulares(f):
     a, h = f.ancho / 2, f.alto_corona
     m = a * .42
     return {
-        "V": f"M{_p((-m, h * .14))} L{_p((m, h * .14))} L{_p((m, h * .76))} L{_p((-m, h * .76))}Z",
+        "V": f"M{_p((-m, h * .3))} L{_p((m, h * .3))} L{_p((m, h * .76))} L{_p((-m, h * .76))}Z",
+        # Cervical: el tercio del cuello por vestibular (caries clase V, abfracción).
+        "C": f"M{_p((-m, -12))} L{_p((m, -12))} L{_p((m, h * .3))} L{_p((-m, h * .3))}Z",
         "M": f"M{_p((m, -12))} L{_p((a + 4, -12))} L{_p((a + 4, h * 1.1))} L{_p((m, h * 1.1))} L{_p((m, h * .76))} L{_p((m, -12))}Z",
         "D": f"M{_p((-m, -12))} L{_p((-a - 4, -12))} L{_p((-a - 4, h * 1.1))} L{_p((-m, h * 1.1))}Z",
         "O": f"M{_p((-m, h * .76))} L{_p((m, h * .76))} L{_p((m, h * 1.1))} L{_p((-m, h * 1.1))}Z",
@@ -265,4 +267,6 @@ def zonas_oclusales(f):
         "D": _p((-a, -v), (-ca, -cv), (-ca, cl), (-a, l)),
         "M": _p((a, -v), (ca, -cv), (ca, cl), (a, l)),
         "O": _p((-ca, -cv), (ca, -cv), (ca, cl), (-ca, cl)),
+        # Cervical vestibular: una franja en el borde vestibular (solo se dibuja, no se toca aquí).
+        "C": _p((-a, -v), (a, -v), (a, -v * .8), (-a, -v * .8)),
     }

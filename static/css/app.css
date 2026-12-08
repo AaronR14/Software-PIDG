@@ -1052,7 +1052,9 @@ dialog.panel-diente[open] { animation: panel-entra .18s ease-out; }
 .panel-cerrar { order: 9; }
 .panel-aviso { margin-bottom: .8rem; }
 .panel-cuerpo { display: grid; grid-template-columns: minmax(190px, 250px) 1fr; gap: 1rem; align-items: start; }
-.panel-dibujo { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: .8rem; position: sticky; top: 76px; }
+.panel-dibujo { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: .8rem; }
+.panel-izq { min-width: 0; }
+.panel-izq .panel-perio { margin-top: .8rem; padding: .7rem .7rem; }
 .panel-dibujo .nota { margin: .4rem 0 0; font-size: .78rem; text-align: center; }
 
 .pad { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: .9rem; display: grid; gap: .8rem; }
@@ -1124,3 +1126,24 @@ details.panel-seccion[open] > summary { margin-bottom: .5rem; }
 /* El selector de dentición no debe ensanchar la página en el teléfono (empujaba el panel del diente). */
 .filtros-odontograma, .filtros-odontograma form, .filtros-odontograma label { min-width: 0; max-width: 100%; }
 .filtros-odontograma select { max-width: 100%; text-overflow: ellipsis; }
+/* Zonas tocables en la vista de frente (M, D, O, V y cervical) */
+svg.odontograma.interactivo .vestibular .cara:hover { fill: var(--acento); fill-opacity: .25; }
+.diente-grande .vestibular .cara { stroke: rgba(62, 74, 90, .16); stroke-width: .6; }
+.diente-grande .vestibular .cara:hover, .diente-grande .vista-oclusal .cara:hover { fill: var(--acento); fill-opacity: .2; }
+.odontograma .cara.solo-dibujo, .diente-grande .cara.solo-dibujo { pointer-events: none; }
+/* Periodoncia del diente en el panel */
+.panel-perio h3 small { font-family: "Nunito Sans", system-ui, sans-serif; font-weight: 400; color: var(--suave); font-size: .8rem; margin-left: .3rem; }
+.perio-datos { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .5rem; }
+.perio-chip { font-size: .82rem; padding: .15rem .55rem; border-radius: 999px; background: var(--menta-suave); border: 1px solid var(--agua); }
+.perio-chip.alerta { background: #fef3c7; border-color: #f2d49b; }
+.perio-mini { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.perio-mini th, .perio-mini td { padding: .2rem .35rem; text-align: center; border-bottom: 1px solid var(--borde); }
+.perio-mini tbody th { text-align: left; font-weight: 600; color: var(--suave); width: 38%; }
+.perio-mini tr.cara th { color: var(--pizarra); font-family: var(--titulos); padding-top: .5rem; }
+.perio-mini thead th { color: var(--suave); font-weight: 700; }
+.perio-mini td.ps-medio { color: #b45309; font-weight: 700; }
+.perio-mini td.ps-alto { color: #b91c1c; font-weight: 800; }
+.perio-punto { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; }
+.perio-punto.sangrado { background: #d92d20; }
+.perio-punto.placa { background: #2563eb; }
+.perio-punto.supuracion { background: #ca8a04; }

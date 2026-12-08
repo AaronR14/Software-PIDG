@@ -4,13 +4,15 @@ DIENTES_PERMANENTES = [c * 10 + d for c in (1, 2, 3, 4) for d in range(1, 9)]
 DIENTES_TEMPORALES = [c * 10 + d for c in (5, 6, 7, 8) for d in range(1, 6)]
 DIENTES_VALIDOS = set(DIENTES_PERMANENTES) | set(DIENTES_TEMPORALES)
 
-# O = oclusal/incisal, M = mesial, D = distal, V = vestibular, L = lingual/palatino
+# O = oclusal/incisal, M = mesial, D = distal, V = vestibular, L = lingual/palatino,
+# C = cervical vestibular (caries o lesión del cuello, clase V)
 CARAS = {
     "O": "Oclusal / incisal",
     "M": "Mesial",
     "D": "Distal",
     "V": "Vestibular",
     "L": "Lingual / palatino",
+    "C": "Cervical (vestibular)",
 }
 
 
@@ -28,4 +30,4 @@ def normalizar_caras(caras):
     invalidas = letras - set(CARAS)
     if invalidas:
         raise ValueError(f"Caras inválidas: {''.join(sorted(invalidas))}")
-    return "".join(c for c in "MODVL" if c in letras)
+    return "".join(c for c in "MODVLC" if c in letras)

@@ -17,9 +17,43 @@
 
   {% for m in messages %}<div class="aviso panel-aviso">{{ m }}</div>{% endfor %}
   <div class="panel-cuerpo">
+    <div class="panel-izq">
     <div class="panel-dibujo">
       {{ svg }}
       <p class="nota">De frente (vestibular) y desde {% if superior %}abajo{% else %}arriba{% endif %} (oclusal).</p>
+    </div>
+    {% if perio_anexo %}
+    <section class="panel-seccion panel-perio">
+      <h3>Periodoncia <small>periodontograma del {{ perio_anexo.fecha|date:"d/m/Y" }} · <a href="{% url 'clinica:anexo' paciente.pk perio_anexo.pk %}">abrir</a></small></h3>
+      {% if not perio or not perio.hay_algo %}
+        <p class="vacio">El último periodontograma no tiene datos de este diente.</p>
+      {% elif perio.estado == "ausente" %}
+        <p>Marcado como <b>ausente</b> en el periodontograma.</p>
+      {% else %}
+        <div class="perio-datos">
+          {% if perio.estado == "implante" %}<span class="perio-chip">Implante</span>{% endif %}
+          <span class="perio-chip">Movilidad {% if perio.movilidad is not None %}<b>{{ perio.movilidad }}</b>{% else %}—{% endif %}</span>
+          {% for f in perio.furcas %}<span class="perio-chip alerta">Furca {{ f }}</span>{% endfor %}
+          {% if perio.pronostico %}<span class="perio-chip">Pronóstico <b>{{ perio.pronostico }}</b></span>{% endif %}
+        </div>
+        <table class="perio-mini no-apilar">
+          <thead><tr><th></th><th>D</th><th>C</th><th>M</th></tr></thead>
+          {% for f in perio.filas %}
+          <tbody>
+            <tr class="cara"><th colspan="4">{{ f.nombre }}</th></tr>
+            <tr><th>Sondaje</th>{% for v in f.ps %}<td class="{% if v >= 6 %}ps-alto{% elif v >= 4 %}ps-medio{% endif %}">{{ v|default_if_none:"—" }}</td>{% endfor %}</tr>
+            <tr><th>Margen</th>{% for v in f.mg %}<td>{{ v|default_if_none:"—" }}</td>{% endfor %}</tr>
+            <tr><th>NIC</th>{% for v in f.nic %}<td>{{ v|default_if_none:"—" }}</td>{% endfor %}</tr>
+            <tr><th>Sangrado</th>{% for v in f.sangrado %}<td>{% if v %}<i class="perio-punto sangrado" title="Sangra"></i>{% endif %}</td>{% endfor %}</tr>
+            <tr><th>Placa</th>{% for v in f.placa %}<td>{% if v %}<i class="perio-punto placa" title="Placa"></i>{% endif %}</td>{% endfor %}</tr>
+            {% if True in f.supuracion %}<tr><th>Supuración</th>{% for v in f.supuracion %}<td>{% if v %}<i class="perio-punto supuracion" title="Supuración"></i>{% endif %}</td>{% endfor %}</tr>{% endif %}
+          </tbody>
+          {% endfor %}
+        </table>
+        <p class="nota">Milímetros. Sitios distal, central y mesial. NIC = sondaje + margen.</p>
+      {% endif %}
+    </section>
+    {% endif %}
     </div>
 
     {% if not solo_lectura and form %}
@@ -80,6 +114,7 @@
     {% endif %}
   </div>
 
+
   <section class="panel-seccion">
     <h3>Marcas {% if solo_lectura %}de ese día{% else %}vigentes{% endif %}</h3>
     {% for r in registros %}
@@ -126,7 +161,7 @@
   </section>
   {% endif %}
 
-  {% if anexos or perio %}
+  {% if anexos %}
   <section class="panel-seccion">
     <h3>Anexos</h3>
     {% for a in anexos %}
@@ -135,20 +170,6 @@
         <span>{{ a.config.nombre }}<small>{{ a.resumen }}</small></span>
       </a>
     {% endfor %}
-    {% if perio %}
-      <a class="panel-fila" href="{% url 'clinica:anexo' paciente.pk perio_anexo.pk %}">
-        <span class="fecha">{{ perio_anexo.fecha|date:"d/m/Y" }}</span>
-        <span>Periodontograma
-          <small>
-            {% if perio.estado != "presente" %}{{ perio.estado|capfirst }}{% else %}
-            Sondaje V {{ perio.v.ps|join:"-" }} · {% if superior %}P{% else %}L{% endif %} {{ perio.l.ps|join:"-" }}
-            {% if perio.movilidad is not None %} · Movilidad {{ perio.movilidad }}{% endif %}
-            {% if True in perio.v.sangrado or True in perio.l.sangrado %} · Sangra al sondaje{% endif %}
-            {% endif %}
-          </small>
-        </span>
-      </a>
-    {% endif %}
   </section>
   {% endif %}
 

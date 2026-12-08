@@ -369,7 +369,7 @@ class ItemPlan(Anulable):
     diente = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[validar_diente], help_text="FDI. Vacío = boca completa."
     )
-    caras = models.CharField(max_length=5, blank=True, validators=[validar_caras], help_text="Letras M, O, D, V, L.")
+    caras = models.CharField(max_length=6, blank=True, validators=[validar_caras], help_text="Letras M, O, D, V, L, C.")
     cantidad = models.PositiveSmallIntegerField(default=1)
     precio_unitario = models.DecimalField(blank=True, help_text="Vacío = precio de lista.", **DINERO)
     descuento = models.DecimalField(default=CERO, **DINERO)
@@ -760,7 +760,7 @@ class RegistroOdontograma(Anulable):
 
     paciente = models.ForeignKey("pacientes.Paciente", on_delete=models.PROTECT, related_name="odontograma")
     diente = models.PositiveSmallIntegerField(validators=[validar_diente])
-    caras = models.CharField(max_length=5, blank=True, validators=[validar_caras], help_text="Vacío = diente completo.")
+    caras = models.CharField(max_length=6, blank=True, validators=[validar_caras], help_text="Vacío = diente completo.")
     tipo = models.CharField(max_length=12, choices=TipoRegistro.choices, default=TipoRegistro.DIAGNOSTICO)
     hallazgo = models.CharField(max_length=100, help_text="Caries, obturación, ausente, corona, endodoncia…")
     notas = models.TextField(blank=True)

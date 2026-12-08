@@ -194,6 +194,40 @@ def _linea_de_tiempo(todos):
     return [{"dia": d, "altas": altas.get(d, 0), "bajas": bajas.get(d, 0)} for d in sorted(set(altas) | set(bajas))]
 
 
+def _perio_del_diente(datos, diente, superior):
+    """Lo del periodontograma para un diente, listo para mostrar: filas por cara y datos sueltos."""
+    from . import periodontograma
+
+    d = ((datos or {}).get("dientes") or {}).get(str(diente))
+    if not d:
+        return None
+    filas = []
+    for cara, nombre in (("v", "Vestibular"), ("l", "Palatino" if superior else "Lingual")):
+        c = d.get(cara) or {}
+        ps = (c.get("ps") or [None] * 3)[:3]
+        mg = (c.get("mg") or [None] * 3)[:3]
+        nic = [p + (m or 0) if p is not None else None for p, m in zip(ps, mg)]
+        filas.append({
+            "nombre": nombre, "ps": ps, "mg": mg, "nic": nic,
+            "sangrado": (c.get("sangrado") or [False] * 3)[:3],
+            "placa": (c.get("placa") or [False] * 3)[:3],
+            "supuracion": (c.get("supuracion") or [False] * 3)[:3],
+        })
+    furcas = [f"{k.upper()} grado {v}" for k, v in (d.get("furca") or {}).items() if v]
+    hay_algo = (any(v is not None for f in filas for v in f["ps"] + f["mg"])
+                or any(v for f in filas for v in f["sangrado"] + f["placa"] + f["supuracion"])
+                or d.get("movilidad") is not None or d.get("pronostico") or furcas
+                or d.get("estado") in ("ausente", "implante"))
+    return {
+        "estado": d.get("estado") or "presente",
+        "movilidad": d.get("movilidad"),
+        "pronostico": periodontograma.PRONOSTICOS.get(d.get("pronostico") or ""),
+        "furcas": furcas,
+        "filas": filas,
+        "hay_algo": hay_algo,
+    }
+
+
 def _panel_diente(paciente, diente, visibles, todos, dia, denticion, form):
     """Todo lo del diente: dibujo grande, marcas, historia, plan, evoluciones, anexos y periodoncia."""
     from . import periodontograma
@@ -206,6 +240,7 @@ def _panel_diente(paciente, diente, visibles, todos, dia, denticion, form):
     caras = odontograma.posicion_de_caras(diente)
     anterior_boca = diente % 10 <= 3
     etiquetas = {"O": "Incisal" if anterior_boca else "Oclusal", "M": "Mesial", "D": "Distal", "V": "Vestibular",
+                 "C": "Cervical",
                  "L": "Palatino" if anat.es_superior(diente) else "Lingual"}
     historia = (todos.filter(diente=diente).select_related("creado_por", "anulado_por", "evolucion")
                 .order_by("-creado_en", "-id"))
@@ -215,12 +250,8 @@ def _panel_diente(paciente, diente, visibles, todos, dia, denticion, form):
                    .filter(Q(items_realizados__diente=diente) | Q(registros_odontograma__diente=diente))
                    .select_related("profesional").distinct().order_by("-fecha")[:10])
     anexos = [a for a in Anexo.vigentes_de(paciente) if a.diente == diente]
-    perio, perio_anexo = None, next((a for a in Anexo.vigentes_de(paciente) if a.tipo == "periodoncia"), None)
-    if perio_anexo:
-        datos = (perio_anexo.periodontograma.get("dientes") or {}).get(str(diente))
-        if datos and (periodontograma.tiene_medidas({"dientes": {str(diente): datos}})
-                      or datos.get("estado") != "presente" or datos.get("movilidad") is not None):
-            perio = datos
+    perio_anexo = next((a for a in Anexo.vigentes_de(paciente) if a.tipo == "periodoncia"), None)
+    perio = _perio_del_diente(perio_anexo.periodontograma, diente, anat.es_superior(diente)) if perio_anexo else None
     hallazgos = [(h, odontograma.estilo_muestra(h.color) if h.color else "") for h in
                  HallazgoOdontograma.objects.filter(activo=True)]
     return {
@@ -230,7 +261,8 @@ def _panel_diente(paciente, diente, visibles, todos, dia, denticion, form):
         "anterior": orden[i - 1] if i > 0 else None,
         "siguiente": orden[i + 1] if i + 1 < len(orden) else None,
         "pad": [[(c, etiquetas.get(c, "")) for c in fila] for fila in (
-            ("", caras["arriba"], ""), (caras["izquierda"], "O", caras["derecha"]), ("", caras["abajo"], ""))],
+            ("", caras["arriba"], "C" if caras["arriba"] == "V" else ""), (caras["izquierda"], "O", caras["derecha"]),
+            ("", caras["abajo"], "C" if caras["abajo"] == "V" else ""))],
         "superior": anat.es_superior(diente),
         "registros": _con_color(sorted(del_diente, key=lambda r: r.creado_en)),
         "historia": _con_color(list(historia)),
