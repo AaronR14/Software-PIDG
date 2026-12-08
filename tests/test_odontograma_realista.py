@@ -119,9 +119,10 @@ class PanelDienteTests(Base):
         self.assertEqual([i.diente for i in r.context["items"]], [16])
         self.assertEqual(list(r.context["evoluciones"]), [evo])
         self.assertEqual([a.tipo for a in r.context["anexos"]], ["endodoncia"])
-        self.assertContains(r, "Sondaje V 3-4-5")
-        self.assertContains(r, "Movilidad 1")
-        self.assertContains(r, "Sangra al sondaje")
+        self.assertEqual(r.context["perio"]["filas"][0]["ps"], [3, 4, 5])
+        self.assertEqual(r.context["perio"]["filas"][1]["nombre"], "Palatino")
+        self.assertContains(r, "Movilidad <b>1</b>")
+        self.assertContains(r, 'class="perio-punto sangrado"')
 
     def test_diente_fuera_de_la_denticion_no_abre_panel(self):
         r = self.client.get(self.url("odontograma"), {"diente": "55"})
@@ -154,3 +155,42 @@ class LineaDeTiempoTests(Base):
         self.assertNotContains(r, 'id="registrar"')
         self.assertContains(r, "como estaba el")
         self.assertContains(r, "Caries")
+
+
+class CaraCervicalTests(Base):
+    def test_registrar_caries_cervical_y_dibujarla_de_frente(self):
+        r = self.client.post(self.url("odontograma"), {"diente": "13", "caras_marcadas": ["C"],
+                                                         "tipo": "diagnostico", "hallazgo": "Caries"})
+        self.assertEqual(r.status_code, 302)
+        reg = RegistroOdontograma.objects.get()
+        self.assertEqual(reg.caras, "C")
+        estado = odontograma.resumen_por_diente([reg])[13]
+        self.assertEqual(estado["caras"], {"C": odontograma.COLORES["diagnostico"]})
+        svg = odontograma.svg("permanente", [reg])
+        self.assertIn('data-cara="C" fill="#d92d20"', svg)
+        # El diente completo sigue siendo las cinco caras de siempre (sin la cervical).
+        completo = odontograma.resumen_por_diente([RegistroOdontograma(diente=11, hallazgo="Caries")])[11]
+        self.assertEqual(set(completo["caras"]), set("MODVL"))
+
+    def test_boton_cervical_junto_a_vestibular(self):
+        r = self.client.get(self.url("odontograma"), {"diente": "16", "parcial": "1"})
+        self.assertEqual(r.context["pad"][0], [("", ""), ("V", "Vestibular"), ("C", "Cervical")])
+        r = self.client.get(self.url("odontograma"), {"diente": "36", "parcial": "1"})
+        self.assertEqual(r.context["pad"][2], [("", ""), ("V", "Vestibular"), ("C", "Cervical")])
+
+
+class PerioEnElPanelTests(Base):
+    def test_se_ve_aunque_solo_tenga_placa_o_furca(self):
+        from apps.clinica import periodontograma
+        datos = periodontograma.vacio()
+        datos["dientes"]["18"]["v"]["placa"] = [True, False, False]
+        datos["dientes"]["18"]["furca"]["v"] = 1
+        Anexo.objects.create(paciente=self.pac, profesional=self.odo, tipo="periodoncia",
+                             datos={"periodontograma": datos})
+        r = self.client.get(self.url("odontograma"), {"diente": "18", "parcial": "1"})
+        self.assertTrue(r.context["perio"]["hay_algo"])
+        self.assertContains(r, "Furca V grado 1")
+        self.assertContains(r, 'class="perio-punto placa"')
+        # Un diente sin nada anotado lo dice en vez de esconder la sección.
+        r = self.client.get(self.url("odontograma"), {"diente": "17", "parcial": "1"})
+        self.assertContains(r, "no tiene datos de este diente")

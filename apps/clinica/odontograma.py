@@ -202,10 +202,9 @@ def vista_vestibular(diente, estado, p):
     partes.append(f'<path class="corona" d="{corona}" fill="url(#{p}-{esmalte})"/>')
     zonas = anat.zonas_vestibulares(f)
     partes.append(f'<g clip-path="url(#{clip})">')
-    for cara in ("M", "D", "O", "V"):
-        color = estado["caras"].get(cara)
-        if color:
-            partes.append(_zona(zonas[cara], color, cara))
+    # Todas las zonas se dibujan (transparentes si no tienen nada) para poder tocarlas.
+    for cara in ("M", "D", "O", "V", "C"):
+        partes.append(_zona(zonas[cara], estado["caras"].get(cara), cara))
     partes.append("</g>")
     if estado["circulo"]:
         c = estado["circulo"]
@@ -231,6 +230,10 @@ def vista_oclusal(diente, estado, p):
               f'<path class="surcos" d="{anat.surcos(f)}" clip-path="url(#{clip})"/>',
               f'<g clip-path="url(#{clip})">']
     for cara, puntos in anat.zonas_oclusales(f).items():
+        if cara == "C":
+            if estado["caras"].get("C"):
+                partes.append(_zona(puntos, estado["caras"]["C"], "C", poligono=True).replace('class="cara"', 'class="cara solo-dibujo"'))
+            continue
         partes.append(_zona(puntos, estado["caras"].get(cara), cara, poligono=True))
     partes.append("</g>")
     if estado["circulo"]:
@@ -379,7 +382,7 @@ def diente_grande(diente, estado, prefijo="g"):
     f = anat.forma(diente)
     sx = 1 if anat.es_derecho(diente) else -1
     sy = 1 if anat.es_superior(diente) else -1
-    ancho_v = f.ancho + 16
+    ancho_v = f.ancho + 28
     ancho_o = f.ancho + 36
     alto = f.largo_raiz * 1.06 + f.alto_corona * 1.1 + 16
     centro_o = ancho_v + ancho_o / 2
@@ -389,7 +392,8 @@ def diente_grande(diente, estado, prefijo="g"):
     medio_o = (f.hondo_v + f.hondo_l) / 2 + 12
     letras = {"arriba": (centro_o, y_o - medio_o - 2), "abajo": (centro_o, y_o + medio_o + 8),
               "izquierda": (centro_o - f.ancho / 2 - 9, y_o + 3), "derecha": (centro_o + f.ancho / 2 + 9, y_o + 3)}
-    rotulos = "".join(f'<text class="rotulo-cara" x="{x:.1f}" y="{y:.1f}" text-anchor="middle">{caras[pos]}</text>'
+    y_cervical = y_v + sy * f.alto_corona * .12
+    rotulos = f'<text class="rotulo-cara" x="2" y="{y_cervical + 3:.1f}" text-anchor="start">C</text>' + "".join(f'<text class="rotulo-cara" x="{x:.1f}" y="{y:.1f}" text-anchor="middle">{caras[pos]}</text>'
                       for pos, (x, y) in letras.items())
     clases = "diente" + (" ausente" if estado and estado["ausente"] else "")
     return mark_safe(

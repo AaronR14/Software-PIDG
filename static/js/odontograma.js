@@ -97,7 +97,8 @@
     svg.addEventListener("click", function (ev) {
       var g = ev.target.closest(".diente");
       if (!g) return;
-      var cara = ev.target.closest(".vista-oclusal") && ev.target.dataset ? ev.target.dataset.cara : null;
+      var zona = ev.target.closest(".cara:not(.solo-dibujo)");
+      var cara = zona ? zona.dataset.cara : null;
       abrir(g.dataset.diente, cara);
     });
     // Con teclado: cada diente es enfocable y se abre con Enter o espacio.
