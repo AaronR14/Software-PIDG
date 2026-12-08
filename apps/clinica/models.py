@@ -683,8 +683,11 @@ class OdontogramaQuerySet(AnulableQuerySet):
 class SimboloHallazgo(models.TextChoices):
     CARAS = "caras", "Pinta las caras marcadas (o el diente entero)"
     X = "x", "Una X sobre el diente"
-    CIRCULO = "circulo", "Un círculo alrededor del diente"
+    CIRCULO = "circulo", "Contorno alrededor de la corona (corona)"
     TEXTO = "texto", "Solo la abreviatura"
+    CONDUCTO = "conducto", "Conductos dentro de la raíz (endodoncia)"
+    IMPLANTE = "implante", "Tornillo de implante en lugar de la raíz"
+    AUSENTE = "ausente", "Diente tenue con una X (ausente)"
 
 
 class ColorHallazgo(models.TextChoices):

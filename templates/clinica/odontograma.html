@@ -1,4 +1,5 @@
 {% extends "clinica/_base.html" %}
+{% load static %}
 {% block ficha %}
 <section class="tarjeta">
   <div class="encabezado">
@@ -16,16 +17,6 @@
         <noscript><button type="submit">Guardar</button></noscript>
       </form>
       {% endif %}
-      <form method="get" class="acciones">
-        {% if denticion != paciente.denticion_efectiva %}<input type="hidden" name="denticion" value="{{ denticion }}">{% endif %}
-        <label>Versión
-          <select name="dia" onchange="this.form.submit()">
-            <option value="">Actual</option>
-            {% for v in versiones %}<option value="{{ v|date:'Y-m-d' }}" {% if v == dia %}selected{% endif %}>{{ v|date:"d/m/Y" }}</option>{% endfor %}
-          </select>
-        </label>
-        <noscript><button type="submit">Ver</button></noscript>
-      </form>
     </div>
   </div>
   <p class="nota denticion-origen">
@@ -46,81 +37,80 @@
     <span class="nota">Los hallazgos con color propio se dibujan siempre con ese color.</span>
     <span class="nota">Lado derecho del paciente a la izquierda de la pantalla.</span>
   </p>
-  <div class="odontograma-envoltura">{{ svg }}</div>
-  {% if dia %}<p class="nota">Estás viendo cómo estaba el odontograma al final de ese día. <a href="?denticion={{ denticion }}">Volver al actual</a>.</p>{% endif %}
+  {% if linea %}
+  <nav class="linea-tiempo" aria-label="Historia del odontograma">
+    <span class="lt-titulo">Historia</span>
+    {% if dia_anterior %}<a class="lt-paso" href="?denticion={{ denticion }}&dia={{ dia_anterior|date:'Y-m-d' }}" aria-label="Versión anterior" title="Versión anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></a>{% else %}<span class="lt-paso" aria-hidden="true"></span>{% endif %}
+    <ol class="lt-dias">
+      {% for v in linea %}
+      <li><a href="?denticion={{ denticion }}&dia={{ v.dia|date:'Y-m-d' }}" class="lt-dia{% if v.dia == dia %} activa{% endif %}" title="{{ v.altas }} marca{{ v.altas|pluralize:'s' }} nueva{{ v.altas|pluralize:'s' }}{% if v.bajas %}, {{ v.bajas }} anulada{{ v.bajas|pluralize:'s' }}{% endif %}">
+        <b>{{ v.dia|date:"d/m" }}</b><small>{{ v.dia|date:"Y" }}</small><i>{% if v.altas %}+{{ v.altas }}{% endif %}{% if v.bajas %} −{{ v.bajas }}{% endif %}</i>
+      </a></li>
+      {% endfor %}
+      <li><a href="?denticion={{ denticion }}" class="lt-dia hoy{% if not dia %} activa{% endif %}"><b>Hoy</b><small>actual</small></a></li>
+    </ol>
+    {% if dia %}<a class="lt-paso" href="?denticion={{ denticion }}{% if dia_siguiente %}&dia={{ dia_siguiente|date:'Y-m-d' }}{% endif %}" aria-label="Versión siguiente" title="Versión siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></a>{% else %}<span class="lt-paso" aria-hidden="true"></span>{% endif %}
+  </nav>
+  {% endif %}
+  {% if dia %}
+  <div class="aviso aviso-pasado">Estás viendo cómo estaba el odontograma al final del <b>{{ dia|date:"d/m/Y" }}</b>. Solo consulta: toca un diente para ver su detalle. <a href="?denticion={{ denticion }}">Volver a hoy</a></div>
+  {% else %}
+  <p class="nota pista-diente">Toca un diente para abrirlo en grande y registrar con los botones.</p>
+  {% endif %}
+  <div class="odontograma-envoltura{% if dia %} pasado{% endif %}">{{ svg }}</div>
 </section>
 
-{% if not dia %}
-<div class="rejilla-2">
-  <form method="post" class="tarjeta formulario" id="registrar">
-    {% csrf_token %}
-    <h2>Registrar</h2>
-    <p class="nota">Toca una cara en el dibujo para elegir el diente y la cara.</p>
-    {{ form.non_field_errors }}
-    {% for campo in form %}
-      {% if campo.name == "caras_marcadas" %}
-      <div class="campo{% if campo.errors %} con-error{% endif %}">
-        <span class="etiqueta">{{ campo.label }}</span>
-        <div class="opciones">{% for c in campo %}<label>{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div>
-        <small>{{ campo.help_text }}</small>
-      </div>
-      {% else %}{% include "pacientes/_campo.html" %}{% endif %}
-    {% endfor %}
-    <div class="acciones"><button type="submit">Registrar</button><a href="{% url 'clinica:hallazgos' %}">Editar la lista de hallazgos</a></div>
-  </form>
+<dialog class="panel-diente" id="panel-diente" aria-label="Detalle del diente"
+        data-url="{% url 'clinica:odontograma' paciente.pk %}" data-denticion="{{ denticion }}" data-dia="{{ dia|date:'Y-m-d' }}">
+  {{ panel_html|default:"" }}
+</dialog>
 
-  <section class="tarjeta">
-    <h2>Registros vigentes</h2>
-    <table class="tabla compacta">
-      <thead><tr><th>Diente</th><th>Caras</th><th>Hallazgo</th><th>Tipo</th><th>Fecha</th><th></th></tr></thead>
-      <tbody>
-      {% for r in registros %}
-        <tr>
-          <td>{{ r.diente }}</td><td>{{ r.caras|default:"—" }}</td>
-          <td>{{ r.hallazgo }}{% if r.notas %}<br><small class="nota">{{ r.notas }}</small>{% endif %}</td>
-          <td><span class="punto" style="{{ r.estilo }}"></span> {{ r.get_tipo_display }}</td>
-          <td>{{ r.creado_en|date:"d/m/Y" }}<br><small class="nota">{{ r.creado_por|default:"" }}</small></td>
-          <td>{% url 'clinica:odontograma_anular' paciente.pk r.pk as accion %}{% include "clinica/_anular.html" %}</td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="6" class="vacio">Sin registros.</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    {% if anulados %}
-    <details>
-      <summary>Anulados recientes ({{ anulados|length }})</summary>
-      <ul class="lista-simple">
-        {% for r in anulados %}<li><s>{{ r.diente }}{{ r.caras }} · {{ r.hallazgo }}</s> · anulado el {{ r.anulado_en|date:"d/m/Y" }} por {{ r.anulado_por }}: {{ r.motivo_anulacion }}</li>{% endfor %}
-      </ul>
-    </details>
-    {% endif %}
-  </section>
-</div>
-<script>
-(function () {
-  var svg = document.querySelector(".odontograma.interactivo");
-  var form = document.getElementById("registrar");
-  if (!svg || !form) return;
-  var diente = form.querySelector("[name=diente]");
-  svg.addEventListener("click", function (ev) {
-    var g = ev.target.closest(".diente");
-    if (!g) return;
-    var nuevo = g.dataset.diente;
-    if (diente.value !== nuevo) {
-      diente.value = nuevo;
-      form.querySelectorAll("[name=caras_marcadas]").forEach(function (c) { c.checked = false; });
-    }
-    var cara = ev.target.dataset && ev.target.dataset.cara;
-    if (cara) {
-      var caja = form.querySelector("[name=caras_marcadas][value=" + cara + "]");
-      if (caja) caja.checked = !caja.checked;
-    }
-    svg.querySelectorAll(".diente.elegido").forEach(function (x) { x.classList.remove("elegido"); });
-    g.classList.add("elegido");
-    form.scrollIntoView({behavior: "smooth", block: "nearest"});
-  });
-})();
-</script>
+{% if dia and cambios_del_dia %}
+<section class="tarjeta">
+  <h2>Cambios del {{ dia|date:"d/m/Y" }}</h2>
+  <table class="tabla compacta">
+    <thead><tr><th>Diente</th><th>Caras</th><th>Hallazgo</th><th>Tipo</th><th>Qué pasó</th></tr></thead>
+    <tbody>
+    {% for r in cambios_del_dia %}
+      <tr>
+        <td>{{ r.diente }}</td><td>{{ r.caras|default:"—" }}</td><td>{{ r.hallazgo }}</td>
+        <td><span class="punto" style="{{ r.estilo }}"></span> {{ r.get_tipo_display }}</td>
+        <td>{% if r.anulado and r.anulado_en|date:"Y-m-d" == dia|date:"Y-m-d" %}Anulado: {{ r.motivo_anulacion }}{% else %}Registrado{% if r.creado_por %} por {{ r.creado_por }}{% endif %}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
 {% endif %}
+
+{% if not dia %}
+<section class="tarjeta">
+  <h2>Registros vigentes</h2>
+  <table class="tabla compacta">
+    <thead><tr><th>Diente</th><th>Caras</th><th>Hallazgo</th><th>Tipo</th><th>Fecha</th><th></th></tr></thead>
+    <tbody>
+    {% for r in registros %}
+      <tr class="fila-diente" data-diente="{{ r.diente }}">
+        <td><a href="?denticion={{ denticion }}&diente={{ r.diente }}" class="abrir-diente" data-diente="{{ r.diente }}">{{ r.diente }}</a></td><td>{{ r.caras|default:"—" }}</td>
+        <td>{{ r.hallazgo }}{% if r.notas %}<br><small class="nota">{{ r.notas }}</small>{% endif %}</td>
+        <td><span class="punto" style="{{ r.estilo }}"></span> {{ r.get_tipo_display }}</td>
+        <td>{{ r.creado_en|date:"d/m/Y" }}<br><small class="nota">{{ r.creado_por|default:"" }}</small></td>
+        <td>{% url 'clinica:odontograma_anular' paciente.pk r.pk as accion %}{% include "clinica/_anular.html" %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="vacio">Sin registros. Toca un diente del dibujo para empezar.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if anulados %}
+  <details>
+    <summary>Anulados recientes ({{ anulados|length }})</summary>
+    <ul class="lista-simple">
+      {% for r in anulados %}<li><s>{{ r.diente }}{{ r.caras }} · {{ r.hallazgo }}</s> · anulado el {{ r.anulado_en|date:"d/m/Y" }} por {{ r.anulado_por }}: {{ r.motivo_anulacion }}</li>{% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</section>
+{% endif %}
+<script src="{% static 'js/odontograma.js' %}?v={{ VERSION_ESTILOS }}"></script>
 {% endblock %}

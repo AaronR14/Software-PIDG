@@ -1,0 +1,169 @@
+<div class="panel-diente-contenido" data-diente="{{ diente }}">
+  <header class="panel-cab">
+    <button type="button" class="panel-flecha" data-ir="{{ anterior|default:'' }}" {% if not anterior %}disabled{% endif %} aria-label="Diente anterior{% if anterior %} ({{ anterior }}){% endif %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>
+    </button>
+    <div class="panel-titulo">
+      <h2 tabindex="-1" autofocus>Diente {{ diente }}</h2>
+      <p>{{ nombre }}{% if solo_lectura %} · como estaba el {{ dia|date:"d/m/Y" }}{% endif %}</p>
+    </div>
+    <button type="button" class="panel-flecha" data-ir="{{ siguiente|default:'' }}" {% if not siguiente %}disabled{% endif %} aria-label="Diente siguiente{% if siguiente %} ({{ siguiente }}){% endif %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>
+    </button>
+    <button type="button" class="panel-cerrar" data-cerrar aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+
+  {% for m in messages %}<div class="aviso panel-aviso">{{ m }}</div>{% endfor %}
+  <div class="panel-cuerpo">
+    <div class="panel-dibujo">
+      {{ svg }}
+      <p class="nota">De frente (vestibular) y desde {% if superior %}abajo{% else %}arriba{% endif %} (oclusal).</p>
+    </div>
+
+    {% if not solo_lectura and form %}
+    <form method="post" action="{% url 'clinica:odontograma' paciente.pk %}?denticion={{ denticion }}" id="registrar" class="pad">
+      {% csrf_token %}
+      <input type="hidden" name="diente" value="{{ diente }}">
+      {% if form.errors %}<div class="aviso error">{% for campo, errores in form.errors.items %}{% for e in errores %}{{ e }} {% endfor %}{% endfor %}</div>{% endif %}
+
+      <fieldset class="pad-bloque">
+        <legend>Caras <small>ninguna = diente completo</small></legend>
+        <div class="pad-caras">
+          {% for fila in pad %}{% for c, etiqueta in fila %}
+            {% if c %}
+            <label class="pad-cara{% if c == 'O' %} centro{% endif %}">
+              <input type="checkbox" name="caras_marcadas" value="{{ c }}" {% if c in form.caras_marcadas.value %}checked{% endif %}>
+              <span><b>{{ c }}</b><small>{{ etiqueta }}</small></span>
+            </label>
+            {% else %}<span class="pad-vacio"></span>{% endif %}
+          {% endfor %}{% endfor %}
+        </div>
+      </fieldset>
+
+      <fieldset class="pad-bloque">
+        <legend>Tipo</legend>
+        <div class="pad-tipos">
+          {% for valor, etiqueta in tipos %}
+          <label class="pad-tipo tipo-{{ valor }}">
+            <input type="radio" name="tipo" value="{{ valor }}" {% if form.tipo.value == valor %}checked{% endif %} required>
+            <span><i class="tipo-{{ valor }}"></i>{% if valor == "diagnostico" %}Por tratar{% elif valor == "realizado" %}Realizado aquí{% else %}Previo{% endif %}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <fieldset class="pad-bloque">
+        <legend>Hallazgo o tratamiento</legend>
+        <div class="pad-hallazgos">
+          {% for h, estilo in hallazgos %}
+          <label class="pad-hallazgo">
+            <input type="radio" name="hallazgo" value="{{ h.nombre }}" {% if form.hallazgo.value == h.nombre %}checked{% endif %} required>
+            <span>{% if estilo %}<i style="{{ estilo }}"></i>{% else %}<i class="segun-tipo"></i>{% endif %}{{ h.nombre }}</span>
+          </label>
+          {% endfor %}
+          <label class="pad-hallazgo">
+            <input type="radio" name="hallazgo" value="otro" {% if form.hallazgo.value == "otro" %}checked{% endif %}>
+            <span><i class="segun-tipo"></i>Otro…</span>
+          </label>
+        </div>
+        <input type="text" name="hallazgo_otro" maxlength="100" class="pad-otro" placeholder="Escribe el hallazgo" value="{{ form.hallazgo_otro.value|default:'' }}" {% if form.hallazgo.value != "otro" %}hidden{% endif %}>
+      </fieldset>
+
+      <div class="pad-pie">
+        <input type="text" name="notas" maxlength="500" placeholder="Nota (opcional)" value="{{ form.notas.value|default:'' }}">
+        <button type="submit">Registrar en el {{ diente }}</button>
+      </div>
+      <p class="nota"><a href="{% url 'clinica:hallazgos' %}">Editar la lista de hallazgos</a></p>
+    </form>
+    {% endif %}
+  </div>
+
+  <section class="panel-seccion">
+    <h3>Marcas {% if solo_lectura %}de ese día{% else %}vigentes{% endif %}</h3>
+    {% for r in registros %}
+      <div class="panel-marca">
+        <span class="punto" style="{{ r.estilo }}"></span>
+        <div><b>{{ r.hallazgo }}</b>{% if r.caras %} · {{ r.caras }}{% endif %}
+          <small>{{ r.get_tipo_display }} · {{ r.creado_en|date:"d/m/Y" }}{% if r.creado_por %} · {{ r.creado_por }}{% endif %}{% if r.notas %} · {{ r.notas }}{% endif %}</small></div>
+        {% if not solo_lectura %}
+          <details class="anular"><summary>Anular</summary>
+            <form method="post" action="{% url 'clinica:odontograma_anular' paciente.pk r.pk %}?denticion={{ denticion }}&diente={{ diente }}">
+              {% csrf_token %}
+              <input type="text" name="motivo" required maxlength="500" placeholder="Motivo (obligatorio)">
+              <button type="submit" class="mini peligro">Confirmar anulación</button>
+            </form>
+          </details>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p class="vacio">Sano: sin marcas{% if solo_lectura %} ese día{% endif %}.</p>
+    {% endfor %}
+  </section>
+
+  {% if items %}
+  <section class="panel-seccion">
+    <h3>En planes de tratamiento</h3>
+    {% for i in items %}
+      <a class="panel-fila" href="{% url 'clinica:plan' paciente.pk i.plan_id %}">
+        <span class="estado {% if i.estado == 'realizado' %}realizado{% else %}pendiente{% endif %}">{{ i.get_estado_display }}</span>
+        <span>{{ i.prestacion.nombre }}{% if i.caras %} · {{ i.caras }}{% endif %}<small>{{ i.plan }}{% if i.evolucion %} · hecho el {{ i.evolucion.fecha|date:"d/m/Y" }}{% endif %}</small></span>
+      </a>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if evoluciones %}
+  <section class="panel-seccion">
+    <h3>Evoluciones</h3>
+    {% for e in evoluciones %}
+      <a class="panel-fila" href="{% url 'clinica:evoluciones' paciente.pk %}#evolucion-{{ e.pk }}">
+        <span class="fecha">{{ e.fecha|date:"d/m/Y" }}</span>
+        <span>{{ e.texto|truncatechars:140 }}<small>{{ e.profesional }}</small></span>
+      </a>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if anexos or perio %}
+  <section class="panel-seccion">
+    <h3>Anexos</h3>
+    {% for a in anexos %}
+      <a class="panel-fila" href="{% url 'clinica:anexo' paciente.pk a.pk %}">
+        <span class="fecha">{{ a.fecha|date:"d/m/Y" }}</span>
+        <span>{{ a.config.nombre }}<small>{{ a.resumen }}</small></span>
+      </a>
+    {% endfor %}
+    {% if perio %}
+      <a class="panel-fila" href="{% url 'clinica:anexo' paciente.pk perio_anexo.pk %}">
+        <span class="fecha">{{ perio_anexo.fecha|date:"d/m/Y" }}</span>
+        <span>Periodontograma
+          <small>
+            {% if perio.estado != "presente" %}{{ perio.estado|capfirst }}{% else %}
+            Sondaje V {{ perio.v.ps|join:"-" }} · {% if superior %}P{% else %}L{% endif %} {{ perio.l.ps|join:"-" }}
+            {% if perio.movilidad is not None %} · Movilidad {{ perio.movilidad }}{% endif %}
+            {% if True in perio.v.sangrado or True in perio.l.sangrado %} · Sangra al sondaje{% endif %}
+            {% endif %}
+          </small>
+        </span>
+      </a>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <details class="panel-seccion plegable">
+    <summary>Historia del diente ({{ historia|length }})</summary>
+    <ol class="panel-historia">
+      {% for r in historia %}
+        <li{% if r.anulado %} class="anulado"{% endif %}>
+          <span class="punto" style="{{ r.estilo }}"></span>
+          <span class="fecha">{{ r.creado_en|date:"d/m/Y" }}</span>
+          <span>{% if r.anulado %}<s>{{ r.hallazgo }}{% if r.caras %} · {{ r.caras }}{% endif %}</s> <small>anulado el {{ r.anulado_en|date:"d/m/Y" }}: {{ r.motivo_anulacion }}</small>{% else %}{{ r.hallazgo }}{% if r.caras %} · {{ r.caras }}{% endif %} <small>{{ r.get_tipo_display }}</small>{% endif %}</span>
+        </li>
+      {% empty %}
+        <li class="vacio">Nada registrado en este diente.</li>
+      {% endfor %}
+    </ol>
+  </details>
+</div>

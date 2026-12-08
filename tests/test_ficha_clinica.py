@@ -329,7 +329,7 @@ class HallazgosEditablesTests(Base):
         r = self.client.post(reverse("clinica:hallazgo_nuevo"),
                              {"nombre": "Fluorosis", "simbolo": "texto", "abrev": "Fl", "orden": "5", "activo": "on"})
         self.assertEqual(r.status_code, 302)
-        self.assertContains(self.client.get(self.url("odontograma")), '<option value="Fluorosis">')
+        self.assertContains(self.client.get(self.url("odontograma"), {"diente": "11"}), 'value="Fluorosis"')
         self.client.post(self.url("odontograma"), {"diente": "11", "tipo": "diagnostico", "hallazgo": "Fluorosis"})
         self.assertIn(">Fl</text>", odontograma.svg("permanente", RegistroOdontograma.objects.all()))
 
@@ -443,7 +443,9 @@ class MalEstadoTests(Base):
         regs = [RegistroOdontograma(diente=16, caras="O", tipo="diagnostico", hallazgo="Restauración en mal estado"),
                 RegistroOdontograma(diente=26, caras="", tipo="diagnostico", hallazgo="Restauración en mal estado")]
         svg = odontograma.svg("permanente", regs)
-        self.assertEqual(svg.count("stroke:#d92d20"), 1 + 5)
+        # 16 O: la cara oclusal y el borde oclusal en la vista vestibular (2);
+        # 26 entero: 5 caras en la vista oclusal y 4 en la vestibular (la L no se ve de frente).
+        self.assertEqual(svg.count("stroke:#d92d20"), 2 + 9)
         self.assertEqual(odontograma.resumen_por_diente(regs)[26]["caras"],
                          {c: "azul-rojo" for c in "MODVL"})
 
