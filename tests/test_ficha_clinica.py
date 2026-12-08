@@ -292,7 +292,7 @@ class DenticionPorEdadTests(Base):
             r = self.client.get(self.url("odontograma"))
             self.assertEqual(r.content.decode().count('class="diente"'), n, anos)
         self.edad(8)
-        self.assertContains(self.client.get(self.url("odontograma")), "Primarios")
+        self.assertContains(self.client.get(self.url("odontograma")), "Temporales")
 
     def test_nino_pequeno_registra_en_dientes_primarios(self):
         self.edad(4)
