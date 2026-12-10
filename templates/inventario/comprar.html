@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titulo %}Lista de compras · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Lista de compras</h1>
+  <div class="acciones no-imprimir">
+    <a class="boton secundario" href="{% url 'inventario:lista' %}">Inventario</a>
+    <button type="button" class="secundario-btn" onclick="window.print()">Imprimir</button>
+  </div>
+</div>
+<p class="nota">Se arma sola con los materiales que llegaron a su mínimo, agrupados por dónde se compran. Al llegar la compra, anótala con «+ Entrada» y el material sale de esta lista. Hoy, {{ hoy|date:"j \d\e F \d\e Y" }}.</p>
+
+{% for proveedor, materiales in grupos %}
+<section class="tarjeta">
+  <h2>{{ proveedor }}</h2>
+  <table class="tabla compacta">
+    <thead><tr><th>Material</th><th class="num">Hay</th><th class="num">Mínimo</th><th class="num">Faltan</th><th class="num">Último costo</th><th class="no-imprimir"></th></tr></thead>
+    <tbody>{% for m in materiales %}
+      <tr><td><a href="{% url 'inventario:material' m.pk %}">{{ m.nombre }}</a></td>
+        <td class="num{% if m.agotado %} deuda{% endif %}">{{ m.existencia|floatformat:"-2" }} {{ m.unidad }}</td>
+        <td class="num">{{ m.minimo|floatformat:"-2" }}</td>
+        <td class="num"><strong>{{ m.faltan|floatformat:"-2" }}</strong></td>
+        <td class="num">{% if m.costo is not None %}{{ m.costo|floatformat:"2g" }}{% else %}—{% endif %}</td>
+        <td class="no-imprimir"><a class="boton mini-boton secundario" href="{% url 'inventario:movimiento' m.pk 'entrada' %}">Llegó: + Entrada</a></td></tr>
+    {% endfor %}</tbody>
+  </table>
+</section>
+{% empty %}
+<section class="tarjeta"><p class="vacio">Nada llegó a su mínimo: no hace falta comprar. Para que un material avise, ponle un mínimo.</p></section>
+{% endfor %}
+
+{% if vencer %}
+<section class="tarjeta">
+  <h2>Por vencer (30 días o menos)</h2>
+  <table class="tabla compacta">
+    <thead><tr><th>Material</th><th class="num">Hay</th><th>Vence</th></tr></thead>
+    <tbody>{% for m in vencer %}<tr><td><a href="{% url 'inventario:material' m.pk %}">{{ m.nombre }}</a></td><td class="num">{{ m.existencia|floatformat:"-2" }} {{ m.unidad }}</td><td>{% if m.vencido %}<span class="estado estado-no_asistio">Venció {{ m.vence|date:"d/m/Y" }}</span>{% else %}{{ m.vence|date:"d/m/Y" }}{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="nota">Úsalos primero. Si ya no sirven, sácalos con «Ajustar» en la página del material.</p>
+</section>
+{% endif %}
+{% endblock %}

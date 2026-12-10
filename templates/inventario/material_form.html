@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}{% if material %}Editar {{ material }}{% else %}Nuevo material{% endif %} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<h1>{% if material %}Editar «{{ material }}»{% else %}Nuevo material{% endif %}</h1>
+<form method="post" class="tarjeta formulario">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="aviso error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+  <div class="fila-campos">{% for campo in form.visible_fields %}{% include "pacientes/_campo.html" %}{% endfor %}</div>
+  {% if material %}<p class="nota">La existencia ({{ material.existencia|floatformat:"-2" }} {{ material.unidad }}) no se cambia aquí: usa «Entrada», «Salida» o «Ajustar» para que quede anotado.</p>{% endif %}
+  <div class="acciones"><button type="submit">Guardar</button><a href="{% if material %}{% url 'inventario:material' material.pk %}{% else %}{% url 'inventario:lista' %}{% endif %}">Cancelar</a></div>
+</form>
+<datalist id="categorias-material">{% for c in categorias %}<option value="{{ c }}">{% endfor %}<option value="Anestesia"><option value="Resinas y adhesivos"><option value="Desechables"><option value="Endodoncia"><option value="Impresión"><option value="Esterilización"><option value="Profilaxis"></datalist>
+<datalist id="proveedores">{% for p in proveedores %}<option value="{{ p }}">{% endfor %}</datalist>
+<datalist id="unidades">{% for u in unidades %}<option value="{{ u }}">{% endfor %}</datalist>
+{% endblock %}

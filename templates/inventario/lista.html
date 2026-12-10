@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titulo %}Inventario · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Inventario</h1>
+  <div class="acciones">
+    <a class="boton secundario" href="{% url 'inventario:comprar' %}">Lista de compras{% if conteos.comprar %} ({{ conteos.comprar }}){% endif %}</a>
+    <a class="boton" href="{% url 'inventario:nuevo' %}">Nuevo material</a>
+  </div>
+</div>
+<p class="nota">Materiales e insumos del depósito. Anota lo que entra y lo que se usa: cuando algo llega a su mínimo o está por vencer, el programa avisa solo (el número junto a «Inventario» en el menú). Los materiales de casa dental de un paciente se anotan en su plan de tratamiento, no aquí.</p>
+
+<div class="cifras">
+  <div class="cifra"><span>Materiales</span><strong>{{ n_activos }}</strong><small>en uso</small></div>
+  <div class="cifra{% if conteos.comprar %} cifra-alerta{% endif %}"><span>Hay que comprar</span><strong>{{ conteos.comprar }}</strong><small>llegaron al mínimo</small></div>
+  <div class="cifra{% if conteos.vencer %} cifra-alerta{% endif %}"><span>Por vencer</span><strong>{{ conteos.vencer }}</strong><small>en 30 días o menos</small></div>
+  <div class="cifra"><span>Valor en depósito</span><strong>{{ valor|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong><small>según el último costo</small></div>
+</div>
+
+<nav class="pestanas-controles" aria-label="Ver">
+  {% for clave, texto in vistas %}<a href="?ver={{ clave }}{% if filtros %}&{{ filtros }}{% endif %}"{% if ver == clave %} class="actual" aria-current="page"{% endif %}>{{ texto }}{% if clave == "comprar" and conteos.comprar %} <span class="contador">{{ conteos.comprar }}</span>{% elif clave == "vencer" and conteos.vencer %} <span class="contador">{{ conteos.vencer }}</span>{% endif %}</a>{% endfor %}
+</nav>
+
+<form method="get" class="buscador">
+  <input type="hidden" name="ver" value="{{ ver }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Material, categoría o proveedor" aria-label="Buscar">
+  {% if categorias %}<select name="categoria" aria-label="Categoría"><option value="">Todas las categorías</option>{% for c in categorias %}<option{% if c == categoria %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>{% endif %}
+  <button type="submit">Buscar</button>
+</form>
+
+<div class="tabla-envoltura">
+<table class="tabla inventario">
+  <thead><tr><th>Material</th><th class="num">Hay</th><th class="num">Mínimo</th><th>Estado</th><th>Vence</th><th class="no-imprimir">Se usó</th><th class="no-imprimir"></th></tr></thead>
+  <tbody>
+  {% for m in pagina %}
+  <tr data-href="{% url 'inventario:material' m.pk %}"{% if not m.activo %} class="inactivo"{% endif %}>
+    <td><a href="{% url 'inventario:material' m.pk %}">{{ m.nombre }}</a>{% if m.categoria or m.proveedor %}<br><small class="nota">{{ m.categoria }}{% if m.categoria and m.proveedor %} · {% endif %}{{ m.proveedor }}</small>{% endif %}</td>
+    <td class="num"><strong>{{ m.existencia|floatformat:"-2" }}</strong> <small>{{ m.unidad }}</small></td>
+    <td class="num">{% if m.minimo %}{{ m.minimo|floatformat:"-2" }}{% else %}—{% endif %}</td>
+    <td>{% if m.agotado and m.activo %}<span class="estado estado-no_asistio">Agotado</span>{% elif m.bajo_minimo %}<span class="estado inv-comprar">Comprar</span>{% elif m.activo %}<span class="estado estado-atendida">Bien</span>{% else %}<span class="estado estado-cancelada">No se usa</span>{% endif %}</td>
+    <td>{% if m.vence %}{% if m.vencido %}<span class="estado estado-no_asistio">Venció {{ m.vence|date:"d/m/Y" }}</span>{% elif m.por_vencer %}<span class="estado inv-comprar">{{ m.vence|date:"d/m/Y" }}</span>{% else %}{{ m.vence|date:"d/m/Y" }}{% endif %}{% else %}<span class="nota">—</span>{% endif %}</td>
+    <td class="no-imprimir">{% if m.activo and m.existencia > 0 %}
+      <form method="post" action="{% url 'inventario:salida_rapida' m.pk %}" class="uso-rapido">{% csrf_token %}
+        <input type="hidden" name="volver" value="{{ request.GET.urlencode }}">
+        <input type="number" name="cantidad" step="0.01" min="0.01" value="1" aria-label="Cantidad usada de {{ m.nombre }}">
+        <button type="submit" class="mini" title="Restar del inventario">Restar</button>
+      </form>{% endif %}</td>
+    <td class="no-imprimir acciones-fila"><a class="boton mini-boton secundario" href="{% url 'inventario:movimiento' m.pk 'entrada' %}">+ Entrada</a></td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="7" class="vacio">{% if q or categoria %}Ningún material coincide con la búsqueda.{% elif ver == "comprar" %}Nada llegó a su mínimo.{% elif ver == "vencer" %}Nada vence en los próximos 30 días.{% elif ver == "inactivos" %}No hay materiales marcados como «ya no se usa».{% else %}Todavía no hay materiales. Empieza con «Nuevo material».{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if pagina.has_other_pages %}<nav class="paginacion">{% if pagina.has_previous %}<a href="?ver={{ ver }}&{{ filtros }}&pagina={{ pagina.previous_page_number }}">← Anteriores</a>{% endif %} Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} {% if pagina.has_next %}<a href="?ver={{ ver }}&{{ filtros }}&pagina={{ pagina.next_page_number }}">Siguientes →</a>{% endif %}</nav>{% endif %}
+{% endblock %}

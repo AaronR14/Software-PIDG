@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Gasto · {{ gasto.descripcion }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>{{ gasto.descripcion }}{% if gasto.anulado %} <span class="etiqueta-anulado">Anulado</span>{% endif %}</h1>
+  <div class="acciones">
+    {% if user.is_superuser %}<a class="boton secundario" href="{% url 'gastos:lista' %}">Gastos</a>{% endif %}
+    {% if gasto.de_caja %}<a class="boton secundario" href="{% url 'caja:dia' %}?fecha={{ gasto.fecha|date:'Y-m-d' }}">Caja del {{ gasto.fecha|date:"d/m" }}</a>{% endif %}
+  </div>
+</div>
+<section class="tarjeta">
+  <dl class="datos">
+    <dt>Fecha</dt><dd>{{ gasto.fecha|date:"l j \d\e F \d\e Y" }}</dd>
+    <dt>Categoría</dt><dd>{{ gasto.categoria }}</dd>
+    {% if gasto.proveedor %}<dt>A quién</dt><dd>{{ gasto.proveedor }}</dd>{% endif %}
+    <dt>Monto</dt><dd><strong>{{ gasto.monto|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong>{% if gasto.monto_bs %} · Bs {{ gasto.monto_bs|floatformat:"2g" }} a {{ gasto.tasa|floatformat:"4g" }}{% endif %}</dd>
+    <dt>Cómo se pagó</dt><dd>{{ gasto.get_medio_display }}{% if gasto.de_caja %} · salió del efectivo de la caja del día{% endif %}</dd>
+    {% if gasto.referencia %}<dt>Referencia</dt><dd>{{ gasto.referencia }}</dd>{% endif %}
+    {% if gasto.movimiento %}<dt>Inventario</dt><dd><a href="{% url 'inventario:material' gasto.movimiento.material_id %}">{{ gasto.movimiento.material }}</a>: entraron {{ gasto.movimiento.cantidad|floatformat:"-2" }} {{ gasto.movimiento.material.unidad }}</dd>{% endif %}
+    {% if gasto.comprobante %}<dt>Factura</dt><dd><a href="{% url 'gastos:comprobante' gasto.pk %}" target="_blank" rel="noopener">Ver comprobante</a></dd>{% endif %}
+    {% if gasto.notas %}<dt>Notas</dt><dd>{{ gasto.notas|linebreaksbr }}</dd>{% endif %}
+    <dt>Anotado</dt><dd>{{ gasto.creado_en|fecha_hora }} por {{ gasto.creado_por }}</dd>
+    {% if gasto.anulado %}<dt>Anulado</dt><dd>{{ gasto.anulado_en|fecha_hora }} por {{ gasto.anulado_por }}: {{ gasto.motivo_anulacion }}</dd>{% endif %}
+  </dl>
+  {% if not gasto.anulado %}
+  <details class="anular"><summary>Anular este gasto</summary>
+    <form method="post" action="{% url 'gastos:anular' gasto.pk %}">{% csrf_token %}<input type="text" name="motivo" required maxlength="500" placeholder="Motivo (obligatorio)"><button type="submit" class="mini peligro">Anular</button></form>
+    <p class="nota">Para corregirlo, anúlalo y anótalo de nuevo. Queda en el historial.</p>
+  </details>
+  {% endif %}
+</section>
+{% endblock %}

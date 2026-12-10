@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Categorías de gasto · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado"><h1>Categorías de gasto</h1><a class="boton secundario" href="{% url 'gastos:lista' %}">Gastos</a></div>
+<section class="tarjeta">
+  <form method="post" class="buscador">{% csrf_token %}{{ form.nombre }}<button type="submit">Agregar</button>{% for e in form.nombre.errors %}<small class="error">{{ e }}</small>{% endfor %}</form>
+  <table class="tabla compacta">
+    <thead><tr><th>Categoría</th><th class="num">Gastos</th><th></th></tr></thead>
+    <tbody>{% for c in filas %}
+      <tr{% if not c.activa %} class="inactivo"{% endif %}><td>{{ c.nombre }}{% if not c.activa %} <small>(oculta)</small>{% endif %}</td><td class="num">{{ c.n }}</td>
+        <td><form method="post">{% csrf_token %}<button type="submit" name="alternar" value="{{ c.pk }}" class="mini secundario-btn">{% if c.activa %}Ocultar{% else %}Mostrar{% endif %}</button></form></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <p class="nota">Una categoría oculta deja de aparecer al anotar gastos, pero sus gastos anteriores se conservan.</p>
+</section>
+{% endblock %}
