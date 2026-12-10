@@ -11,7 +11,7 @@
   </td></tr>
   <tr><td style="padding:28px 28px 8px 28px;font-size:16px;line-height:1.5;">
     <p style="margin:0 0 12px 0;">Hola, {{ paciente }}:</p>
-    <p style="margin:0 0 20px 0;">{% if tipo == "cancelada" %}Su cita fue <strong>cancelada</strong>:{% elif tipo == "cambio" %}Su cita <strong>cambió</strong>. La nueva fecha es:{% else %}Le confirmamos su cita:{% endif %}</p>
+    <p style="margin:0 0 20px 0;">{% if tipo == "cancelada" %}Su cita fue <strong>cancelada</strong>:{% elif tipo == "cambio" %}Su cita <strong>cambió</strong>. La nueva fecha es:{% elif tipo == "recordatorio" %}Le recordamos que <strong>{{ cuando }}</strong> tiene cita:{% else %}Le confirmamos su cita:{% endif %}</p>
   </td></tr>
   <tr><td style="padding:0 28px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{% if tipo == 'cancelada' %}#F4F5F7{% else %}#E9F7F2{% endif %};border-left:4px solid {% if tipo == 'cancelada' %}#9AA3AF{% else %}#95C8B9{% endif %};border-radius:8px;">
@@ -26,7 +26,7 @@
   </td></tr>
   {% if tipo != "cancelada" %}
   <tr><td style="padding:24px 28px 4px 28px;font-size:15px;line-height:1.5;">
-    <p style="margin:0 0 12px 0;font-family:Poppins,Arial,Helvetica,sans-serif;font-weight:600;">Guárdela en su calendario</p>
+    <p style="margin:0 0 12px 0;font-family:Poppins,Arial,Helvetica,sans-serif;font-weight:600;">{% if tipo == "recordatorio" %}¿Aún no la tiene en su calendario?{% else %}Guárdela en su calendario{% endif %}</p>
     <table role="presentation" cellpadding="0" cellspacing="0"><tr>
       <td style="padding:0 8px 8px 0;"><a href="{{ enlace_google }}" style="display:inline-block;background:#3E4A5A;color:#ffffff;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:8px;">Agregar a Google Calendar</a></td>
       <td style="padding:0 0 8px 0;"><a href="{{ enlace_outlook }}" style="display:inline-block;background:#ffffff;color:#3E4A5A;text-decoration:none;font-weight:600;padding:10px 17px;border-radius:8px;border:1px solid #3E4A5A;">Agregar a Outlook</a></td>
@@ -39,7 +39,7 @@
   </td></tr>
   {% endif %}
   <tr><td style="padding:20px 28px 28px 28px;font-size:15px;line-height:1.5;">
-    {% if tipo == "cancelada" %}Para agendar otra fecha{% else %}Si necesita cambiarla{% endif %}, responda este correo{% if telefono %} o llámenos al <a href="tel:{{ telefono|cut:' '|cut:'-' }}" style="color:#2C6E62;">{{ telefono }}</a>{% endif %}.
+    {% if tipo == "cancelada" %}Para agendar otra fecha{% elif tipo == "recordatorio" %}Si no puede venir{% else %}Si necesita cambiarla{% endif %}, responda este correo{% if telefono %} o llámenos al <a href="tel:{{ telefono|cut:' '|cut:'-' }}" style="color:#2C6E62;">{{ telefono }}</a>{% endif %}.
   </td></tr>
   <tr><td style="background:#F4F5F7;padding:16px 28px;font-size:13px;line-height:1.5;color:#6B7480;">
     <strong style="color:#3E4A5A;">{{ consultorio }}</strong>{% if direccion %}<br>{{ direccion }}{% endif %}{% if telefono %}<br>{{ telefono }}{% endif %}

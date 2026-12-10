@@ -60,7 +60,7 @@
       <details class="cita-g {{ c.color }} estado-{{ c.estado }}{% if forloop.parentloop.counter > 3 %} abre-izquierda{% endif %}" style="--ini: {{ c.g_top }}; --dur: {{ c.g_alto }}; --carril: {{ c.carril }}; --carriles: {{ c.carriles }}">
         <summary title="{{ c.inicio|rango_horas:c.fin }} · {{ c.paciente.nombre_completo }}{% if c.motivo %} · {{ c.motivo }}{% endif %}{% if not profesional %} · {{ c.profesional|default:'Sin odontólogo' }}{% endif %}">
           <span class="cg-hora"><span class="larga">{{ c.inicio|hora }}{% if c.estado == "confirmada" %} · Confirmada{% elif c.estado == "atendida" %} · Atendida{% elif c.estado == "no_asistio" %} · No asistió{% endif %}</span><span class="corta">{{ c.inicio|hora_corta }}</span></span>
-          <strong class="cg-paciente">{{ c.paciente.nombre_completo }}</strong>
+          <strong class="cg-paciente">{% if c.por_recordar %}<span class="cg-recordar" title="Falta recordarle la cita">{% include "_icono.html" with n="recordar" %}</span>{% endif %}{{ c.paciente.nombre_completo }}</strong>
           {% if c.motivo %}<span class="cg-motivo">{{ c.motivo }}</span>{% endif %}
         </summary>
         <div class="cita-pop">{% include "agenda/_cita.html" %}</div>

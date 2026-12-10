@@ -31,6 +31,7 @@
 {% endif %}
 <main>
   {% for m in messages %}<p class="aviso {{ m.tags }}">{{ m }}</p>{% endfor %}
+  {% if aviso_controles %}{% include "avisos/_aviso_controles.html" %}{% endif %}
   {% block contenido %}{% endblock %}
 </main>
 </body>

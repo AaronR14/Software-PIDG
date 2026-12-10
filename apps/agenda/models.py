@@ -42,6 +42,10 @@ class Cita(Auditado):
     correo_error = models.CharField(max_length=300, blank=True, editable=False)
     # Versión del .ics: el calendario del paciente reemplaza la cita por la de mayor número.
     correo_secuencia = models.PositiveIntegerField(default=0, editable=False)
+    # Recordatorio automático por correo el día antes (ver apps/avisos/servicios.py).
+    # Guarda la hora de la cita que se recordó: si la cita se mueve, se recuerda de nuevo.
+    recordatorio_correo_para = models.DateTimeField(null=True, blank=True, editable=False)
+    recordatorio_correo_error = models.CharField(max_length=300, blank=True, editable=False)
 
     # Invitación en el calendario del odontólogo (ver apps/agenda/calendario_odontologo.py).
     # `calendario_enviado_a` es el correo que hoy tiene la cita en su calendario ("" si nadie).

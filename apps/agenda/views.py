@@ -45,6 +45,9 @@ def _volver(request, defecto):
 
 def _preparar(citas, ahora):
     """Agrega a cada cita los datos que la plantilla necesita para sus botones."""
+    from apps.avisos.servicios import dias_a_recordar
+
+    dias_recordar = set(dias_a_recordar(timezone.localdate()))
     for c in citas:
         c.empezo = c.inicio <= ahora
         c.siguientes = [
@@ -55,6 +58,10 @@ def _preparar(citas, ahora):
             bool(c.paciente.telefono) and not c.empezo
             and c.estado in (EstadoCita.AGENDADA, EstadoCita.CONFIRMADA)
         )
+        c.correo_recordado = (c.recordatorio_correo_para == c.inicio and not c.recordatorio_correo_error)
+        # Cita de mañana que nadie ha recordado (ni WhatsApp, ni correo, ni confirmada): se marca en la agenda.
+        c.por_recordar = (c.estado == EstadoCita.AGENDADA and not c.recordatorio_enviado_en and not c.correo_recordado
+                          and timezone.localtime(c.inicio).date() in dias_recordar)
     return citas
 
 
@@ -199,6 +206,26 @@ def dia(request):
 
 
 @cualquier_rol
+def recordar(request):
+    """Citas de mañana para recordar: el correo sale solo; WhatsApp lo envía recepción con un toque."""
+    from apps.avisos import servicios
+    from apps.avisos.models import ConfigAvisos
+
+    hoy = timezone.localdate()
+    citas = _preparar(list(servicios.citas_de_manana(hoy)), timezone.now())
+    config = ConfigAvisos.actual()
+    for c in citas:
+        c.correo_saldra = (correo.configurado() and config.recordar_citas and c.enviar_correo
+                           and bool(c.paciente.email) and not c.correo_recordado and not c.recordatorio_correo_error)
+    return render(request, "agenda/recordar.html", {
+        "citas": citas, "dias": servicios.dias_a_recordar(hoy), "hora_avisos": config.hora,
+        "pendientes": sum(1 for c in citas if not (c.recordatorio_enviado_en or c.correo_recordado
+                                                    or c.estado == EstadoCita.CONFIRMADA)),
+        "volver": request.get_full_path(),
+    })
+
+
+@cualquier_rol
 def nueva(request):
     inicial = {}
     if request.GET.get("paciente"):
@@ -311,6 +338,10 @@ def correo_config(request):
         accion = request.POST.get("accion", "")
         if accion == "calendarios":
             _guardar_calendarios(request, odontologos_todos)
+        elif accion == "avisos":
+            _guardar_avisos(request)
+        elif accion == "enviar_controles":
+            _enviar_controles_ya(request)
         elif accion in ("probar_calendario", "enviar_pendientes"):
             odo = odontologos_todos.filter(pk=request.POST.get("odontologo") or 0).first()
             if not odo:
@@ -355,9 +386,62 @@ def correo_config(request):
         "con_error": (Cita.objects.filter(inicio__gte=desde, enviar_correo=True).exclude(correo_error="")
                       .select_related("paciente")[:20]),
         "odontologos": filas,
+        **_contexto_avisos(),
         "calendario_con_error": (Cita.objects.filter(inicio__gte=desde).exclude(calendario_error="")
                                  .select_related("paciente", "profesional")[:20]),
     })
+
+
+def _contexto_avisos():
+    from apps.avisos import servicios
+    from apps.avisos.models import AvisoDiario, ConfigAvisos, TipoAviso
+
+    hoy = timezone.localdate()
+    return {
+        "avisos": ConfigAvisos.actual(),
+        "ultimo_aviso_controles": AvisoDiario.objects.filter(tipo=TipoAviso.CONTROLES).first(),
+        "recordatorios": servicios.resumen_recordatorios(hoy),
+        "horas_avisos": range(5, 13),
+        "recordatorio_con_error": (Cita.objects.filter(inicio__gte=timezone.now()).exclude(recordatorio_correo_error="")
+                                   .select_related("paciente")[:20]),
+    }
+
+
+def _guardar_avisos(request):
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
+
+    from apps.avisos.models import ConfigAvisos
+
+    config = ConfigAvisos.actual()
+    destinos = [d.strip().lower() for d in request.POST.get("correo_controles", "").replace(";", ",").split(",") if d.strip()]
+    for d in destinos:
+        try:
+            validate_email(d)
+        except ValidationError:
+            messages.error(request, f"«{d}» no es un correo válido. No se guardaron los avisos.")
+            return
+    hora = request.POST.get("hora", "")
+    config.recordar_citas = bool(request.POST.get("recordar_citas"))
+    config.correo_controles = ", ".join(destinos)[:300]
+    if hora.isdigit() and 5 <= int(hora) <= 12:
+        config.hora = int(hora)
+    config.save()
+    messages.success(request, "Avisos automáticos guardados.")
+
+
+def _enviar_controles_ya(request):
+    from apps.avisos import servicios
+
+    if not servicios.ConfigAvisos.actual().destinos_controles:
+        messages.error(request, "Primero escribe a qué correo enviar la lista de controles y guarda.")
+        return
+    try:
+        aviso = servicios.enviar_controles(forzar=True)
+    except Exception as e:  # noqa: BLE001
+        messages.error(request, f"La lista no salió. {correo._explicar(e) if isinstance(e, OSError) else e}")
+    else:
+        messages.success(request, f"Lista de controles enviada a {aviso.destino}.")
 
 
 def _guardar_calendarios(request, odontologos_todos):

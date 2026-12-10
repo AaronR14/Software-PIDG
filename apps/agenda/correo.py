@@ -37,6 +37,8 @@ log = logging.getLogger(__name__)
 
 ACTIVAS = {EstadoCita.AGENDADA, EstadoCita.CONFIRMADA}
 NUEVA, CAMBIO, CANCELADA = "nueva", "cambio", "cancelada"
+# El día antes, automático (apps/avisos). No cambia la cita: el .ics es el mismo.
+RECORDATORIO = "recordatorio"
 
 
 class ErrorCorreo(Exception):
@@ -204,14 +206,27 @@ def ics(cita, cancelar=False):
     return "\r\n".join(_doblar(linea) for linea in lineas) + "\r\n"
 
 
+def cuando(cita):
+    """«mañana», «hoy» o «el lunes 14 de diciembre», según cuánto falta para la cita."""
+    dia = timezone.localtime(cita.inicio).date()
+    faltan = (dia - timezone.localdate()).days
+    if faltan == 0:
+        return "hoy"
+    if faltan == 1:
+        return "mañana"
+    return "el " + date_format(dia, r"l j \d\e F")
+
+
 def asunto(cita, tipo):
     dia = date_format(timezone.localtime(cita.inicio), r"l j \d\e F")
-    cuando = f"{dia}, {_hora(cita.inicio)}"
+    cuando_ = f"{dia}, {_hora(cita.inicio)}"
+    if tipo == RECORDATORIO:
+        return f"Recordatorio: su cita es {cuando(cita)}, {_hora(cita.inicio)}"
     if tipo == CANCELADA:
-        return f"Cita cancelada: {cuando}"
+        return f"Cita cancelada: {cuando_}"
     if tipo == CAMBIO:
-        return f"Su cita cambió: ahora el {cuando}"
-    return f"Su cita en {settings.CONSULTORIO_NOMBRE}: {cuando}"
+        return f"Su cita cambió: ahora el {cuando_}"
+    return f"Su cita en {settings.CONSULTORIO_NOMBRE}: {cuando_}"
 
 
 def contexto(cita, tipo, antes=None):
@@ -223,6 +238,7 @@ def contexto(cita, tipo, antes=None):
         }
     return {
         "tipo": tipo,
+        "cuando": cuando(cita),
         "paciente": cita.paciente.nombres,
         "fecha": _fecha(cita.inicio),
         "hora": _hora(cita.inicio),
