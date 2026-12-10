@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titulo %}Recordar citas · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Recordar las citas de {% for d in dias %}{% if not forloop.first %} y {% endif %}{% if forloop.first and forloop.last %}mañana, {% endif %}{{ d|date:"l j" }}{% endfor %}</h1>
+</div>
+<p class="nota">El correo le llega solo al paciente que tiene correo y la casilla marcada en su cita{% if hora_avisos %}, desde las {{ hora_avisos }}:00{% endif %}.
+Para los demás, toca <strong>Recordar por WhatsApp</strong>: se abre WhatsApp con el mensaje escrito y solo pulsas Enviar. Si el paciente responde que sí, márcala como confirmada.</p>
+{% if citas %}
+<p class="aviso{% if not pendientes %} success{% endif %}">{% if pendientes %}Falta{{ pendientes|pluralize:"n" }} {{ pendientes }} cita{{ pendientes|pluralize }} por recordar.{% else %}Todas las citas ya están recordadas o confirmadas.{% endif %}</p>
+<table class="tabla recordar-citas">
+  <thead><tr><th>Hora</th><th>Paciente</th><th>Odontólogo</th><th>Correo automático</th><th>WhatsApp</th><th></th></tr></thead>
+  <tbody>
+  {% for c in citas %}
+    <tr class="{% if c.recordatorio_enviado_en or c.correo_recordado or c.estado == 'confirmada' %}recordada{% endif %}">
+      <td data-titulo="Hora"><a href="{% url 'agenda:editar' c.pk %}">{% if dias|length > 1 %}{{ c.inicio|date:"D" }} {% endif %}{{ c.inicio|rango_horas:c.fin }}</a></td>
+      <td data-titulo="Paciente"><a href="{% url 'pacientes:detalle' c.paciente.pk %}">{{ c.paciente.nombre_completo }}</a>{% if c.paciente.telefono %}<br><small class="nota">{{ c.paciente.telefono }}</small>{% endif %}</td>
+      <td data-titulo="Odontólogo">{{ c.profesional|default:"—" }}</td>
+      <td data-titulo="Correo automático">
+        {% if c.correo_recordado %}<span class="etiqueta-ok">Enviado</span>
+        {% elif c.recordatorio_correo_error %}<span class="error-texto" title="{{ c.recordatorio_correo_error }}">No salió</span>
+        {% elif c.correo_saldra %}Sale a las {{ hora_avisos }}:00
+        {% elif not c.paciente.email %}<span class="nota">Sin correo</span>
+        {% elif not c.enviar_correo %}<span class="nota">Casilla sin marcar</span>
+        {% else %}<span class="nota">Apagado</span>{% endif %}
+      </td>
+      <td data-titulo="WhatsApp">
+        {% if c.puede_recordar %}
+        <form method="post" action="{% url 'agenda:recordatorio' c.pk %}" target="_blank" class="js-recordatorio en-linea">
+          {% csrf_token %}<input type="hidden" name="siguiente" value="{{ volver }}">
+          <button type="submit" class="mini whatsapp" title="Abre WhatsApp con el mensaje escrito">{% if c.recordatorio_enviado_en %}Recordar otra vez{% else %}Recordar por WhatsApp{% endif %}</button>
+        </form>
+        {% if c.recordatorio_enviado_en %}<br><small class="nota">Enviado {{ c.recordatorio_enviado_en|fecha_hora:"D j" }}</small>{% endif %}
+        {% elif not c.paciente.telefono %}<span class="nota">Sin teléfono</span>{% endif %}
+      </td>
+      <td>
+        {% if c.estado == "agendada" %}
+        <form method="post" action="{% url 'agenda:estado' c.pk %}" class="en-linea">{% csrf_token %}<input type="hidden" name="estado" value="confirmada"><input type="hidden" name="siguiente" value="{{ volver }}"><button type="submit" class="mini mini-confirmada">Confirmar</button></form>
+        {% else %}<span class="estado estado-{{ c.estado }}">{{ c.get_estado_display }}</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="vacio">No hay citas para recordar.</p>
+{% endif %}
+{% include "agenda/_script.html" %}
+{% endblock %}

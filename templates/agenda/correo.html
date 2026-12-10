@@ -19,6 +19,42 @@
   <code>CORREO_USUARIO</code> y <code>CORREO_CLAVE</code> en la configuración del servidor. Los pasos están en <code>docs/correo-citas.md</code>.</p>
 {% endif %}
 </section>
+<section class="tarjeta" id="avisos">
+  <h2>Avisos automáticos</h2>
+  <p>El programa los envía solo cada mañana, sin costo y sin inteligencia artificial: son reglas fijas. Las respuestas de los pacientes las sigue contestando una persona.</p>
+  {% if not configurado %}<p class="aviso">Primero hay que configurar el correo del consultorio (arriba): sin eso no sale ningún aviso.</p>{% endif %}
+  <form method="post" class="formulario avisos-form">{% csrf_token %}<input type="hidden" name="accion" value="avisos">
+    <label class="casilla-linea"><input type="checkbox" name="recordar_citas" value="1"{% if avisos.recordar_citas %} checked{% endif %}>
+      <span><strong>Recordar la cita al paciente por correo el día antes</strong><br>
+      <small class="nota">Solo citas con la casilla «Enviar la cita por correo al paciente» y si el paciente tiene correo. Si mañana es domingo, el sábado se recuerdan también las del lunes.
+      No se recuerda una cita agendada o movida ese mismo día (ya recibió el correo).</small></span></label>
+    <p><label for="correo_controles"><strong>Enviar cada mañana la lista de controles por llamar a</strong></label><br>
+      <input type="text" id="correo_controles" name="correo_controles" value="{{ avisos.correo_controles }}" placeholder="recepcion@gmail.com, otro@gmail.com" style="min-width:min(26rem,100%)"><br>
+      <small class="nota">Uno o varios correos separados por comas (recepción, tú…). Lleva nombre, teléfono y motivo de cada control. Vacío = no se envía; el aviso en pantalla sale igual.</small></p>
+    <p><label for="hora"><strong>Enviar desde las</strong></label>
+      <select id="hora" name="hora">{% for h in horas_avisos %}<option value="{{ h }}"{% if h == avisos.hora %} selected{% endif %}>{{ h }}:00 {% if h < 12 %}a. m.{% else %}p. m.{% endif %}</option>{% endfor %}</select></p>
+    <div class="acciones"><button type="submit">Guardar avisos</button></div>
+  </form>
+  {% if configurado %}
+  <ul class="estado-avisos">
+    <li>Recordatorios de {% for d in recordatorios.dias %}{% if not forloop.first %} y {% endif %}{{ d|date:"l j" }}{% endfor %}:
+      {% if not avisos.recordar_citas %}apagados.{% else %}{{ recordatorios.enviados }} enviado{{ recordatorios.enviados|pluralize }}{% if recordatorios.pendientes %}, {{ recordatorios.pendientes }} por salir desde las {{ avisos.hora }}:00{% endif %}.{% endif %}</li>
+    <li>Última lista de controles:
+      {% if ultimo_aviso_controles %}{{ ultimo_aviso_controles.fecha|date:"l j \d\e F" }}{% if ultimo_aviso_controles.enviado_en %}, enviada a {{ ultimo_aviso_controles.destino }} ({{ ultimo_aviso_controles.cantidad }} control{{ ultimo_aviso_controles.cantidad|pluralize:"es" }}).{% else %}: <span class="error-texto">no salió. {{ ultimo_aviso_controles.error }}</span>{% endif %}
+      {% else %}todavía no se ha enviado ninguna.{% endif %}</li>
+  </ul>
+  {% if avisos.destinos_controles %}
+  <form method="post" class="en-linea">{% csrf_token %}<input type="hidden" name="accion" value="enviar_controles"><button type="submit" class="mini secundario">Enviar la lista de controles ahora</button></form>
+  {% endif %}
+  {% endif %}
+</section>
+{% if recordatorio_con_error %}
+<section class="tarjeta">
+  <h2>Recordatorios que no salieron</h2>
+  <ul>{% for c in recordatorio_con_error %}<li><a href="{% url 'agenda:editar' c.pk %}">{{ c.inicio|fecha_hora }} · {{ c.paciente.nombre_completo }}</a><br><small class="nota">{{ c.recordatorio_correo_error }}</small></li>{% endfor %}</ul>
+  <p class="nota">Si falló por internet o la clave, se reintenta solo cada 10 minutos. Si la dirección del paciente está mal, corrígela en su ficha.</p>
+</section>
+{% endif %}
 {% if con_error %}
 <section class="tarjeta">
   <h2>Citas cuyo correo no salió</h2>

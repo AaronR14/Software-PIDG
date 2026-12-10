@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Controles por llamar</title></head>
+<body style="margin:0;padding:0;background:#E9F7F2;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#E9F7F2;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#ffffff;border-radius:12px;overflow:hidden;font-family:'Nunito Sans',Arial,Helvetica,sans-serif;color:#3E4A5A;">
+  <tr><td style="background:#3E4A5A;padding:20px 28px;">
+    <div style="font-family:Poppins,Arial,Helvetica,sans-serif;font-size:20px;font-weight:600;color:#B0E9D6;line-height:1.2;">Controles por llamar</div>
+    <div style="font-size:14px;color:#ffffff;">{{ fecha }}</div>
+  </td></tr>
+  {% if de_hoy %}
+  <tr><td style="padding:24px 28px 4px 28px;">
+    <div style="font-family:Poppins,Arial,Helvetica,sans-serif;font-size:17px;font-weight:600;margin-bottom:8px;">Les toca hoy ({{ de_hoy|length }})</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;line-height:1.4;">
+      {% for c in de_hoy %}<tr><td style="padding:8px 0;border-bottom:1px solid #E5E8EC;">
+        <strong>{{ c.paciente.nombre_completo }}</strong>{% if c.paciente.telefono %} · <a href="tel:{{ c.paciente.telefono|cut:' '|cut:'-' }}" style="color:#2C6E62;">{{ c.paciente.telefono }}</a>{% else %} · <span style="color:#9AA3AF;">sin teléfono</span>{% endif %}<br>
+        <span style="color:#6B7480;">{{ c.motivo }}{% if c.profesional %} · {{ c.profesional }}{% endif %}</span>
+      </td></tr>{% endfor %}
+    </table>
+  </td></tr>
+  {% endif %}
+  {% if atrasados %}
+  <tr><td style="padding:24px 28px 4px 28px;">
+    <div style="font-family:Poppins,Arial,Helvetica,sans-serif;font-size:17px;font-weight:600;margin-bottom:8px;">Siguen atrasados ({{ n_atrasados }})</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;line-height:1.4;">
+      {% for c in atrasados %}<tr><td style="padding:8px 0;border-bottom:1px solid #E5E8EC;">
+        <strong>{{ c.paciente.nombre_completo }}</strong>{% if c.paciente.telefono %} · <a href="tel:{{ c.paciente.telefono|cut:' '|cut:'-' }}" style="color:#2C6E62;">{{ c.paciente.telefono }}</a>{% endif %}<br>
+        <span style="color:#6B7480;">{{ c.motivo }} · le tocaba el {{ c.fecha_efectiva|date:"d/m/Y" }}</span>
+      </td></tr>{% endfor %}
+    </table>
+    {% if faltan %}<p style="margin:10px 0 0 0;font-size:14px;color:#6B7480;">… y {{ faltan }} más en el programa.</p>{% endif %}
+  </td></tr>
+  {% endif %}
+  {% if not de_hoy and not atrasados %}
+  <tr><td style="padding:24px 28px 4px 28px;font-size:15px;">Hoy no hay controles por llamar.</td></tr>
+  {% endif %}
+  <tr><td style="padding:24px 28px 28px 28px;font-size:15px;line-height:1.5;">
+    {% if enlace %}<a href="{{ enlace }}" style="display:inline-block;background:#3E4A5A;color:#ffffff;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:8px;">Abrir la lista en el programa</a>
+    {% else %}En el programa: menú <strong>Controles</strong>.{% endif %}
+    <p style="margin:14px 0 0 0;font-size:13px;color:#6B7480;">Este correo lo envía el programa cada mañana. La llamada la hace una persona: anote cada llamada en Controles.</p>
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

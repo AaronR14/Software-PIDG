@@ -1,0 +1,8 @@
+<div class="aviso aviso-controles" role="status">
+  <span class="aviso-controles-icono" aria-hidden="true">{% include "_icono.html" with n="controles" %}</span>
+  <p><strong>{% if aviso_controles.hoy %}Hoy toca llamar a {{ aviso_controles.hoy }} paciente{{ aviso_controles.hoy|pluralize }} para su control{% else %}Hay controles por llamar{% endif %}</strong>{% if aviso_controles.atrasados %}{% if aviso_controles.hoy %} y {% else %}: {% endif %}{{ aviso_controles.atrasados }} sigue{{ aviso_controles.atrasados|pluralize:"n" }} atrasado{{ aviso_controles.atrasados|pluralize }}{% endif %}.</p>
+  <div class="aviso-controles-acciones">
+    <a class="boton" href="{% url 'controles:lista' %}?periodo=vencidos">Ver a quién llamar</a>
+    <form method="post" action="{% url 'avisos:ocultar_controles' %}">{% csrf_token %}<input type="hidden" name="siguiente" value="{{ request.get_full_path }}"><button type="submit" class="secundario-btn">Ocultar hasta mañana</button></form>
+  </div>
+</div>

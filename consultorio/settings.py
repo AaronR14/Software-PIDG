@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     "apps.tecnico",
     "apps.examenes",
     "apps.controles",
+    "apps.avisos",
 ]
 
 MIDDLEWARE = [
@@ -87,6 +88,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "axes.middleware.AxesMiddleware",
     "apps.caja.tasa_bcv.TasaDiariaMiddleware",
+    "apps.avisos.reloj.AvisosMiddleware",
 ]
 
 AUTHENTICATION_BACKENDS = [
@@ -117,6 +119,8 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "apps.cuentas.context_processors.consultorio",
                 "apps.cuentas.context_processors.zona_actual",
+                "apps.avisos.context_processors.aviso_controles",
+                "apps.avisos.context_processors.citas_sin_recordar",
             ],
             # Filtros hora, fecha_hora y rango_horas (12 h con a. m./p. m.) en todas las plantillas.
             "builtins": ["apps.cuentas.templatetags.formato"],
@@ -186,6 +190,10 @@ CONSULTORIO_MONEDA = os.environ.get("CONSULTORIO_MONEDA", "USD")
 # Tasa oficial EURO del BCV: se descarga sola una vez al día (ver apps/caja/tasa_bcv.py).
 # Con TASA_BCV_AUTOMATICA=0 no se descarga nada y se escribe a mano. En las pruebas no se descarga.
 TASA_BCV_AUTOMATICA = os.environ.get("TASA_BCV_AUTOMATICA", "1") == "1" and sys.argv[1:2] != ["test"]
+
+# Avisos automáticos (recordatorio de cita el día antes, lista de controles cada mañana).
+# Los envía un reloj dentro del programa; con AVISOS_AUTOMATICOS=0 solo con `manage.py enviar_avisos`.
+AVISOS_AUTOMATICOS = os.environ.get("AVISOS_AUTOMATICOS", "1") == "1" and sys.argv[1:2] != ["test"]
 CONSULTORIO_VALIDEZ_PRESUPUESTO_DIAS = int(os.environ.get("CONSULTORIO_VALIDEZ_PRESUPUESTO_DIAS", "30"))
 # Código de país para los enlaces de WhatsApp cuando el teléfono se guardó
 # sin él (por ejemplo 0414-1234567). Supuesto: Venezuela (58).

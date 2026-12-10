@@ -7,7 +7,7 @@
 
 Si ya la tenía en su calendario, el archivo adjunto (cita.ics) la quita. Si la había agregado con el botón de Google u Outlook, bórrela a mano.
 Para agendar otra fecha, responda este correo{% if telefono %} o llámenos al {{ telefono }}{% endif %}.
-{% else %}{% if tipo == "cambio" %}Su cita cambió. La nueva fecha es:{% else %}Le confirmamos su cita en {{ consultorio }}:{% endif %}
+{% else %}{% if tipo == "cambio" %}Su cita cambió. La nueva fecha es:{% elif tipo == "recordatorio" %}Le recordamos que {{ cuando }} tiene cita en {{ consultorio }}:{% else %}Le confirmamos su cita en {{ consultorio }}:{% endif %}
 
   {{ fecha }}
   {{ hora }} a {{ hora_fin }}{% if profesional %}
@@ -16,13 +16,13 @@ Para agendar otra fecha, responda este correo{% if telefono %} o llámenos al {{
 {% if anterior %}
   (Antes: {{ anterior.fecha }}, {{ anterior.hora }}{% if anterior.profesional %}, con {{ anterior.profesional }}{% endif %})
 {% endif %}
-Guárdela en su calendario:
+{% if tipo == "recordatorio" %}Si ya la tiene en su calendario, no tiene que hacer nada. Si no:{% else %}Guárdela en su calendario:{% endif %}
   - Abra el archivo adjunto cita.ics (iPhone, Outlook y la mayoría de los calendarios){% if tipo == "cambio" %}; reemplaza la cita anterior{% endif %}.
   - Google Calendar: {{ enlace_google }}
   - Outlook: {{ enlace_outlook }}
 {% if tipo == "cambio" %}  Si la cita anterior la agregó con el botón de Google u Outlook, bórrela a mano.
 {% endif %}
-Si necesita cambiarla, responda este correo{% if telefono %} o llámenos al {{ telefono }}{% endif %}.
+{% if tipo == "recordatorio" %}Si no puede venir{% else %}Si necesita cambiarla{% endif %}, responda este correo{% if telefono %} o llámenos al {{ telefono }}{% endif %}.
 {% endif %}
 {{ consultorio }}{% if direccion %}
 {{ direccion }}{% endif %}{% if telefono %}

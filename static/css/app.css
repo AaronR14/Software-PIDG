@@ -1147,3 +1147,26 @@ svg.odontograma.interactivo .vestibular .cara:hover { fill: var(--acento); fill-
 .perio-punto.sangrado { background: #d92d20; }
 .perio-punto.placa { background: #2563eb; }
 .perio-punto.supuracion { background: #ca8a04; }
+
+/* Aviso de controles del día, arriba de la agenda (recepción y administrador). */
+.aviso-controles { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: 1rem; padding: .7rem 1rem; }
+.aviso-controles p { margin: 0; flex: 1 1 18rem; }
+.aviso-controles-icono { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--menta); color: var(--pizarra); flex: none; }
+.aviso-controles-acciones { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.aviso-controles-acciones form { margin: 0; }
+.aviso-controles-acciones .boton, .aviso-controles-acciones button { padding: .4rem .85rem; font-size: .92rem; }
+@media (max-width: 640px) {
+  .aviso-controles-acciones { width: 100%; }
+  .aviso-controles-acciones > * { flex: 1 1 auto; }
+  .aviso-controles-acciones .boton, .aviso-controles-acciones button { width: 100%; min-height: 44px; text-align: center; }
+}
+.avisos-form .casilla-linea { align-items: flex-start; }
+.avisos-form .casilla-linea input { margin-top: .3rem; }
+.estado-avisos { margin: 1rem 0 .6rem; padding-left: 1.1rem; }
+.estado-avisos li { margin-bottom: .3rem; }
+.error-texto { color: #b42318; }
+.recordar-citas tr.recordada td { background: #f6fbf9; }
+.etiqueta-ok { display: inline-block; padding: .1rem .5rem; border-radius: 999px; background: #dcfce7; color: #166534; font-size: .85rem; font-weight: 600; }
+.cg-recordar { display: inline-flex; vertical-align: -2px; margin-right: .2rem; color: #b45309; }
+.cg-recordar .icono { width: 13px; height: 13px; }
+.por-recordar { color: #b45309; }

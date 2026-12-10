@@ -7,6 +7,7 @@ app_name = "agenda"
 urlpatterns = [
     path("", views.semana, name="semana"),
     path("dia/", views.dia, name="dia"),
+    path("recordar/", views.recordar, name="recordar"),
     path("mes/", views.mes, name="mes"),
     path("nueva/", views.nueva, name="nueva"),
     path("<int:pk>/", views.editar, name="editar"),

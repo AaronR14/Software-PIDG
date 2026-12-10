@@ -22,4 +22,5 @@
     {% endif %}
   </div>
   {% if c.recordatorio_enviado_en %}<small class="nota">Recordatorio enviado {{ c.recordatorio_enviado_en|fecha_hora:"D j" }}</small>{% endif %}
+  {% if c.correo_recordado %}<small class="nota">Recordatorio por correo enviado</small>{% elif c.por_recordar %}<small class="nota por-recordar">Falta recordarle la cita</small>{% endif %}
 </article>

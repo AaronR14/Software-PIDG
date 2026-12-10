@@ -35,6 +35,7 @@ def consultorio(request):
 _ZONA_POR_RUTA = {
     "inicio": "agenda",
     "agenda:dia": "hoy",
+    "agenda:recordar": "recordar",
     "agenda:correo": "correo",
     "clinica:prestaciones": "precios",
     "clinica:prestaciones_precios": "precios",
