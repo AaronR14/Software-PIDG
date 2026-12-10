@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titulo %}Anotar gasto · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<h1>Anotar gasto</h1>
+{% if movimiento %}<p class="aviso">Compra del inventario: {{ movimiento.material }} × {{ movimiento.cantidad|floatformat:"-2" }} {{ movimiento.material.unidad }} del {{ movimiento.fecha|date:"d/m/Y" }}. Completa cómo se pagó.</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="tarjeta formulario" id="form-gasto">
+  {% csrf_token %}
+  {% if movimiento %}<input type="hidden" name="movimiento" value="{{ movimiento.pk }}">{% endif %}
+  {% if form.non_field_errors %}<div class="aviso error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+  <div class="fila-campos">
+    {% for campo in form.visible_fields %}
+      {% if campo.name == "monto_bs" or campo.name == "tasa" %}<div class="gasto-bs">{% include "pacientes/_campo.html" %}</div>
+      {% elif campo.name == "de_caja" %}<div class="gasto-caja">{% include "pacientes/_campo.html" %}</div>
+      {% else %}{% include "pacientes/_campo.html" %}{% endif %}
+    {% endfor %}
+  </div>
+  <p class="nota">Los materiales de casa dental de un paciente no van aquí: se anotan en su plan y ya se restan en el pago a odontólogos.</p>
+  <div class="acciones">
+    <button type="submit">Guardar</button>
+    <button type="submit" name="otro" value="1" class="secundario-btn">Guardar y anotar otro</button>
+    <a href="{% if user.is_superuser %}{% url 'gastos:lista' %}{% else %}{% url 'caja:dia' %}{% endif %}">Cancelar</a>
+  </div>
+</form>
+<datalist id="proveedores-gasto">{% for p in proveedores %}<option value="{{ p }}">{% endfor %}</datalist>
+<script>
+(function () {
+  const enBs = {{ medios_en_bs|safe }}, efectivo = {{ medios_efectivo|safe }};
+  const f = document.getElementById("form-gasto");
+  const medio = f.querySelector("[name=medio]"), usd = f.querySelector("[name=monto]");
+  const bs = f.querySelector("[name=monto_bs]"), tasa = f.querySelector("[name=tasa]");
+  const caja = f.querySelector(".gasto-caja"), deCaja = f.querySelector("[name=de_caja]");
+  let ultimo = bs.value ? "bs" : "usd";
+  function num(el) { const t = (el.value || "").trim(); return parseFloat(t.indexOf(",") >= 0 ? t.replace(/\./g, "").replace(",", ".") : t); }
+  function coma(v) { return (Math.round(v * 100) / 100).toFixed(2).replace(".", ","); }
+  function recalcular() {
+    const t = num(tasa);
+    if (!(t > 0) || !enBs.includes(medio.value)) return;
+    if (ultimo === "bs" && num(bs) > 0) usd.value = coma(num(bs) / t);
+    else if (ultimo === "usd" && num(usd) > 0) bs.value = coma(num(usd) * t);
+  }
+  function mostrar() {
+    const b = enBs.includes(medio.value);
+    f.querySelectorAll(".gasto-bs").forEach(el => { el.hidden = !b; });
+    const e = efectivo.includes(medio.value);
+    caja.hidden = !e;
+    if (!e) deCaja.checked = false;
+    recalcular();
+  }
+  bs.addEventListener("input", () => { ultimo = "bs"; recalcular(); });
+  usd.addEventListener("input", () => { ultimo = "usd"; recalcular(); });
+  tasa.addEventListener("input", recalcular);
+  medio.addEventListener("change", mostrar);
+  mostrar();
+})();
+</script>
+{% endblock %}

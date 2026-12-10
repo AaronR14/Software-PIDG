@@ -75,16 +75,41 @@ def resumen_del_dia(dia):
     total = sum((m["usd"] for m in por_medio.values()), CERO)
     efectivo_usd = por_medio.get(MedioPago.EFECTIVO, {}).get("usd", CERO)
     efectivo_bs = por_medio.get(MedioPago.EFECTIVO_BS, {}).get("bs") or CERO
+    salidas = salidas_de_caja(dia)
     return {
         "por_medio": list(por_medio.values()),
         "por_odontologo": por_odontologo,
         "total": total,
         "total_bs": sum((m["bs"] or CERO for m in por_medio.values()), CERO),
         "n": sum(m["n"] for m in por_medio.values()),
-        "efectivo_usd_esperado": efectivo_usd,
-        "efectivo_bs_esperado": efectivo_bs,
+        "cobrado_efectivo_usd": efectivo_usd,
+        "cobrado_efectivo_bs": efectivo_bs,
+        # Gastos pagados con el efectivo de la gaveta: se restan de lo que debe haber al cerrar.
+        "salidas_usd": salidas["usd"],
+        "salidas_bs": salidas["bs"],
+        "n_salidas": salidas["n"],
+        "efectivo_usd_esperado": efectivo_usd - salidas["usd"],
+        "efectivo_bs_esperado": efectivo_bs - salidas["bs"],
         "total_producido": sum(producido.values(), CERO),
     }
+
+
+def gastos_de_caja(dia):
+    from apps.gastos.models import Gasto
+
+    return Gasto.objects.filter(fecha=dia, de_caja=True).select_related("categoria", "creado_por").order_by("creado_en")
+
+
+def salidas_de_caja(dia):
+    usd = bs = CERO
+    n = 0
+    for g in gastos_de_caja(dia).filter(anulado=False):
+        n += 1
+        if g.medio == MedioPago.EFECTIVO_BS:
+            bs += g.monto_bs or CERO
+        else:
+            usd += g.monto or CERO
+    return {"usd": usd, "bs": bs, "n": n}
 
 
 def resumen_para_guardar(resumen):

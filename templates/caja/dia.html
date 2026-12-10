@@ -75,6 +75,23 @@
 </section>
 
 <section class="tarjeta">
+  <div class="encabezado"><h2>Salidas de efectivo</h2>{% if puede_gasto and not cierre %}<a class="boton mini-boton secundario no-imprimir" href="{% url 'gastos:nuevo' %}?de_caja=1&fecha={{ dia|date:'Y-m-d' }}">Anotar salida</a>{% endif %}</div>
+  {% if gastos_caja %}
+  <table class="tabla compacta">
+    <thead><tr><th>Qué se pagó</th><th>Categoría</th><th>Medio</th><th class="num">Bs</th><th class="num">{{ CONSULTORIO_MONEDA }}</th></tr></thead>
+    <tbody>{% for g in gastos_caja %}
+      <tr{% if puede_gasto %} data-href="{% url 'gastos:detalle' g.pk %}"{% endif %}{% if g.anulado %} class="anulado"{% endif %}>
+        <td>{% if puede_gasto %}<a href="{% url 'gastos:detalle' g.pk %}">{{ g.descripcion }}</a>{% else %}{{ g.descripcion }}{% endif %}{% if g.anulado %} <span class="etiqueta-anulado" title="{{ g.motivo_anulacion }}">Anulado</span>{% endif %}</td>
+        <td>{{ g.categoria }}</td><td>{{ g.get_medio_display }}</td>
+        <td class="num">{% if g.monto_bs %}{{ g.monto_bs|floatformat:"2g" }}{% endif %}</td>
+        <td class="num">{% if g.medio == "efectivo" %}{{ g.monto|floatformat:"2g" }}{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="vacio">No salió efectivo de la gaveta este día.</p>{% endif %}
+  <p class="nota">Gastos pagados con el efectivo de la gaveta (agua, mensajería, una compra urgente). Se restan de lo que debe haber al cerrar.</p>
+</section>
+
+<section class="tarjeta">
   <h2>Cierre de caja</h2>
   {% if cierre %}
   <dl class="datos">
@@ -89,7 +106,7 @@
   <form method="post" action="{% url 'caja:cerrar' %}" class="formulario no-imprimir">
     {% csrf_token %}
     <input type="hidden" name="fecha" value="{{ dia|date:'Y-m-d' }}">
-    <p class="nota">Cuenta el efectivo de la gaveta y escríbelo. Lo esperado: {{ resumen.efectivo_usd_esperado|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }} y Bs {{ resumen.efectivo_bs_esperado|floatformat:"2g" }}. Al cerrar ya no se registran ni anulan pagos de este día.</p>
+    <p class="nota">Cuenta el efectivo de la gaveta y escríbelo. Lo esperado: {{ resumen.efectivo_usd_esperado|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }} y Bs {{ resumen.efectivo_bs_esperado|floatformat:"2g" }}{% if resumen.n_salidas %} (lo cobrado en efectivo menos las salidas de efectivo){% endif %}. Al cerrar ya no se registran ni anulan pagos de este día.</p>
     <div class="fila-campos">
       {% for campo in form_cierre %}{% include "pacientes/_campo.html" %}{% endfor %}
     </div>

@@ -73,6 +73,8 @@ INSTALLED_APPS = [
     "apps.tecnico",
     "apps.examenes",
     "apps.controles",
+    "apps.inventario",
+    "apps.gastos",
     "apps.avisos",
 ]
 

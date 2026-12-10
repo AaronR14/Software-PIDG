@@ -55,11 +55,11 @@ _ZONA_POR_RUTA = {
 }
 _ZONA_POR_APP = {"agenda": "agenda", "pacientes": "pacientes", "clinica": "pacientes", "caja": "caja", "firmas": "pacientes",
                  "controles": "controles", "tecnico": "pacientes", "recetas": "pacientes",
-                 "examenes": "pacientes"}
+                 "examenes": "pacientes", "inventario": "inventario", "gastos": "gastos"}
 
 
 # Opciones de la sección «Administración del consultorio» del menú (solo el administrador la ve).
-_ZONAS_ADMIN = {"caja", "tasa", "liquidacion", "porcentajes", "precios", "correo", "respaldo"}
+_ZONAS_ADMIN = {"caja", "tasa", "liquidacion", "porcentajes", "precios", "inventario", "gastos", "correo", "respaldo"}
 
 
 def zona_actual(request):
@@ -71,7 +71,8 @@ def zona_actual(request):
     usuario = getattr(request, "user", None)
     es_admin = bool(usuario and usuario.is_authenticated and usuario.is_superuser)
     seccion = "admin" if es_admin and zona in _ZONAS_ADMIN else ("consultorio" if zona else "")
-    return {"zona": zona, "seccion_menu": seccion, "controles_por_llamar": _controles_por_llamar(request)}
+    return {"zona": zona, "seccion_menu": seccion, "controles_por_llamar": _controles_por_llamar(request),
+            "inventario_avisos": _inventario_avisos(request)}
 
 
 def _controles_por_llamar(request):
@@ -81,3 +82,12 @@ def _controles_por_llamar(request):
     from apps.controles.models import Control
 
     return Control.objects.vencidos().count()
+
+
+def _inventario_avisos(request):
+    """Número junto a Inventario en el menú: materiales que llegaron al mínimo o están por vencer."""
+    if not getattr(request, "user", None) or not request.user.is_authenticated:
+        return 0
+    from apps.inventario.models import Material
+
+    return Material.objects.con_aviso().count()

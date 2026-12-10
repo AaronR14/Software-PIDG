@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block titulo %}{{ material }} · Inventario · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>{{ material }}{% if not material.activo %} <span class="estado estado-cancelada">Ya no se usa</span>{% elif material.agotado %} <span class="estado estado-no_asistio">Agotado</span>{% elif material.bajo_minimo %} <span class="estado inv-comprar">Hay que comprar</span>{% endif %}</h1>
+  <div class="acciones">
+    <a class="boton" href="{% url 'inventario:movimiento' material.pk 'entrada' %}">+ Entrada</a>
+    <a class="boton secundario" href="{% url 'inventario:movimiento' material.pk 'salida' %}">− Salida</a>
+    <a class="boton secundario" href="{% url 'inventario:movimiento' material.pk 'ajuste' %}">Ajustar por conteo</a>
+    <a class="boton secundario" href="{% url 'inventario:editar' material.pk %}">Editar</a>
+  </div>
+</div>
+<div class="cifras">
+  <div class="cifra{% if material.bajo_minimo %} cifra-alerta{% endif %}"><span>Hay</span><strong>{{ material.existencia|floatformat:"-2" }} {{ material.unidad }}</strong><small>{% if material.minimo %}mínimo {{ material.minimo|floatformat:"-2" }}{% else %}sin mínimo: no avisa{% endif %}</small></div>
+  <div class="cifra"><span>Último costo</span><strong>{% if material.costo is not None %}{{ material.costo|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}{% else %}—{% endif %}</strong><small>por {{ material.unidad }}</small></div>
+  <div class="cifra{% if material.por_vencer %} cifra-alerta{% endif %}"><span>Próximo vencimiento</span><strong>{% if material.vence %}{{ material.vence|date:"d/m/Y" }}{% else %}—{% endif %}</strong><small>{% if material.vencido %}ya venció{% elif material.por_vencer %}en 30 días o menos{% else %}&nbsp;{% endif %}</small></div>
+</div>
+{% if material.categoria or material.proveedor or material.notas %}
+<section class="tarjeta"><dl class="datos">
+  {% if material.categoria %}<dt>Categoría</dt><dd>{{ material.categoria }}</dd>{% endif %}
+  {% if material.proveedor %}<dt>Dónde se compra</dt><dd>{{ material.proveedor }}</dd>{% endif %}
+  {% if material.notas %}<dt>Notas</dt><dd>{{ material.notas|linebreaksbr }}</dd>{% endif %}
+</dl></section>
+{% endif %}
+
+<section class="tarjeta">
+  <h2>Movimientos</h2>
+  <div class="tabla-envoltura sin-borde">
+  <table class="tabla compacta">
+    <thead><tr><th>Fecha</th><th>Movimiento</th><th class="num">Cantidad</th><th>Detalle</th><th>Anotó</th><th class="no-imprimir"></th></tr></thead>
+    <tbody>
+    {% for mv in pagina %}
+    <tr{% if mv.anulado %} class="anulado"{% endif %}>
+      <td>{{ mv.fecha|date:"d/m/Y" }}</td>
+      <td>{{ mv.get_tipo_display }}</td>
+      <td class="num{% if mv.cantidad < 0 %} resta{% endif %}">{% if mv.anulado %}<s>{% endif %}{% if mv.cantidad > 0 %}+{% endif %}{{ mv.cantidad|floatformat:"-2" }}{% if mv.anulado %}</s>{% endif %}</td>
+      <td>{% if mv.costo is not None %}{{ mv.costo|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }} c/u{% endif %}{% if mv.vence %} · vence {{ mv.vence|date:"d/m/Y" }}{% endif %}{% if mv.usado_por %}{{ mv.usado_por }}{% endif %}{% if mv.nota %}{% if mv.costo is not None or mv.usado_por or mv.vence %} · {% endif %}{{ mv.nota }}{% endif %}
+        {% if mv.gasto %}<br><small><a href="{% url 'gastos:detalle' mv.gasto.pk %}">En gastos: {{ mv.gasto.monto|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</a></small>{% elif puede_gasto and mv.tipo == "entrada" and not mv.anulado %}<br><small><a href="{% url 'gastos:nuevo' %}?movimiento={{ mv.pk }}">Anotar en gastos</a></small>{% endif %}</td>
+      <td><small>{{ mv.creado_por.first_name|default:mv.creado_por }}</small></td>
+      <td class="no-imprimir">{% if mv.anulado %}<span class="etiqueta-anulado" title="{{ mv.motivo_anulacion }}">Anulado</span>{% else %}
+        <details class="anular"><summary>Anular</summary><form method="post" action="{% url 'inventario:anular' mv.pk %}">{% csrf_token %}<input type="text" name="motivo" required maxlength="500" placeholder="Motivo (obligatorio)"><button type="submit" class="mini peligro">Anular</button></form></details>{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="6" class="vacio">Sin movimientos todavía.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if pagina.has_other_pages %}<nav class="paginacion">{% if pagina.has_previous %}<a href="?pagina={{ pagina.previous_page_number }}">← Más recientes</a>{% endif %} Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} {% if pagina.has_next %}<a href="?pagina={{ pagina.next_page_number }}">Más antiguos →</a>{% endif %}</nav>{% endif %}
+</section>
+<p><a href="{% url 'inventario:lista' %}">← Volver al inventario</a></p>
+{% endblock %}

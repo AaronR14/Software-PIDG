@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block titulo %}Gastos · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Gastos del consultorio</h1>
+  <div class="acciones no-imprimir">
+    <a class="boton secundario" href="{% url 'gastos:categorias' %}">Categorías</a>
+    <a class="boton secundario" href="?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&categoria={{ categoria }}&formato=csv">Descargar para Excel</a>
+    <button type="button" class="secundario-btn" onclick="window.print()">Imprimir</button>
+    <a class="boton" href="{% url 'gastos:nuevo' %}">Anotar gasto</a>
+  </div>
+</div>
+<form method="get" class="buscador no-imprimir">
+  <label>Desde <input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}"></label>
+  <label>Hasta <input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}"></label>
+  <select name="categoria" aria-label="Categoría"><option value="">Todas las categorías</option>{% for c in categorias %}<option value="{{ c.pk }}"{% if c.pk|stringformat:"s" == categoria %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+  <button type="submit">Ver</button>
+</form>
+<nav class="atajos-periodo no-imprimir" aria-label="Períodos frecuentes">
+  {% for nombre, d, h, actual in atajos %}<a href="?desde={{ d|date:'Y-m-d' }}&hasta={{ h|date:'Y-m-d' }}"{% if actual %} class="actual" aria-current="true"{% endif %}>{{ nombre }}</a>{% endfor %}
+</nav>
+<p class="nota">Del {{ desde|date:"j \d\e F" }} al {{ hasta|date:"j \d\e F \d\e Y" }}.</p>
+
+<div class="cifras">
+  <div class="cifra"><span>Gastos</span><strong>{{ total|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong><small>{{ n }} gasto{{ n|pluralize }}</small></div>
+  <div class="cifra"><span>Pagado en bolívares</span><strong>Bs {{ total_bs|floatformat:"2g" }}</strong><small>convertido con la tasa de cada día</small></div>
+  <div class="cifra"><span>Para la clínica</span><strong>{{ resultado.clinica|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong><small>después de pagar a los odontólogos</small></div>
+  <div class="cifra{% if resultado.queda < 0 %} cifra-alerta{% endif %}"><span>Queda</span><strong>{{ resultado.queda|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</strong><small>clínica menos gastos</small></div>
+</div>
+
+<div class="rejilla-2">
+  <section class="tarjeta">
+    <h2>Resultado del período</h2>
+    <dl class="resultado-periodo">
+      <dt>Cobrado a pacientes</dt><dd>{{ resultado.cobrado|floatformat:"2g" }}</dd>
+      {% if resultado.casa_dental %}<dt>Materiales de casa dental</dt><dd class="menos">− {{ resultado.casa_dental|floatformat:"2g" }}</dd>{% endif %}
+      <dt>Parte de los odontólogos</dt><dd class="menos">− {{ resultado.odontologos|floatformat:"2g" }}</dd>
+      <dt class="total-linea">Para la clínica</dt><dd class="total-linea">{{ resultado.clinica|floatformat:"2g" }}</dd>
+      <dt>Gastos del consultorio</dt><dd class="menos">− {{ resultado.gastos|floatformat:"2g" }}</dd>
+      <dt class="total-linea">Queda</dt><dd class="total-linea{% if resultado.queda < 0 %} deuda{% endif %}">{{ resultado.queda|floatformat:"2g" }} {{ CONSULTORIO_MONEDA }}</dd>
+    </dl>
+    <p class="nota">Lo cobrado y la parte de cada odontólogo salen de <a href="{% url 'caja:liquidacion' %}?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}">Pago a odontólogos</a>. Los materiales de casa dental ya se restan ahí; no los anotes también como gasto.{% if resultado.sin_asignar %} Incluye {{ resultado.sin_asignar|floatformat:"2g" }} cobrados sin odontólogo, que quedan enteros en la clínica.{% endif %}</p>
+  </section>
+  <section class="tarjeta">
+    <h2>Por categoría</h2>
+    <table class="tabla compacta">
+      <tbody>{% for c in por_categoria %}
+        <tr><td><a href="?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&categoria={{ c.categoria }}">{{ c.categoria__nombre }}</a><span class="barra-categoria" style="width: {{ c.pct }}%"></span></td><td class="num">{{ c.n }}</td><td class="num">{{ c.usd|floatformat:"2g" }}</td><td class="num"><small>{{ c.pct }}%</small></td></tr>
+      {% empty %}<tr><td class="vacio">Sin gastos en este período.</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+</div>
+
+<section class="tarjeta">
+  <h2>Gastos{% if categoria %} de la categoría elegida{% endif %}</h2>
+  <div class="tabla-envoltura sin-borde">
+  <table class="tabla compacta">
+    <thead><tr><th>Fecha</th><th>Qué se pagó</th><th>Categoría</th><th>Cómo</th><th class="num">Bs</th><th class="num">{{ CONSULTORIO_MONEDA }}</th><th class="no-imprimir"></th></tr></thead>
+    <tbody>
+    {% for g in gastos %}
+    <tr data-href="{% url 'gastos:detalle' g.pk %}"{% if g.anulado %} class="anulado"{% endif %}>
+      <td>{{ g.fecha|date:"d/m/Y" }}</td>
+      <td><a href="{% url 'gastos:detalle' g.pk %}">{{ g.descripcion }}</a>{% if g.proveedor %}<br><small class="nota">{{ g.proveedor }}</small>{% endif %}</td>
+      <td>{{ g.categoria }}</td>
+      <td>{{ g.get_medio_display }}{% if g.de_caja %}<br><small class="nota">de la caja del día</small>{% endif %}</td>
+      <td class="num">{% if g.monto_bs %}{{ g.monto_bs|floatformat:"2g" }}{% endif %}</td>
+      <td class="num">{% if g.anulado %}<s>{{ g.monto|floatformat:"2g" }}</s>{% else %}{{ g.monto|floatformat:"2g" }}{% endif %}</td>
+      <td class="no-imprimir">{% if g.anulado %}<span class="etiqueta-anulado" title="{{ g.motivo_anulacion }}">Anulado</span>{% elif g.comprobante %}<a href="{% url 'gastos:comprobante' g.pk %}" target="_blank" rel="noopener">Factura</a>{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="7" class="vacio">Sin gastos en este período. Anota el primero con «Anotar gasto».</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

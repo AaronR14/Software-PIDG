@@ -27,7 +27,7 @@ from . import recibo
 from . import tasa_bcv
 from .forms import CierreForm, PagoForm, TasaForm
 from .models import MEDIOS_EN_BS, CierreCaja, OrigenTasa, Pago, TasaCambio
-from .resumen import pagos_del_dia, rango_del_dia, resumen_del_dia, resumen_para_guardar
+from .resumen import gastos_de_caja, pagos_del_dia, rango_del_dia, resumen_del_dia, resumen_para_guardar
 from apps.cuentas.formato import fecha_hora
 
 
@@ -71,6 +71,8 @@ def dia(request):
         "anterior": dia.fromordinal(dia.toordinal() - 1),
         "siguiente": dia.fromordinal(dia.toordinal() + 1) if dia < hoy else None,
         "pagos": pagos,
+        "gastos_caja": gastos_de_caja(dia),
+        "puede_gasto": request.user.is_superuser or request.user.es_recepcion,
         "resumen": resumen,
         "cierre": cierre,
         "cierres_anulados": CierreCaja.objects.anulados().filter(fecha=dia).select_related("anulado_por"),

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} {{ material }} · {{ CONSULTORIO_NOMBRE }}{% endblock %}
+{% block contenido %}
+<h1>{{ titulo }} «{{ material }}»</h1>
+<p class="nota">Ahora hay <strong>{{ material.existencia|floatformat:"-2" }} {{ material.unidad }}</strong>{% if material.minimo %} (mínimo {{ material.minimo|floatformat:"-2" }}){% endif %}.</p>
+<form method="post" class="tarjeta formulario">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="aviso error">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+  <div class="fila-campos">{% for campo in form.visible_fields %}{% include "pacientes/_campo.html" %}{% endfor %}</div>
+  <div class="acciones"><button type="submit">Guardar</button><a href="{% url 'inventario:material' material.pk %}">Cancelar</a></div>
+</form>
+{% endblock %}
