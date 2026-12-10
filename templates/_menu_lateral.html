@@ -26,6 +26,7 @@
     <h2 class="menu-titulo"><button type="button" class="menu-plegar" id="menu-consultorio" aria-expanded="true" aria-controls="grupo-consultorio">Consultorio{% include "_icono.html" with n="chevron" %}</button></h2>
     <div class="menu-grupo-cuerpo" id="grupo-consultorio"><ul aria-labelledby="menu-consultorio">
       <li><a href="{% url 'agenda:dia' %}"{% if zona == "hoy" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="hoy" %}Citas de hoy</a></li>
+      <li><a href="{% url 'agenda:recordar' %}"{% if zona == "recordar" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="recordar" %}Recordar citas{% if citas_sin_recordar %} <span class="contador" title="Citas de mañana que nadie ha recordado">{{ citas_sin_recordar }}</span>{% endif %}</a></li>
       <li><a href="{% url 'agenda:semana' %}"{% if zona == "agenda" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="agenda" %}Agenda</a></li>
       <li><a href="{% url 'pacientes:lista' %}"{% if zona == "pacientes" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="pacientes" %}Pacientes</a></li>
       <li><a href="{% url 'controles:lista' %}"{% if zona == "controles" %} class="actual" aria-current="page"{% endif %}>{% include "_icono.html" with n="controles" %}Controles{% if controles_por_llamar %} <span class="contador" title="Pacientes a quienes ya les toca control">{{ controles_por_llamar }}</span>{% endif %}</a></li>

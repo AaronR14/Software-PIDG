@@ -44,6 +44,8 @@ services:
         sync: false
       - key: CONSULTORIO_TELEFONO
         sync: false
+      # Avisos automáticos (recordatorio de cita, lista de controles): los envía el mismo
+      # programa, sin cron job. AVISOS_AUTOMATICOS=0 los apaga (ver docs/avisos.md).
       # Número que sale en Ayuda: «Si algo falla con el programa, llame a…».
       - key: CONSULTORIO_SOPORTE_TELEFONO
         sync: false

@@ -1,0 +1,15 @@
+{% autoescape off %}Controles por llamar · {{ fecha }}
+{% if de_hoy %}
+Les toca hoy ({{ de_hoy|length }}):
+{% for c in de_hoy %}  - {{ c.paciente.nombre_completo }} · {{ c.paciente.telefono|default:"sin teléfono" }} · {{ c.motivo }}{% if c.profesional %} · {{ c.profesional }}{% endif %}
+{% endfor %}{% endif %}{% if atrasados %}
+Siguen atrasados ({{ n_atrasados }}):
+{% for c in atrasados %}  - {{ c.paciente.nombre_completo }} · {{ c.paciente.telefono|default:"sin teléfono" }} · {{ c.motivo }} · le tocaba el {{ c.fecha_efectiva|date:"d/m/Y" }}
+{% endfor %}{% if faltan %}  … y {{ faltan }} más en el programa.
+{% endif %}{% endif %}
+{% if enlace %}Abrir la lista: {{ enlace }}
+{% else %}En el programa: menú Controles.
+{% endif %}
+Este correo lo envía el programa cada mañana. La llamada la hace una persona: anote cada llamada en Controles.
+{{ consultorio }}
+{% endautoescape %}
